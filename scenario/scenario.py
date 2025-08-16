@@ -11,7 +11,6 @@
 
 import os
 import sys
-import io
 from datetime import datetime
 
 # 프로젝트 루트를 파이썬 모듈 검색 경로에 추가
@@ -20,6 +19,7 @@ sys.path.insert(0, project_root)
 
 import simpy
 from src.core.simulation_engine import SimulationEngine
+from src.utils.log_capture import LogCapture
 from src.core.resource_manager import AdvancedResourceManager
 from src.core.report_manager import ReportManager
 from src.core.material_supply_manager import MaterialSupplyManager, MaterialConfig, SupplyRoute, SupplyStrategy
@@ -440,13 +440,8 @@ def create_refrigerator_scenario():
     }
 
 def main():
-    """메인 실행 함수"""
-    output_capture = io.StringIO()
-    original_stdout = sys.stdout
-    
-    try:
-        sys.stdout = output_capture
-        
+    """메인 실행 함수 - 새로운 LogCapture 프레임워크 사용"""
+    with LogCapture("refrigerator_simulation_log") as logger:
         print("### 냉장고 제조공정 시뮬레이션 초기화 ###")
         scenario_data = create_refrigerator_scenario()
         env = scenario_data['env']
@@ -459,37 +454,7 @@ def main():
         
         # 자동 생산이 설정되어 있으므로 바로 시뮬레이션 실행
         engine.run(until=1000)
-        
-    finally:
-        sys.stdout = original_stdout
-        captured_output = output_capture.getvalue()
-        output_capture.close()
-        
-        save_output_to_md(captured_output)
-        print(captured_output)
-
-def save_output_to_md(output_text):
-    """캡처된 출력을 Markdown 파일로 저장하는 함수"""
-    log_dir = os.path.join(project_root, 'log')
-    if not os.path.exists(log_dir):
-        os.makedirs(log_dir)
-        
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
-    filename = os.path.join(log_dir, f"refrigerator_simulation_log_{timestamp}.md")
-    
-    md_content = f"""# 냉장고 제조공정 시뮬레이션 로그
-
-**시뮬레이션 실행 시간**: {datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
-
-## 시뮬레이션 출력 로그
-{output_text}
-"""
-    try:
-        with open(filename, 'w', encoding='utf-8') as f:
-            f.write(md_content)
-        print(f"\n시뮬레이션 로그가 '{filename}' 파일로 저장되었습니다.")
-    except Exception as e:
-        print(f"\n파일 저장 중 오류 발생: {e}")
+    # 컨텍스트 매니저가 자동으로 로그를 저장합니다
 
 if __name__ == "__main__":
     main()
