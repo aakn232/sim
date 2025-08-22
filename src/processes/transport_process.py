@@ -31,6 +31,8 @@ class TransportProcess(BaseProcess):
                  transport_time: float,
                  unloading_time: float,
                  cooldown_time: float = 0.0,
+                 from_location: str = None,
+                 to_location: str = None,
                  failure_weight_machine: float = 1.0, 
                  failure_weight_worker: float = 1.0):
         """
@@ -57,6 +59,8 @@ class TransportProcess(BaseProcess):
             - 하역 장비, 작업자 수에 따라 조정 가능
             - 예시: 0.5 = 30분, 1.0 = 1시간
         :param cooldown_time: 대기 시간 (시뮬레이션 시간 단위)
+        :param from_location: 출발지 위치 ID (선택사항, 자동 매칭을 위해 사용)
+        :param to_location: 도착지 위치 ID (선택사항, 자동 매칭을 위해 사용)
         :param failure_weight_machine: 기계 고장률 가중치 (기본값: 1.0)
         :param failure_weight_worker: 작업자 실수율 가중치 (기본값: 1.0)
         """
@@ -92,8 +96,10 @@ class TransportProcess(BaseProcess):
         self.unloading_time = unloading_time  # 하역 시간: 도착지에서 운송 수단에서 제품 하역
         self.cooldown_time = cooldown_time    # 대기 시간: 다음 운송 준비를 위한 대기
         
-        # 운송 경로 및 상태
-        self.route = None  # 운송 경로 (문자열로 설정 가능)
+        # 운송 경로 정보
+        self.from_location = from_location    # 출발지 위치 ID
+        self.to_location = to_location        # 도착지 위치 ID
+        self.route = f"{from_location} → {to_location}" if from_location and to_location else None  # 운송 경로 문자열
         self.transport_status = "대기"  # 운송 상태: 대기, 적재중, 운송중, 하역중
         
         # 운송 공정 특화 자원 설정 (인라인 처리)

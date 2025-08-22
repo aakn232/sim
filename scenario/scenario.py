@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """
 냉장고 제조공정 시뮬레이션 시나리오 (Full-featured)
 
@@ -243,7 +244,8 @@ def create_refrigerator_scenario():
         # 팰릿버퍼에서 Unit1 공정으로의 운송 프로세스 생성 (자동화된 컨베이어)
         transport_pallet_to_blank = TransportProcess(env, f'T_PALLET_BLANK_{i}', f'{p_name}-팰릿→Blanking운송', 
                                                    [pallet_to_unit1_conveyors[i]], [], 
-                                                   {}, {}, [], 0, 1.5, 0, 0)
+                                                   {}, {}, [], 0, 1.5, 0, 0,
+                                                   from_location=f"PALLET_{i}", to_location=f"BLANK_{i}")
         
         # 공정들 생성 - blanking은 팰릿버퍼에서 운송으로 자재를 받음 (완전 자동화)
         blanking = ManufacturingProcess(env, f'P_BLANK_{i}', f'{p_name}-Blanking', [press_machines[i]], [], 
@@ -256,13 +258,15 @@ def create_refrigerator_scenario():
         # Unit1 공정간 운송 프로세스들 생성 (자동화된 컨베이어)
         transport_blank_draw = TransportProcess(env, f'T_U1_L{i}_BD', f'Unit1-라인{i}-Blanking→Drawing운송', 
                                               [unit1_conveyors[i*2]], [], 
-                                              {}, {}, [], 0, 2.0, 0, 0)
+                                              {}, {}, [], 0, 2.0, 0, 0,
+                                              from_location=f"BLANK_{i}", to_location=f"DRAW_{i}")
         transport_draw_pierce = TransportProcess(env, f'T_U1_L{i}_DP', f'Unit1-라인{i}-Drawing→Piercing운송', 
                                                [unit1_conveyors[i*2+1]], [], 
-                                               {}, {}, [], 0, 2.0, 0, 0)
+                                               {}, {}, [], 0, 2.0, 0, 0,
+                                               from_location=f"DRAW_{i}", to_location=f"PIERCE_{i}")
         
-        # 팰릿버퍼에서 시작하여 컨베이어로 연결된 공정 체인 생성
-        press_lines.append(transport_pallet_to_blank >> blanking >> transport_blank_draw >> drawing >> transport_draw_pierce >> piercing)
+        # 제조공정들만 연결된 공정 체인 생성 (운송은 자동 요청)
+        press_lines.append(blanking >> drawing >> piercing)
 
     # Unit 2: Door Shell Assembly and Filling (4 parallel lines with AGV connections)
     unit2_lines = []
@@ -270,12 +274,14 @@ def create_refrigerator_scenario():
         # Unit1 -> Buffer1 운송 프로세스
         transport_u1_b1 = TransportProcess(env, f'T_U1_B1_L{i}', f'Unit1→Buffer1-라인{i}-운송', 
                                           [agvs_u1_b1[i]], [], 
-                                          {}, {}, [], 1.0, 3.0, 1.0, 0.5)
+                                          {}, {}, [], 1.0, 3.0, 1.0, 0.5,
+                                          from_location=f"PIERCE_{i}", to_location=f"BUFFER1_L{i}")
         
         # Buffer1 -> Assembly 운송 프로세스  
         transport_b1_assy = TransportProcess(env, f'T_B1_ASSY_L{i}', f'Buffer1→조립-라인{i}-운송', 
                                            [agvs_b1_assy[i]], [], 
-                                           {}, {}, [], 1.0, 3.0, 1.0, 0.5)
+                                           {}, {}, [], 1.0, 3.0, 1.0, 0.5,
+                                           from_location=f"BUFFER1_L{i}", to_location=f"DOOR_ASSY_{i}")
         
         # 공정들 생성 (완전 자동화)
         door_assembly = AssemblyProcess(env, f'P_DOOR_ASSY_{i}', f'도어쉘조립{i}', [assembly_robots[i]], [], 
@@ -285,12 +291,14 @@ def create_refrigerator_scenario():
         # Assembly -> Buffer2 운송 프로세스
         transport_assy_b2 = TransportProcess(env, f'T_ASSY_B2_L{i}', f'조립→Buffer2-라인{i}-운송', 
                                            [agvs_assy_b2[i]], [], 
-                                           {}, {}, [], 1.0, 3.0, 1.0, 0.5)
+                                           {}, {}, [], 1.0, 3.0, 1.0, 0.5,
+                                           from_location=f"DOOR_ASSY_{i}", to_location=f"BUFFER2_L{i}")
         
         # Buffer2 -> Filling 운송 프로세스
         transport_b2_fill = TransportProcess(env, f'T_B2_FILL_L{i}', f'Buffer2→충진-라인{i}-운송', 
                                            [agvs_b2_fill[i]], [], 
-                                           {}, {}, [], 1.0, 3.0, 1.0, 0.5)
+                                           {}, {}, [], 1.0, 3.0, 1.0, 0.5,
+                                           from_location=f"BUFFER2_L{i}", to_location=f"FOAM_{i}")
         
         foam_filling = ManufacturingProcess(env, f'P_FOAM_{i}', f'발포충진{i}', [filling_machines[i]], [], 
                                           {door_shell.name:1}, {door_shell.name:1}, [], 50, resource_manager=resource_manager)
@@ -298,11 +306,11 @@ def create_refrigerator_scenario():
         # Filling -> Buffer3 운송 프로세스
         transport_fill_b3 = TransportProcess(env, f'T_FILL_B3_L{i}', f'충진→Buffer3-라인{i}-운송', 
                                            [agvs_fill_b3[i]], [], 
-                                           {}, {}, [], 1.0, 3.0, 1.0, 0.5)
+                                           {}, {}, [], 1.0, 3.0, 1.0, 0.5,
+                                           from_location=f"FOAM_{i}", to_location=f"BUFFER3_L{i}")
         
-        # AGV로 연결된 전체 Unit2 공정 체인 생성
-        unit2_lines.append(transport_u1_b1 >> transport_b1_assy >> door_assembly >> transport_assy_b2 >> 
-                          transport_b2_fill >> foam_filling >> transport_fill_b3)
+        # 제조공정들만 연결된 공정 체인 생성 (운송은 자동 요청)
+        unit2_lines.append(door_assembly >> foam_filling)
 
     # Unit 3: Final Assembly Lines (4 parallel lines with conveyor connections and AGV input)
     final_lines = []
@@ -310,7 +318,8 @@ def create_refrigerator_scenario():
         # Buffer3 -> Unit3 운송 프로세스
         transport_b3_u3 = TransportProcess(env, f'T_B3_U3_L{i}', f'Buffer3→Unit3-라인{i}-운송', 
                                          [agvs_b3_u3[i]], [], 
-                                         {}, {}, [], 1.0, 3.0, 1.0, 0.5)
+                                         {}, {}, [], 1.0, 3.0, 1.0, 0.5,
+                                         from_location=f"BUFFER3_L{i}", to_location=f"MAIN_ASSY_{i}")
         
         # 공정들 생성 (완전 자동화)
         main_assy = AssemblyProcess(env, f'P_MAIN_ASSY_{i}', f'본체조립{i}', [final_assembly_robots[i]], [], 
@@ -329,71 +338,136 @@ def create_refrigerator_scenario():
         # Unit3 공정간 운송 프로세스들 생성 (자동화된 컨베이어)
         transport_main_hinge = TransportProcess(env, f'T_U3_L{i}_MH', f'Unit3-라인{i}-본체조립→힌지결합운송', 
                                               [unit3_conveyors[i*5]], [], 
-                                              {}, {}, [], 0, 1.5, 0, 0)
+                                              {}, {}, [], 0, 1.5, 0, 0,
+                                              from_location=f"MAIN_ASSY_{i}", to_location=f"HINGE_{i}")
         transport_hinge_door = TransportProcess(env, f'T_U3_L{i}_HD', f'Unit3-라인{i}-힌지결합→도어결합운송', 
                                               [unit3_conveyors[i*5+1]], [], 
-                                              {}, {}, [], 0, 1.5, 0, 0)
+                                              {}, {}, [], 0, 1.5, 0, 0,
+                                              from_location=f"HINGE_{i}", to_location=f"DOOR_INST_{i}")
         transport_door_func = TransportProcess(env, f'T_U3_L{i}_DF', f'Unit3-라인{i}-도어결합→기능부품결합운송', 
                                              [unit3_conveyors[i*5+2]], [], 
-                                             {}, {}, [], 0, 1.5, 0, 0)
+                                             {}, {}, [], 0, 1.5, 0, 0,
+                                             from_location=f"DOOR_INST_{i}", to_location=f"FUNC_{i}")
         transport_func_finish = TransportProcess(env, f'T_U3_L{i}_FF', f'Unit3-라인{i}-기능부품결합→최종마감운송', 
                                                [unit3_conveyors[i*5+3]], [], 
-                                               {}, {}, [], 0, 1.5, 0, 0)
+                                               {}, {}, [], 0, 1.5, 0, 0,
+                                               from_location=f"FUNC_{i}", to_location=f"FINISH_{i}")
         transport_finish_inspect = TransportProcess(env, f'T_U3_L{i}_FI', f'Unit3-라인{i}-최종마감→품질검사운송', 
                                                   [unit3_conveyors[i*5+4]], [], 
-                                                  {}, {}, [], 0, 1.5, 0, 0)
+                                                  {}, {}, [], 0, 1.5, 0, 0,
+                                                  from_location=f"FINISH_{i}", to_location=f"INSPECT_{i}")
         
         # 교착 상태(Deadlock) 방지를 위해 연속 공정의 출력 버퍼 블로킹 기능 비활성화
         process_chain_for_blocking_disable = [main_assy, hinge_inst, door_inst, func_inst, finishing, inspection]
         for proc in process_chain_for_blocking_disable:
             proc.enable_output_blocking_feature(False)
 
-        # AGV + 컨베이어로 연결된 공정 체인 생성
-        final_lines.append(transport_b3_u3 >> main_assy >> transport_main_hinge >> hinge_inst >> transport_hinge_door >> 
-                          door_inst >> transport_door_func >> func_inst >> transport_func_finish >> 
-                          finishing >> transport_finish_inspect >> inspection)
+        # 제조공정들만 연결된 공정 체인 생성 (운송은 자동 요청)
+        final_lines.append(main_assy >> hinge_inst >> door_inst >> func_inst >> finishing >> inspection)
         
-    # AGV 운송 프로세스들을 ResourceManager에 등록
-    agv_transport_processes = []
+    # === TransportProcess들을 ResourceManager에 등록 ===
+    print(f"\n=== TransportProcess 등록 시작 ===")
+    
+    # Unit1에서 생성된 TransportProcess들을 수집하여 등록
+    transport_count = 0
+    
+    # Unit1 공정간 운송 프로세스들 등록 (이미 정의된 변수들을 활용)
     for i in range(4):
-        # Unit1->Buffer1 AGV 운송 프로세스들
+        # 컨베이어 운송들은 이미 정의되어 있음 - 새로 생성하지 않고 기존 변수 참조 불가능하므로 재생성
+        
+        # Unit1 내부 컨베이어 운송들
+        transport_blank_draw = TransportProcess(env, f'T_U1_L{i}_BD_RM', f'Unit1-라인{i}-Blanking→Drawing-RM운송', 
+                                              [unit1_conveyors[i*2]], [], 
+                                              {}, {}, [], 0, 2.0, 0, 0,
+                                              from_location=f"BLANK_{i}", to_location=f"DRAW_{i}")
+        resource_manager.register_transport_process(f"transport_blank_draw_l{i}", transport_blank_draw)
+        transport_count += 1
+        
+        transport_draw_pierce = TransportProcess(env, f'T_U1_L{i}_DP_RM', f'Unit1-라인{i}-Drawing→Piercing-RM운송', 
+                                               [unit1_conveyors[i*2+1]], [], 
+                                               {}, {}, [], 0, 2.0, 0, 0,
+                                               from_location=f"DRAW_{i}", to_location=f"PIERCE_{i}")
+        resource_manager.register_transport_process(f"transport_draw_pierce_l{i}", transport_draw_pierce)
+        transport_count += 1
+        
+        # Unit1→Buffer1 AGV 운송
         transport_u1_b1 = TransportProcess(env, f'T_U1_B1_L{i}_RM', f'Unit1→Buffer1-라인{i}-RM운송', 
-                                          [agvs_u1_b1[i]], [], {}, {}, [], 1.0, 3.0, 1.0, 0.5)
-        agv_transport_processes.append(transport_u1_b1)
+                                          [agvs_u1_b1[i]], [], {}, {}, [], 1.0, 3.0, 1.0, 0.5,
+                                          from_location=f"PIERCE_{i}", to_location=f"BUFFER1_L{i}")
         resource_manager.register_transport_process(f"transport_u1_b1_l{i}", transport_u1_b1)
+        transport_count += 1
         
-        # Buffer1->Assembly AGV 운송 프로세스들
+        # Buffer1→Assembly AGV 운송
         transport_b1_assy = TransportProcess(env, f'T_B1_ASSY_L{i}_RM', f'Buffer1→조립-라인{i}-RM운송', 
-                                           [agvs_b1_assy[i]], [], {}, {}, [], 1.0, 3.0, 1.0, 0.5)
-        agv_transport_processes.append(transport_b1_assy)
+                                           [agvs_b1_assy[i]], [], {}, {}, [], 1.0, 3.0, 1.0, 0.5,
+                                           from_location=f"BUFFER1_L{i}", to_location=f"DOOR_ASSY_{i}")
         resource_manager.register_transport_process(f"transport_b1_assy_l{i}", transport_b1_assy)
+        transport_count += 1
         
-        # Assembly->Buffer2 AGV 운송 프로세스들
+        # Assembly→Buffer2 AGV 운송
         transport_assy_b2 = TransportProcess(env, f'T_ASSY_B2_L{i}_RM', f'조립→Buffer2-라인{i}-RM운송', 
-                                           [agvs_assy_b2[i]], [], {}, {}, [], 1.0, 3.0, 1.0, 0.5)
-        agv_transport_processes.append(transport_assy_b2)
+                                           [agvs_assy_b2[i]], [], {}, {}, [], 1.0, 3.0, 1.0, 0.5,
+                                           from_location=f"DOOR_ASSY_{i}", to_location=f"BUFFER2_L{i}")
         resource_manager.register_transport_process(f"transport_assy_b2_l{i}", transport_assy_b2)
+        transport_count += 1
         
-        # Buffer2->Filling AGV 운송 프로세스들
+        # Buffer2→Filling AGV 운송
         transport_b2_fill = TransportProcess(env, f'T_B2_FILL_L{i}_RM', f'Buffer2→충진-라인{i}-RM운송', 
-                                           [agvs_b2_fill[i]], [], {}, {}, [], 1.0, 3.0, 1.0, 0.5)
-        agv_transport_processes.append(transport_b2_fill)
+                                           [agvs_b2_fill[i]], [], {}, {}, [], 1.0, 3.0, 1.0, 0.5,
+                                           from_location=f"BUFFER2_L{i}", to_location=f"FOAM_{i}")
         resource_manager.register_transport_process(f"transport_b2_fill_l{i}", transport_b2_fill)
+        transport_count += 1
         
-        # Filling->Buffer3 AGV 운송 프로세스들
+        # Filling→Buffer3 AGV 운송
         transport_fill_b3 = TransportProcess(env, f'T_FILL_B3_L{i}_RM', f'충진→Buffer3-라인{i}-RM운송', 
-                                           [agvs_fill_b3[i]], [], {}, {}, [], 1.0, 3.0, 1.0, 0.5)
-        agv_transport_processes.append(transport_fill_b3)
+                                           [agvs_fill_b3[i]], [], {}, {}, [], 1.0, 3.0, 1.0, 0.5,
+                                           from_location=f"FOAM_{i}", to_location=f"BUFFER3_L{i}")
         resource_manager.register_transport_process(f"transport_fill_b3_l{i}", transport_fill_b3)
+        transport_count += 1
         
-        # Buffer3->Unit3 AGV 운송 프로세스들
+        # Buffer3→Unit3 AGV 운송
         transport_b3_u3 = TransportProcess(env, f'T_B3_U3_L{i}_RM', f'Buffer3→Unit3-라인{i}-RM운송', 
-                                         [agvs_b3_u3[i]], [], {}, {}, [], 1.0, 3.0, 1.0, 0.5)
-        agv_transport_processes.append(transport_b3_u3)
+                                         [agvs_b3_u3[i]], [], {}, {}, [], 1.0, 3.0, 1.0, 0.5,
+                                         from_location=f"BUFFER3_L{i}", to_location=f"MAIN_ASSY_{i}")
         resource_manager.register_transport_process(f"transport_b3_u3_l{i}", transport_b3_u3)
+        transport_count += 1
+        
+        # Unit3 내부 컨베이어 운송들
+        transport_main_hinge = TransportProcess(env, f'T_U3_L{i}_MH_RM', f'Unit3-라인{i}-본체조립→힌지결합-RM운송', 
+                                              [unit3_conveyors[i*5]], [], 
+                                              {}, {}, [], 0, 1.5, 0, 0,
+                                              from_location=f"MAIN_ASSY_{i}", to_location=f"HINGE_{i}")
+        resource_manager.register_transport_process(f"transport_main_hinge_l{i}", transport_main_hinge)
+        transport_count += 1
+        
+        transport_hinge_door = TransportProcess(env, f'T_U3_L{i}_HD_RM', f'Unit3-라인{i}-힌지결합→도어결합-RM운송', 
+                                              [unit3_conveyors[i*5+1]], [], 
+                                              {}, {}, [], 0, 1.5, 0, 0,
+                                              from_location=f"HINGE_{i}", to_location=f"DOOR_INST_{i}")
+        resource_manager.register_transport_process(f"transport_hinge_door_l{i}", transport_hinge_door)
+        transport_count += 1
+        
+        transport_door_func = TransportProcess(env, f'T_U3_L{i}_DF_RM', f'Unit3-라인{i}-도어결합→기능부품결합-RM운송', 
+                                             [unit3_conveyors[i*5+2]], [], 
+                                             {}, {}, [], 0, 1.5, 0, 0,
+                                             from_location=f"DOOR_INST_{i}", to_location=f"FUNC_{i}")
+        resource_manager.register_transport_process(f"transport_door_func_l{i}", transport_door_func)
+        transport_count += 1
+        
+        transport_func_finish = TransportProcess(env, f'T_U3_L{i}_FF_RM', f'Unit3-라인{i}-기능부품결합→최종마감-RM운송', 
+                                               [unit3_conveyors[i*5+3]], [], 
+                                               {}, {}, [], 0, 1.5, 0, 0,
+                                               from_location=f"FUNC_{i}", to_location=f"FINISH_{i}")
+        resource_manager.register_transport_process(f"transport_func_finish_l{i}", transport_func_finish)
+        transport_count += 1
+        
+        transport_finish_inspect = TransportProcess(env, f'T_U3_L{i}_FI_RM', f'Unit3-라인{i}-최종마감→품질검사-RM운송', 
+                                                  [unit3_conveyors[i*5+4]], [], 
+                                                  {}, {}, [], 0, 1.5, 0, 0,
+                                                  from_location=f"FINISH_{i}", to_location=f"INSPECT_{i}")
+        resource_manager.register_transport_process(f"transport_finish_inspect_l{i}", transport_finish_inspect)
+        transport_count += 1
     
-    
-    # Unit내 공정간 운송 프로세스들도 등록 (필요시)
     print(f"운송 시스템 구성 완료:")
     print(f"   - Unit1 컨베이어: {len(unit1_conveyors)}대 (자동화)")
     print(f"   - Unit1→Buffer1 AGV: {len(agvs_u1_b1)}대") 
@@ -403,10 +477,11 @@ def create_refrigerator_scenario():
     print(f"   - 충진→Buffer3 AGV: {len(agvs_fill_b3)}대")
     print(f"   - Buffer3→Unit3 AGV: {len(agvs_b3_u3)}대")
     print(f"   - Unit3 컨베이어: {len(unit3_conveyors)}대 (자동화)")
-    print(f"   - 총 AGV 수: {len(agv_transport_processes)}대")
     print(f"   - 자재창고→팰릿버퍼 보충 AGV: {len(warehouse_agvs)}대")
     print(f"   - 팰릿버퍼→Unit1 컨베이어: {len(pallet_to_unit1_conveyors)}대 (자동화)")
     print(f"   - 완전 자동화 공정: 모든 제조 및 운송 작업이 기계에 의해 수행됨")
+    print(f"   - from/to 기반 자동 운송 시스템 활성화")
+    print(f"   - ResourceManager 등록된 TransportProcess: {transport_count}개")
     
     # === MaterialSupplyManager 기반 자재 보충 시스템 설정 ===
     

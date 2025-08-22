@@ -194,7 +194,9 @@ class BaseProcess(ABC):
         for i, machine in enumerate(self.machines):
             if not hasattr(machine, 'resource_id'):
                 print(f"[경고] 기계 {i+1}에 resource_id 속성이 없습니다.")
-            if not hasattr(machine, 'operate'):
+            # Transport 타입인 경우 operate 메서드가 없어도 정상
+            if not hasattr(machine, 'operate') and not (hasattr(machine, 'resource_type') and 
+                machine.resource_type and 'TRANSPORT' in str(machine.resource_type)):
                 print(f"[경고] 기계 {i+1}에 operate 메서드가 없습니다.")
         
         # 작업자 검증        

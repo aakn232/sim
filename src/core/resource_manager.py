@@ -106,6 +106,9 @@ class AdvancedResourceManager:
         self.transport_processes: Dict[str, Any] = {}  # transport_id -> TransportProcess 매핑
         self.transport_queue: List[Dict[str, Any]] = []  # 운송 요청 대기열
         
+        # 통계 인터페이스 (선택적)
+        self.stats_interface = None  # 필요시 CentralizedStatistics 객체로 설정 가능
+        
     def register_resource(self, resource_id: str, capacity: int, resource_type: ResourceType = None, **metadata):
         """
         자원을 등록합니다.
@@ -195,6 +198,39 @@ class AdvancedResourceManager:
         if resource_id == "transport":
             allocation_id = yield from self._handle_transport_request(requester_id, priority, request_time)
             return allocation_id
+    
+    def request_transport_with_route(self, requester_id: str, from_location: str, to_location: str, 
+                                   priority: int = 5) -> Generator[simpy.Event, None, Optional[str]]:
+        """
+        from/to 기반 운송 요청 (공정 간 자동 운송을 위한 새로운 메서드)
+        
+        Args:
+            requester_id: 요청자 ID  
+            from_location: 출발지 위치 ID
+            to_location: 도착지 위치 ID
+            priority: 우선순위 (1-10, 높을수록 우선)
+            
+        Yields:
+            simpy.Event: SimPy 이벤트들
+            
+        Returns:
+            Optional[str]: 할당 ID 또는 None
+        """
+        self.total_requests += 1
+        request_time = self.env.now
+        
+        print(f"[시간 {self.env.now:.1f}] 경로 기반 운송 요청: {requester_id} ({from_location} → {to_location})")
+        
+        # 중앙 통계 관리자에 기록
+        if self.stats_interface:
+            self.stats_interface.record_counter("total_requests")
+            self.stats_interface.record_counter("transport_requests")
+            
+        # from/to 정보와 함께 transport 요청 처리
+        allocation_id = yield from self._handle_transport_request(
+            requester_id, priority, request_time, from_location=from_location, to_location=to_location
+        )
+        return allocation_id
         
         # SimPy PriorityResource 우선순위 변환 (높은 값 → 낮은 값)
         simpy_priority = 10 - priority  # 사용자 우선순위 10 → SimPy 우선순위 0 (최고 우선순위)
@@ -527,14 +563,17 @@ class AdvancedResourceManager:
         }
     
     def _handle_transport_request(self, requester_id: str, priority: int, request_time: float, 
-                                 original_allocation_id: str = None) -> Generator[simpy.Event, None, Optional[str]]:
+                                 original_allocation_id: str = None, from_location: str = None, to_location: str = None) -> Generator[simpy.Event, None, Optional[str]]:
         """
-        Transport 요청 특별 처리 (TransportProcess 할당 및 실행)
+        Transport 요청 특별 처리 (TransportProcess 할당 및 실행, from/to 기반 매칭 지원)
         
         Args:
             requester_id: 요청자 ID
             priority: 우선순위
             request_time: 요청 시간
+            original_allocation_id: 원래 할당 ID (선택사항)
+            from_location: 출발지 위치 ID (선택사항)
+            to_location: 도착지 위치 ID (선택사항)
             
         Yields:
             simpy.Event: SimPy 이벤트들
@@ -542,8 +581,8 @@ class AdvancedResourceManager:
         Returns:
             Optional[str]: 할당 ID 또는 None
         """
-        # 사용 가능한 TransportProcess 찾기
-        available_transport = self._find_available_transport_process()
+        # 사용 가능한 TransportProcess 찾기 (from/to 기반 매칭)
+        available_transport = self._find_available_transport_process(from_location, to_location)
         
         if not available_transport:
             print(f"[시간 {self.env.now:.1f}] Transport 요청 실패: 사용 가능한 TransportProcess가 없습니다")
@@ -596,13 +635,48 @@ class AdvancedResourceManager:
             
             return allocation_id
     
-    def _find_available_transport_process(self):
+    def _find_available_transport_process(self, from_location: str = None, to_location: str = None):
         """
-        사용 가능한 TransportProcess 찾기
+        사용 가능한 TransportProcess 찾기 (from/to 기반 매칭 지원)
+        
+        Args:
+            from_location: 출발지 위치 ID (선택사항)
+            to_location: 도착지 위치 ID (선택사항)
         
         Returns:
             Tuple[str, TransportProcess] 또는 None: (transport_id, transport_process)
         """
+        # 1. from/to가 모두 지정된 경우: 정확히 매칭되는 TransportProcess 찾기
+        if from_location and to_location:
+            for transport_id, transport_process in self.transport_processes.items():
+                if (hasattr(transport_process, 'from_location') and 
+                    hasattr(transport_process, 'to_location') and
+                    transport_process.from_location == from_location and 
+                    transport_process.to_location == to_location):
+                    # 사용 가능한지 확인
+                    if hasattr(transport_process, 'transport_status') and transport_process.transport_status == "대기":
+                        print(f"[시간 {self.env.now:.1f}] 매칭된 TransportProcess 발견: {transport_id} ({from_location} → {to_location})")
+                        return (transport_id, transport_process)
+        
+        # 2. from만 지정된 경우: 출발지가 매칭되는 TransportProcess 찾기
+        elif from_location:
+            for transport_id, transport_process in self.transport_processes.items():
+                if (hasattr(transport_process, 'from_location') and 
+                    transport_process.from_location == from_location):
+                    if hasattr(transport_process, 'transport_status') and transport_process.transport_status == "대기":
+                        print(f"[시간 {self.env.now:.1f}] 출발지 매칭된 TransportProcess 발견: {transport_id} (from: {from_location})")
+                        return (transport_id, transport_process)
+        
+        # 3. to만 지정된 경우: 도착지가 매칭되는 TransportProcess 찾기
+        elif to_location:
+            for transport_id, transport_process in self.transport_processes.items():
+                if (hasattr(transport_process, 'to_location') and 
+                    transport_process.to_location == to_location):
+                    if hasattr(transport_process, 'transport_status') and transport_process.transport_status == "대기":
+                        print(f"[시간 {self.env.now:.1f}] 도착지 매칭된 TransportProcess 발견: {transport_id} (to: {to_location})")
+                        return (transport_id, transport_process)
+        
+        # 4. from/to가 지정되지 않은 경우 또는 매칭되는 것이 없는 경우: 기존 로직 사용
         for transport_id, transport_process in self.transport_processes.items():
             # TransportProcess가 사용 가능한지 확인 (간단한 체크)
             if hasattr(transport_process, 'transport_status') and transport_process.transport_status == "대기":
