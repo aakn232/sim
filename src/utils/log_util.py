@@ -138,12 +138,15 @@ class LogContext:
     """로그 컨텍스트 매니저 - with 문으로 로그 캡처"""
     
     def __init__(self, name: str, log_manager: Optional[LogManager] = None, 
-                 metadata: Dict[str, Any] = None):
+                 metadata: Dict[str, Any] = None, scenario_file: Optional[str] = None):
         self.name = name
         self.log_manager = log_manager or LogManager()
         self.metadata = metadata or {}
         self.output_capture = None
         self.original_stdout = None
+        # 시나리오 파일명을 메타데이터에 자동 추가
+        if scenario_file:
+            self.metadata['시나리오파일'] = os.path.basename(scenario_file)
     
     def __enter__(self):
         """컨텍스트 진입 - 출력 캡처 시작"""
@@ -186,7 +189,14 @@ def log_execution(name: str, log_manager: Optional[LogManager] = None,
     def decorator(func):
         @functools.wraps(func)
         def wrapper(*args, **kwargs):
-            with LogContext(name, log_manager, metadata):
+            # 시나리오 파일 경로 추출 (메인 모듈 기준)
+            scenario_file = None
+            try:
+                import __main__
+                scenario_file = getattr(__main__, "__file__", None)
+            except Exception:
+                scenario_file = None
+            with LogContext(name, log_manager, metadata, scenario_file=scenario_file):
                 return func(*args, **kwargs)
         return wrapper
     return decorator
