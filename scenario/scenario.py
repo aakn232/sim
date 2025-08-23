@@ -130,7 +130,7 @@ def create_refrigerator_scenario():
         'supply_statistics': material_supply_manager.get_supply_statistics()
     }
 
-@log_execution("냉장고_제조공정_시뮬레이션")
+@log_execution("scenario")
 def main():
     """메인 실행 함수 - 간단한 로깅 적용"""
     print("### 냉장고 제조공정 시뮬레이션 초기화 ###")
@@ -139,7 +139,7 @@ def main():
     engine = scenario_data['engine']
     workflow = scenario_data['workflow']
     pallet_buffers = scenario_data['pallet_buffers']
-
+ 
     print("\n### 시뮬레이션 자동 실행 ###")
     print("시뮬레이션이 자동으로 시작됩니다...")
     

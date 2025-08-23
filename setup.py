@@ -3,12 +3,12 @@ from setuptools import setup, find_packages
 setup(
     name='manufacturing-simulation-framework',  # 패키지 이름
     version='0.1.0',  # 패키지 버전
-    author='Your Name',  # 저자 이름
-    author_email='your.email@example.com',  # 저자 이메일
+    author='KIHOON KANG',  # 저자 이름
+    author_email='lasi288@naver.com',  # 저자 이메일
     description='A framework for simulating manufacturing processes.',  # 패키지 설명
     long_description=open('README.md').read(),  # README 파일 내용
     long_description_content_type='text/markdown',  # 내용 형식
-    url='https://github.com/yourusername/manufacturing-simulation-framework',  # 프로젝트 URL
+    url='https://github.com/aakn232/sim',  # 프로젝트 URL
     packages=find_packages(where='src'),  # src 디렉토리 내의 패키지 찾기
     package_dir={'': 'src'},  # 패키지 디렉토리 설정
     install_requires=[  # 필요한 패키지 목록

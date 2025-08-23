@@ -122,7 +122,7 @@ class LogManager:
     
     def save_log(self, name: str, content: str, metadata: Dict[str, Any] = None) -> str:
         """로그를 파일로 저장"""
-        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        timestamp = datetime.now().strftime("%H_%M_%Y%m%d")
         filename = self.filename_pattern.format(name=name, timestamp=timestamp)
         filepath = os.path.join(self.log_dir, filename)
         
