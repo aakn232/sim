@@ -255,7 +255,13 @@ def create_refrigerator_scenario():
         piercing = ManufacturingProcess(env, f'P_PIERCE_{i}', f'{p_name}-Piercing', [press_machines[i]], [], 
                                       {p_out.name:1}, {p_out.name:1}, [], 5, resource_manager=resource_manager)
         
-        # TODO: piercing 프로세스의 출력을 해당 라인의 buffer1로 연결하는 로직 필요
+        # piercing 프로세스의 출력을 해당 라인의 buffer1로 연결
+        piercing.add_output_buffer_mapping(
+            resource_id=p_out.name,
+            buffer=buffers1[i],  # 해당 라인의 buffer1
+            output_quantity=1,
+            resource_name=f"{p_out.name}_to_buffer1_line{i+1}"
+        )
         
         # Unit1 공정간 운송 프로세스들 생성 (자동화된 컨베이어)
         transport_blank_draw = TransportProcess(env, f'T_U1_L{i}_BD', f'Unit1-라인{i}-Blanking→Drawing운송', 
@@ -295,7 +301,13 @@ def create_refrigerator_scenario():
         # 물리적 자원 체크 활성화 및 버퍼 매핑 설정
         door_assembly.add_input_buffer_mapping(part_outputs[i].name, buffers1[i], 1).enable_physical_resource_checking(True)
         
-        # TODO: door_assembly의 출력을 buffer2로 연결하는 로직 필요
+        # door_assembly의 출력을 buffer2로 연결
+        door_assembly.add_output_buffer_mapping(
+            resource_id=door_shell.name,
+            buffer=buffers2[i],  # 해당 라인의 buffer2
+            output_quantity=1,
+            resource_name=f"{door_shell.name}_to_buffer2_line{i+1}"
+        )
         
         # Assembly -> Buffer2 운송 프로세스
         transport_assy_b2 = TransportProcess(env, f'T_ASSY_B2_L{i}', f'조립→Buffer2-라인{i}-운송', 
@@ -315,7 +327,13 @@ def create_refrigerator_scenario():
         # 발포충진도 물리적 자원 체크 활성화 및 버퍼 매핑 설정
         foam_filling.add_input_buffer_mapping(door_shell.name, buffers2[i], 1).enable_physical_resource_checking(True)
         
-        # TODO: foam_filling의 출력을 buffer3로 연결하는 로직 필요
+        # foam_filling의 출력을 buffer3로 연결
+        foam_filling.add_output_buffer_mapping(
+            resource_id=door_shell.name,
+            buffer=buffers3[i],  # 해당 라인의 buffer3
+            output_quantity=1,
+            resource_name=f"{door_shell.name}_to_buffer3_line{i+1}"
+        )
         
         # Filling -> Buffer3 운송 프로세스
         transport_fill_b3 = TransportProcess(env, f'T_FILL_B3_L{i}', f'충진→Buffer3-라인{i}-운송', 
@@ -377,10 +395,6 @@ def create_refrigerator_scenario():
                                                   {}, {}, [], 0, 1.5, 0, 0,
                                                   from_location=f"FINISH_{i}", to_location=f"INSPECT_{i}")
         
-        # 교착 상태(Deadlock) 방지를 위해 연속 공정의 출력 버퍼 블로킹 기능 비활성화
-        process_chain_for_blocking_disable = [main_assy, hinge_inst, door_inst, func_inst, finishing, inspection]
-        for proc in process_chain_for_blocking_disable:
-            proc.enable_output_blocking_feature(False)
 
         # 제조공정들만 연결된 공정 체인 생성 (운송은 자동 요청)
         final_lines.append(main_assy >> hinge_inst >> door_inst >> func_inst >> finishing >> inspection)

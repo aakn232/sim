@@ -100,6 +100,7 @@ class BaseProcess(ABC):
         
         # 물리적 자원 도착 조건 관련 속성들 (새로 추가)
         self.input_buffer_mappings: List[ResourceMapping] = []  # 입력 자원-버퍼 매핑
+        self.output_buffer_mappings: List[ResourceMapping] = []  # 출력 자원-버퍼 매핑 (새로 추가)
         self.enable_physical_resource_check: bool = False  # 물리적 자원 체크 활성화 (기본값: 비활성화)
         self.consumed_physical_resources: Dict[str, List[Any]] = {}  # 소비된 물리적 자원들
         
@@ -374,6 +375,7 @@ class BaseProcess(ABC):
                     batch_items = self.get_current_batch()
                     result = yield from self.process_batch(batch_items)
                     self.current_batch = []  # 배치 초기화
+                    yield from self._store_output_to_buffers(result)
                     return result
                 else:
                     # 배치가 아직 준비되지 않음
@@ -381,10 +383,12 @@ class BaseProcess(ABC):
             else:
                 # 배치에 추가할 수 없는 경우 개별 처리
                 result = yield from self.process_logic(input_data)
+                yield from self._store_output_to_buffers(result)
                 return result
         else:
             # 개별 처리
             result = yield from self.process_logic(input_data)
+            yield from self._store_output_to_buffers(result)
             return result
     
     @abstractmethod
@@ -886,6 +890,31 @@ class BaseProcess(ABC):
         print(f"[{self.process_name}] 입력 자원 매핑 추가: {mapping}")
         return self
     
+    def add_output_buffer_mapping(self, resource_id: str, buffer: 'Buffer', output_quantity: int, 
+                                 resource_name: str = None) -> 'BaseProcess':
+        """
+        출력 자원과 물리적 버퍼 간의 매핑을 추가합니다.
+        
+        Args:
+            resource_id: 자원 ID (output_resources에서 정의된 자원과 매칭)
+            buffer: 자원을 저장할 물리적 버퍼
+            output_quantity: 출력할 자원 수량
+            resource_name: 자원 이름 (선택적)
+            
+        Returns:
+            BaseProcess: 자기 자신 (메서드 체이닝용)
+        """
+        mapping = ResourceMapping(
+            resource_id=resource_id,
+            buffer=buffer,
+            required_quantity=output_quantity,
+            resource_name=resource_name
+        )
+        self.output_buffer_mappings.append(mapping)
+        
+        print(f"[{self.process_name}] 출력 자원 매핑 추가: {mapping}")
+        return self
+    
     def enable_physical_resource_checking(self, enable: bool = True) -> 'BaseProcess':
         """
         물리적 자원 체크 기능을 활성화/비활성화합니다.
@@ -982,6 +1011,49 @@ class BaseProcess(ABC):
         """
         self.consumed_physical_resources.clear()
         print(f"[{self.process_name}] 소비된 물리적 자원 기록 초기화")
+
+    def _store_output_to_buffers(self, result: Any) -> Generator[simpy.Event, None, None]:
+        """
+        프로세스 출력 결과를 output_buffer_mappings에 따라 해당 버퍼에 저장
+        
+        Args:
+            result: 프로세스 실행 결과
+            
+        Yields:
+            simpy.Event: SimPy 이벤트들
+        """
+        if not self.output_buffer_mappings or result is None:
+            return
+            
+        for mapping in self.output_buffer_mappings:
+            try:
+                # 출력할 수량 (ResourceMapping의 required_quantity 사용)
+                output_quantity = mapping.required_quantity
+                
+                # 버퍼에 저장 (put 연산)
+                if hasattr(mapping.buffer, 'put'):
+                    print(f"[시간 {self.env.now:.1f}] {self.process_name} 출력 {output_quantity}개를 {mapping.resource_id} 버퍼에 저장")
+                    
+                    # 버퍼 용량 체크
+                    if hasattr(mapping.buffer, 'store') and hasattr(mapping.buffer.store, 'capacity'):
+                        available_space = mapping.buffer.store.capacity - len(mapping.buffer.store.items)
+                        if output_quantity > available_space:
+                            print(f"[시간 {self.env.now:.1f}] {self.process_name} 경고: 버퍼 {mapping.resource_id} 용량 부족 (필요: {output_quantity}, 가용: {available_space})")
+                            output_quantity = available_space
+                    
+                    if output_quantity > 0:
+                        # Buffer.put() 메서드는 Generator이므로 yield from 사용
+                        # result를 item으로 전달하고 quantity를 지정
+                        yield from mapping.buffer.put(result, output_quantity)
+                        print(f"[시간 {self.env.now:.1f}] {self.process_name} {mapping.resource_id} 버퍼에 {output_quantity}개 저장 완료")
+                    else:
+                        print(f"[시간 {self.env.now:.1f}] {self.process_name} {mapping.resource_id} 버퍼 가득함, 저장 실패")
+                        
+                else:
+                    print(f"[시간 {self.env.now:.1f}] {self.process_name} 경고: {mapping.resource_id}는 put 메서드가 없는 버퍼입니다")
+                    
+            except Exception as e:
+                print(f"[시간 {self.env.now:.1f}] {self.process_name} 출력 버퍼 저장 오류: {e}")
 
     def __repr__(self) -> str:
         return f"{self.__class__.__name__}({self.process_name})"
