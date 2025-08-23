@@ -84,8 +84,8 @@ class MaterialSupplyManager:
         buffer = supply_route.target_buffer
         material_resource = supply_route.material_resource
         
-        # ReportManager를 통한 리소스 등록
-        self.report_manager.register_resource(buffer.resource_id, buffer)
+        # ReportManager를 통한 리소스 모니터링 등록
+        self.report_manager.register_monitor(buffer.resource_id, buffer)
         
         # Resource의 properties에서 임계값 가져오기
         warning_threshold = material_resource.get_property('warning_threshold', 20)

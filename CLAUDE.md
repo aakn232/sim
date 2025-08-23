@@ -127,7 +127,7 @@ from src.core.report_manager import ReportManager, ExportFormat
 report_manager = ReportManager(env, engine.stats_manager)
 
 # Register all resources and processes
-report_manager.register_resource('MACHINE_1', machine)
+report_manager.register_monitor('MACHINE_1', machine)
 report_manager.register_process('PROCESS_1', process)
 
 # Real-time monitoring

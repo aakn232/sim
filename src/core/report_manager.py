@@ -105,10 +105,10 @@ class ResourceStateTracker:
         )
         self.resource_registry: Dict[str, Any] = {}
         
-    def register_resource(self, resource_id: str, resource_obj: Any):
-        """리소스 등록"""
+    def register_tracker(self, resource_id: str, resource_obj: Any):
+        """리소스 추적 등록"""
         self.resource_registry[resource_id] = resource_obj
-        print(f"[ReportManager] 리소스 등록: {resource_id}")
+        print(f"[ResourceStateTracker] 리소스 추적 등록: {resource_id}")
         
     def track_resource_state(self, resource_id: str) -> ResourceStateSnapshot:
         """특정 리소스의 현재 상태 추적"""
@@ -487,9 +487,9 @@ class ReportManager:
         # 처리량 임계값
         self.alert_system.set_threshold_rule('throughput', warning=0.5, critical=0.1)
         
-    def register_resource(self, resource_id: str, resource_obj: Any):
-        """리소스 등록"""
-        self.resource_tracker.register_resource(resource_id, resource_obj)
+    def register_monitor(self, resource_id: str, resource_obj: Any):
+        """리소스 모니터링 등록"""
+        self.resource_tracker.register_tracker(resource_id, resource_obj)
         
     def register_process(self, process_id: str, process_obj: Any):
         """프로세스 등록"""
