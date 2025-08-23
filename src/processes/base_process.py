@@ -4,11 +4,15 @@
 Flow 관련 기능은 별도의 Flow 모듈로 분리되었습니다.
 """
 
-from typing import List, Optional, Any, Union, Dict, Callable, Tuple, Generator
+from typing import List, Optional, Any, Union, Dict, Callable, Tuple, Generator, TYPE_CHECKING
 from abc import ABC, abstractmethod
 import uuid
 import simpy
 from src.Resource.resource_base import Resource, ResourceRequirement, ResourceType
+from src.Resource.resource_mapping import ResourceMapping
+
+if TYPE_CHECKING:
+    from src.Resource.buffer import Buffer
 
 
 class BaseProcess(ABC):
@@ -93,6 +97,11 @@ class BaseProcess(ABC):
         self.resource_requirements: List[ResourceRequirement] = []  # 자원 요구사항
         self.current_input_inventory: Dict[str, Resource] = {}  # 현재 입력 자원 재고
         self.current_output_inventory: Dict[str, Resource] = {}  # 현재 출력 자원 재고
+        
+        # 물리적 자원 도착 조건 관련 속성들 (새로 추가)
+        self.input_buffer_mappings: List[ResourceMapping] = []  # 입력 자원-버퍼 매핑
+        self.enable_physical_resource_check: bool = False  # 물리적 자원 체크 활성화 (기본값: 비활성화)
+        self.consumed_physical_resources: Dict[str, List[Any]] = {}  # 소비된 물리적 자원들
         
         # 출하품 관리 및 blocking 기능 (생산량 기준으로 설정)
         self.output_buffer_capacity: int = self.products_per_cycle  # 출력 버퍼 최대 용량 = 한번 실행당 생산량
@@ -336,6 +345,9 @@ class BaseProcess(ABC):
         # 실행 가능 여부 확인
         if not self.can_execute(input_data):
             raise RuntimeError(f"{self.process_name} 실행 조건을 만족하지 않습니다.")
+        
+        # 물리적 자원 소비 (새로 추가) - 출력 blocking 체크 이전에 수행
+        consumed_resources = yield from self.physically_consume_resources()
         
         # 출력 버퍼가 가득 찬 경우 운송 대기
         if self.enable_output_blocking and self.current_output_count >= self.output_buffer_capacity:
@@ -847,6 +859,130 @@ class BaseProcess(ABC):
         
         return self
     
+    # === 물리적 자원 도착 조건 관련 메서드들 (새로 추가) ===
+    
+    def add_input_buffer_mapping(self, resource_id: str, buffer: 'Buffer', required_quantity: int, 
+                                resource_name: str = None) -> 'BaseProcess':
+        """
+        입력 자원과 물리적 버퍼 간의 매핑을 추가합니다.
+        
+        Args:
+            resource_id: 자원 ID (input_resources에서 정의된 자원과 매칭)
+            buffer: 자원을 가져올 물리적 버퍼
+            required_quantity: 필요한 자원 수량
+            resource_name: 자원 이름 (선택적)
+            
+        Returns:
+            BaseProcess: 자기 자신 (메서드 체이닝용)
+        """
+        mapping = ResourceMapping(
+            resource_id=resource_id,
+            buffer=buffer,
+            required_quantity=required_quantity,
+            resource_name=resource_name
+        )
+        self.input_buffer_mappings.append(mapping)
+        
+        print(f"[{self.process_name}] 입력 자원 매핑 추가: {mapping}")
+        return self
+    
+    def enable_physical_resource_checking(self, enable: bool = True) -> 'BaseProcess':
+        """
+        물리적 자원 체크 기능을 활성화/비활성화합니다.
+        
+        Args:
+            enable: 활성화 여부 (기본값: True)
+            
+        Returns:
+            BaseProcess: 자기 자신 (메서드 체이닝용)
+        """
+        self.enable_physical_resource_check = enable
+        status = "활성화" if enable else "비활성화"
+        print(f"[{self.process_name}] 물리적 자원 체크: {status}")
+        return self
+    
+    def check_physical_resources_availability(self) -> List[Dict]:
+        """
+        모든 매핑된 물리적 자원의 가용성을 확인합니다.
+        
+        Returns:
+            List[Dict]: 각 자원의 가용성 정보 리스트
+        """
+        availability_info = []
+        for mapping in self.input_buffer_mappings:
+            info = mapping.get_availability_info()
+            availability_info.append(info)
+        
+        return availability_info
+    
+    def physically_consume_resources(self) -> Generator[simpy.Event, None, Dict[str, List[Any]]]:
+        """
+        실제로 버퍼에서 물리적 자원을 소비합니다.
+        필요한 자원이 부족하면 자동으로 대기합니다 (SimPy Store 기본 동작 활용).
+        
+        Yields:
+            simpy.Event: SimPy 이벤트들
+            
+        Returns:
+            Dict[str, List[Any]]: 소비된 자원들 (resource_id -> 아이템 리스트)
+        """
+        if not self.enable_physical_resource_check:
+            print(f"[{self.process_name}] 물리적 자원 체크 비활성화됨 - 건너뜀")
+            return {}
+        
+        if not self.input_buffer_mappings:
+            print(f"[{self.process_name}] 입력 버퍼 매핑이 없음 - 건너뜀")
+            return {}
+        
+        consumed_resources = {}
+        
+        print(f"[시간 {self.env.now:.1f}] {self.process_name} 물리적 자원 소비 시작")
+        
+        for mapping in self.input_buffer_mappings:
+            buffer = mapping.buffer
+            resource_id = mapping.resource_id
+            required_qty = mapping.required_quantity
+            resource_name = mapping.resource_name
+            
+            print(f"[시간 {self.env.now:.1f}] {self.process_name} {resource_name}({resource_id}) {required_qty}개 소비 시도...")
+            
+            # 현재 버퍼 상태 확인
+            current_qty = len(buffer.store.items)
+            if current_qty < required_qty:
+                print(f"[시간 {self.env.now:.1f}] {self.process_name} {resource_name} 부족 "
+                      f"(현재: {current_qty}, 필요: {required_qty}) - 대기 중...")
+            
+            # 실제로 버퍼에서 자원 가져오기 (부족하면 자동 대기)
+            items = []
+            for i in range(required_qty):
+                item = yield from buffer.get()  # 자원이 없으면 여기서 자동 대기
+                items.append(item)
+            
+            consumed_resources[resource_id] = items
+            print(f"[시간 {self.env.now:.1f}] {self.process_name} {resource_name}({resource_id}) {required_qty}개 소비 완료")
+        
+        # 소비된 자원 저장
+        self.consumed_physical_resources = consumed_resources
+        
+        print(f"[시간 {self.env.now:.1f}] {self.process_name} 모든 물리적 자원 소비 완료")
+        return consumed_resources
+    
+    def get_consumed_physical_resources(self) -> Dict[str, List[Any]]:
+        """
+        마지막으로 소비된 물리적 자원들을 반환합니다.
+        
+        Returns:
+            Dict[str, List[Any]]: 소비된 자원들
+        """
+        return self.consumed_physical_resources.copy()
+    
+    def clear_consumed_physical_resources(self) -> None:
+        """
+        소비된 물리적 자원 기록을 초기화합니다.
+        """
+        self.consumed_physical_resources.clear()
+        print(f"[{self.process_name}] 소비된 물리적 자원 기록 초기화")
+
     def __repr__(self) -> str:
         return f"{self.__class__.__name__}({self.process_name})"
     
