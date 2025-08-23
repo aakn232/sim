@@ -226,9 +226,8 @@ def create_unit2_processes(env, all_resources, resource_manager):
     agvs_b2_fill = transports['inter_unit_agvs']['agvs_b2_fill']
     agvs_fill_b3 = transports['inter_unit_agvs']['agvs_fill_b3']
     
-    # Unit2 라인들 생성
+    # Unit2 라인들 생성 - 4개 부품을 모두 사용하여 1개 도어 조립
     unit2_lines = []
-    part_outputs = [side_panel, back_panel, top_cover, top_support]  # 각 라인별 출력 부품
     
     for i in range(4):
         # Unit1 -> Buffer1 운송 프로세스
@@ -243,13 +242,17 @@ def create_unit2_processes(env, all_resources, resource_manager):
                                            {}, {}, [], 1.0, 3.0, 1.0, 0.5,
                                            from_location=f"BUFFER1_L{i}", to_location=f"DOOR_ASSY_{i}")
         
-        # 공정들 생성 (완전 자동화) - 각 라인은 해당 라인에서 생산된 부품만 사용
+        # 도어쉘 조립 공정 - 4개 부품(side_panel, back_panel, top_cover, top_support)을 모두 사용
         door_assembly = AssemblyProcess(env, f'P_DOOR_ASSY_{i}', f'도어쉘조립{i}', [assembly_robots[i]], [], 
-                                      {part_outputs[i].name:1}, 
+                                      {side_panel.name:1, back_panel.name:1, top_cover.name:1, top_support.name:1}, 
                                       {door_shell.name:1}, [], 25, resource_manager=resource_manager)
         
-        # 물리적 자원 체크 활성화 및 버퍼 매핑 설정
-        door_assembly.add_input_buffer_mapping(part_outputs[i].name, buffers1[i], 1).enable_physical_resource_checking(True)
+        # 각 부품을 해당 Buffer1에서 가져오도록 매핑 설정
+        door_assembly.add_input_buffer_mapping(side_panel.name, buffers1[0], 1)  # Buffer1-0에서 side_panel
+        door_assembly.add_input_buffer_mapping(back_panel.name, buffers1[1], 1)   # Buffer1-1에서 back_panel  
+        door_assembly.add_input_buffer_mapping(top_cover.name, buffers1[2], 1)    # Buffer1-2에서 top_cover
+        door_assembly.add_input_buffer_mapping(top_support.name, buffers1[3], 1)  # Buffer1-3에서 top_support
+        door_assembly.enable_physical_resource_checking(True)
         
         # door_assembly의 출력을 buffer2로 연결
         door_assembly.add_output_buffer_mapping(
