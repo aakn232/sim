@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
-
+Answer using Korean
 ## Project Goals
 
 **🎯 Core Objective: Transform Sequential Batch Processing into Pipeline Manufacturing**

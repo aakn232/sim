@@ -161,10 +161,15 @@ def create_unit1_processes(env, all_resources, resource_manager):
         # 공정들 생성 - blanking은 팰릿버퍼에서 운송으로 자재를 받음 (완전 자동화)
         blanking = ManufacturingProcess(env, f'P_BLANK_{i}', f'{p_name}-Blanking', [press_machines[i]], [], 
                                       {p_in.name:1}, {p_out.name:1}, [], 10, resource_manager=resource_manager)
+        blanking.enable_physical_resource_checking(True)
+        
         drawing = ManufacturingProcess(env, f'P_DRAW_{i}', f'{p_name}-Drawing', [press_machines[i]], [], 
                                      {p_out.name:1}, {p_out.name:1}, [], 15, resource_manager=resource_manager)
+        drawing.enable_physical_resource_checking(True)
+        
         piercing = ManufacturingProcess(env, f'P_PIERCE_{i}', f'{p_name}-Piercing', [press_machines[i]], [], 
                                       {p_out.name:1}, {p_out.name:1}, [], 5, resource_manager=resource_manager)
+        piercing.enable_physical_resource_checking(True)
         
         # piercing 프로세스의 출력을 해당 라인의 buffer1로 연결
         piercing.add_output_buffer_mapping(
