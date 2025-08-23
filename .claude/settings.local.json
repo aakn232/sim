@@ -13,9 +13,6 @@
       "Read(setup.py)",
       "Read(*.jpg)",
       "Read(해야할꺼.md)",
-      "Read(prd.md)",
-      "Read(onto/**)",
-      "Read(owl_to_sim/**)",
       "Read(**/__pycache__/**)",
       "Read(visualizations/**)",
       "Read(docs/**)"
