@@ -150,13 +150,13 @@ print("시뮬레이션 완료!")
 
 ```bash
 # 기본 Unit 기반 냉장고 제조 시뮬레이션 (전통적 방식)
-python scenario/scenario.py
+python scenario_old/scenario.py
 
 # 파이프라인 기반 냉장고 제조 시뮬레이션 (혁신적 파이프라인)
-python pipe_scenario/pipe_scenario.py
+python scenario/scenario.py
 
 # 개별 컴포넌트 테스트
-python -m scenario.scenario_processes
+python -m scenario_old.scenario_processes
 ```
 
 ## 📁 프로젝트 구조
@@ -193,14 +193,14 @@ manufacturing-simulation-framework/
 │   │   └── log_util.py               # 로깅 유틸리티
 │   └── config/                       # 설정
 │       └── settings.py               # 시스템 설정
-├── scenario/                         # 기본 시나리오 (Unit 기반)
+├── scenario_old/                     # 기본 시나리오 (Unit 기반)
 │   ├── scenario.py                   # 메인 냉장고 제조 시나리오
 │   ├── scenario_processes.py         # 프로세스 정의
 │   └── scenario_resources.py         # 자원 정의
-├── pipe_scenario/                    # 파이프라인 시나리오
-│   ├── pipe_scenario.py              # 파이프라인 기반 시나리오
-│   ├── pipe_scenario_processes.py    # 파이프라인 프로세스
-│   └── pipe_scenario_resources.py    # 파이프라인 자원
+├── scenario/                         # 파이프라인 시나리오
+│   ├── scenario.py                   # 파이프라인 기반 시나리오
+│   ├── scenario_processes.py         # 파이프라인 프로세스
+│   └── scenario_resources.py         # 파이프라인 자원
 ├── docs/                             # 상세 문서
 │   ├── BaseProcess_통합_완료_보고서.md
 │   ├── 냉장고_시뮬레이션_문제점_수정_완료_보고서.md
