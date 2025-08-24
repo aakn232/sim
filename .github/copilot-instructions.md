@@ -1,111 +1,102 @@
-# Manufacturing Simulation Framework - AI Agent Instructions
+# Manufacturing Simulation Framework - AI Agent Guidelines
 
-This repository implements a **Pipeline-Based Manufacturing Simulation Framework** built on SimPy for modeling complex refrigerator manufacturing processes. The framework is designed to transform sequential batch processing into true pipeline manufacturing that mirrors real-world production environments.
+## Architecture Overview
 
-## Core Architecture
+This is a **SimPy-based discrete event simulation framework** for manufacturing processes, specifically modeling refrigerator production pipelines. The codebase is documented in **Korean** with English variable names.
 
-### 🏗️ Foundation: BaseProcess Architecture
-- **Everything inherits from `BaseProcess`** (`src/Processes/base_process.py`) - 1000+ line unified foundation
-- **Process Types**: `ManufacturingProcess`, `AssemblyProcess`, `QualityControlProcess`, `TransportProcess`
-- **Critical Pattern**: All processes are SimPy generators that yield events for timing control
-- **Resource Integration**: Processes automatically request resources through `AdvancedResourceManager`
+### Core Components
 
-### 🔗 Process Chaining with `>>` Operator
+- **`src/core/`**: SimulationEngine (SimPy wrapper), ResourceManager, MaterialSupplyManager
+- **`src/Processes/`**: BaseProcess hierarchy (manufacturing, assembly, quality control, transport)
+- **`src/Flow/`**: ProcessChain (`>>` operator), MultiProcessGroup (`&` operator), AdvancedWorkflow
+- **`src/Resource/`**: Resource classes with ResourceType enums (machines, workers, materials, buffers)
+- **`scenario/`**: Current pipeline-based simulation scenarios (preferred over `scenario_old/`)
+
+## Critical Patterns & Conventions
+
+### Process Chaining System
 ```python
-# Core workflow pattern - processes connect via >> operator
-workflow = blanking >> drawing >> piercing >> assembly >> quality_check
-# Transport between processes is automatically handled by ResourceManager
+# Sequential chaining with >> operator
+blanking_process >> drawing_process >> piercing_process
+
+# Parallel processing with & operator  
+(process_a & process_b) >> next_process
 ```
 
-### 🚚 Unified Transport System
-- **All transport is automated** - processes call `request_transport_for_output()` when complete
-- **Two transport modes**:
-  - Conveyors: `loading_time=0, transport_time=X, unloading_time=0` (automated)
-  - AGVs: Full timing with loading/unloading phases
-- **Transport Registration**: All transport processes registered via `resource_manager.register_transport_process()`
-
-## Key Implementation Patterns
-
-### Scenario Structure
-- **Two main scenarios**: `scenario/` (traditional Unit-based) and `pipe_scenario/` (pipeline-based)
-- **Resource Creation**: Resources created in `*_resources.py`, processes in `*_processes.py`
-- **Unit Organization**: Unit1 (Pressing), Unit2 (Assembly), Unit3 (Final Assembly)
-- **4-Line Parallel**: Each unit has 4 parallel production lines
-
 ### Resource Management
-- **Central Hub**: `AdvancedResourceManager` handles all resource allocation with priority queues
-- **Resource Types**: Machines, Workers, Transports, Buffers
-- **Location-Based Transport**: All transport has `from_location` and `to_location` parameters
-- **Buffer Integration**: Processes can map inputs to specific buffers via `add_input_buffer_mapping()`
+- All resources extend `Resource` class with `ResourceType` enum
+- Use `AdvancedResourceManager` for capacity allocation
+- Physical resource checking via `BaseProcess.check_physical_resources()`
 
-### SimPy Integration Essentials
-- **Environment**: `simpy.Environment()` passed to all components
-- **Process Execution**: Use `env.process(process.execute())` to start processes
-- **Timing**: `yield self.env.timeout(duration)` for process delays
-- **Korean Logging**: All output in Korean - "시뮬레이션이 자동으로 시작됩니다"
+### SimPy Integration
+- Every process requires `simpy.Environment` instance
+- Processes are generators using `yield env.timeout()` for time delays
+- Resource acquisition: `with resource.request() as req: yield req`
 
-## Development Commands
+## Development Workflows
 
 ### Running Simulations
 ```bash
-# Main refrigerator scenario (traditional units)
+# Main pipeline simulation
 python scenario/scenario.py
 
-# Pipeline-based scenario (true pipeline)
-python pipe_scenario/pipe_scenario.py
-
-# Individual component testing
-python -m scenario.scenario_processes
+# Check visualization outputs
+ls visualizations/
 ```
 
-### Dependencies
-```bash
-pip install simpy numpy pandas matplotlib streamlit plotly
-# Core dependency: simpy>=4.0 for discrete event simulation
+### Adding New Processes
+1. Inherit from `BaseProcess` in `src/Processes/`
+2. Implement `process_logic()` method as SimPy generator
+3. Register resources in `scenario_resources.py`
+4. Add to workflow in `scenario_processes.py`
+
+### Resource Creation Pattern
+```python
+from src.Resource.resource_base import Resource, ResourceType
+
+machine = Resource(
+    resource_id="machine_001",
+    name="블랭킹_머신",
+    resource_type=ResourceType.MACHINE,
+    properties={"capacity": 5, "processing_time": 10}
+)
 ```
 
-## Critical Debugging Patterns
+## Critical Implementation Notes
 
-### Transport Debugging
-- Check `resource_manager.register_transport_process()` calls - transport must be registered before use
-- Verify `from_location` and `to_location` match between processes and transport routes
-- Monitor console for Korean transport messages: "Transport 요청 접수", "Transport 완료"
+### BaseProcess Complexity Warning
+- `BaseProcess` is 1063+ lines and violates SRP
+- When modifying, focus on specific concerns: batch processing, resource consumption, output management
+- Consider extracting mixins for complex features
 
-### Process Chain Issues
-- Ensure all processes in chain implement proper `execute()` method that yields SimPy events
-- Verify resource availability - processes will block if resources unavailable
-- Check batch processing: `current_batch` system manages multiple items through processes
+### Pipeline vs Unit-Based Processing
+- **Current approach**: Pipeline-based (`scenario/`) - use this for new development
+- **Legacy approach**: Unit-based (`scenario_old/`) - avoid unless maintaining legacy code
+- Pipeline enables true manufacturing flow: multiple orders in different stages simultaneously
 
-### Resource Contention
-- Monitor `AdvancedResourceManager` priority queue allocation
-- Check machine/worker capacity limits in resource definitions
-- Verify buffer mappings for assembly processes requiring multiple input materials
+### Korean Documentation Context
+- Process names often in Korean: `블랭킹_공정`, `드로잉_공정`, `피어싱_공정`
+- Comments and error messages in Korean
+- Variable names remain in English for code clarity
 
-## Unique Framework Features
+## Key Files to Understand
 
-### Pipeline vs Sequential Processing
-- **Current State**: Sequential batch processing (주문1 완료 → 주문2 시작)
-- **Target State**: Pipeline processing (multiple orders in different stages simultaneously)
-- **Implementation**: Use `env.process()` to start multiple workflows concurrently with timing offsets
+1. **`src/Processes/base_process.py`**: Foundation class - read the abstract methods first
+2. **`scenario/scenario.py`**: Main execution entry point showing complete workflow
+3. **`src/Flow/process_chain.py`**: Process linking logic with `>>` operator
+4. **`src/core/simulation_engine.py`**: SimPy environment management
+5. **`자료/파이프라인_시나리오_리팩토링_분석.md`**: Architecture analysis and refactoring needs
 
-### Korean Language Integration
-- All system outputs, logs, and process names in Korean
-- Scenario naming: "냉장고 제조공정 시뮬레이션"
-- Process descriptions: "Unit 1: Pressing Processes", "자동생산주문"
+## Testing & Debugging
 
-### Automated Transport Orchestration
-- Processes don't manually handle transport - they call `request_transport_for_output()`
-- ResourceManager finds available transport and executes automatically
-- Transport timing realistic: loading → transport → unloading → cooldown
+- Simulations output to `visualizations/` directory with PNG charts
+- Use `@log_execution` decorator for process tracing
+- Check `src/utils/log_util.py` for logging patterns
+- SimPy debugging: print statements with `env.now` for timing analysis
 
-## File Reading Priority for Understanding
+## Dependencies & Environment
 
-1. **Start**: `src/Processes/base_process.py` (lines 1-100) - Foundation class
-2. **Core**: `src/core/resource_manager.py` - Resource allocation logic  
-3. **Patterns**: `scenario/scenario_processes.py` (lines 150-400) - Process creation patterns
-4. **Execution**: `scenario/scenario.py` - Complete scenario assembly
-5. **Pipeline**: `pipe_scenario/pipe_scenario.py` - Advanced pipeline implementation
-
-## Framework Goals
-
-**Transform manufacturing from sequential batch processing to concurrent pipeline processing** where multiple orders flow through different manufacturing stages simultaneously, enabling realistic production modeling with optimal resource utilization and throughput optimization.
+- **Core**: `simpy>=4.0` (discrete event simulation)
+- **Analysis**: `pandas`, `numpy` for data processing
+- **Visualization**: `matplotlib`, `plotly`, `streamlit` for charts
+- **Setup**: Use `python -m pip install -r requirements.txt`

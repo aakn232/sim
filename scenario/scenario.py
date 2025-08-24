@@ -21,56 +21,65 @@ from datetime import datetime
 project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, project_root)
 
-# 간단한 로깅 프레임워크 가져오기
+# 로깅, 시뮬레이션 엔진, 리소스 매니저
 from src.utils.log_util import LogContext, log_execution, quick_log
-
 import simpy
 from src.core.simulation_engine import SimulationEngine
 from src.core.resource_manager import AdvancedResourceManager
 
-# 파이프라인 시나리오 모듈들 import
-from scenario_resources import create_all_pipeline_resources
+# 파이프라인 시나리오 모듈들 (같은 디렉터리)
+from scenario_resources import create_all_resources
 from scenario_processes import (
     create_pipeline_scenario_components,
-    start_all_pipeline_generators
+    start_all_pipeline_generators,
 )
 
 
 def create_pipeline_refrigerator_scenario():
-    """파이프라인 기반 냉장고 제조공정 시나리오의 모든 자원과 프로세스를 생성합니다."""
-    
+    """파이프라인 기반 냉장고 제조공정 시나리오의 모든 자원과 프로세스를 생성합니다.
+
+    반환값에는 환경(env), 시뮬레이션 엔진(engine), 파이프라인 워크플로우,
+    자재 보충 관리자(material_supply_manager), 등록된 운송 프로세스 수(transport_count)가 포함됩니다.
+    """
+
     print("### 파이프라인 기반 냉장고 제조공정 시뮬레이션 초기화 ###")
-    
+
     env = simpy.Environment()
     engine = SimulationEngine(env)
     resource_manager = AdvancedResourceManager(env)
-    
+
     # --- 1. 자원(Resource) 등록 ---
-    resource_manager.register_resource("transport", capacity=10, resource_type="TRANSPORT")
-    
+    resource_manager.register_resource(
+        "transport",
+        capacity=10,
+        resource_type="TRANSPORT",
+    )
+
     # --- 2. 모든 Resource 생성 (기존과 동일) ---
-    all_resources = create_all_pipeline_resources(env)
-    
+    all_resources = create_all_resources(env)
+
     # --- 3. 파이프라인 컴포넌트 생성 ---
-    pipeline_components = create_pipeline_scenario_components(env, all_resources, resource_manager)
-    
+    pipeline_components = create_pipeline_scenario_components(
+        env, all_resources, resource_manager
+    )
+
     pipeline_workflows = pipeline_components['pipeline_workflows']
     material_supply_manager = pipeline_components['material_supply_manager']
     transport_count = pipeline_components['transport_count']
-    
-    print(f"\n파이프라인 시나리오 구성 완료:")
+
+    print("\n파이프라인 시나리오 구성 완료:")
     print(f"   - 파이프라인 워크플로우: {len(pipeline_workflows)}개 라인")
-    print(f"   - 각 라인별 개별 공정 순차 연결: Unit1 → Unit2 → Unit3")
-    print(f"   - 연속 주문 공급 시스템: 각 라인마다 10시간 간격")
+    print("   - 각 라인별 개별 공정 순차 연결: Unit1 → Unit2 → Unit3")
+    print("   - 연속 주문 공급 시스템: 각 라인마다 10시간 간격")
     print(f"   - 자동화 운송 시스템: {transport_count}개 프로세스 등록")
-    print(f"   - 완전 자동화 공정: 모든 제조 및 운송 작업이 기계에 의해 수행")
-    
+    print("   - 완전 자동화 공정: 모든 제조 및 운송 작업이 기계에 의해 수행")
+
     return {
         'env': env,
         'engine': engine,
         'pipeline_workflows': pipeline_workflows,
         'material_supply_manager': material_supply_manager,
-        'transport_count': transport_count
+        'transport_count': transport_count,
     }
 
 
@@ -85,7 +94,7 @@ def main():
     engine = scenario_data['engine']
     pipeline_workflows = scenario_data['pipeline_workflows']
     
-    print(f"\n### 파이프라인 연속 주문 공급 시작 ###")
+    print("\n### 파이프라인 연속 주문 공급 시작 ###")
     print("4개 라인에서 각각 연속적인 주문이 파이프라인을 통과합니다...")
     print("예상 파이프라인 흐름:")
     print("  - 시간 0:   4개 라인 모두 첫 번째 Blanking 시작")
@@ -98,8 +107,8 @@ def main():
     
     print(f"\n### 파이프라인 시뮬레이션 실행 ###")
     print("파이프라인 효과 관찰을 위해 500시간 동안 실행합니다...")
-    
-    # 파이프라인 효과를 충분히 관찰할 수 있도록 500시간 실행
+
+    # 파이프라인 효과를 충분히 관찰할 수 있도록 1000시간 실행
     engine.run(until=1000)
     
     print(f"\n### 파이프라인 시뮬레이션 완료 ###")

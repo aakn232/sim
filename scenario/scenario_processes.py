@@ -2,8 +2,19 @@
 """
 파이프라인 시나리오용 Process 정의 모듈
 
-기존 Unit 기반 병렬 실행을 개별 공정 기반 순차 파이프라인으로 변환합니다.
+Unit 기반 병렬 실행을 개별 공정 기반 순차 파이프라인으로 변환합니다.
 4개 라인 각각에 대해 독립적인 파이프라인을 구성하여 연속적인 주문 처리를 지원합니다.
+
+# 주요 프로세스/트랜스포트 생성자 파라미터 설명
+# TransportProcess(
+#   env, id, name, transports, required_resources, input_map, output_map, buffer_mappings,
+#   loading_time, transport_time, unloading_time, cooldown_time, from_location=None, to_location=None)
+# ManufacturingProcess(
+#   env, id, name, machines, workers, input_map, output_map, buffer_mappings, processing_time, resource_manager=None)
+# AssemblyProcess(
+#   env, id, name, machines, workers, input_map, output_map, buffer_mappings, processing_time, resource_manager=None)
+# QualityControlProcess(
+#   env, id, name, machines, workers, input_map, output_map, buffer_mappings, processing_time)
 """
 
 import os
@@ -13,23 +24,38 @@ import sys
 project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, project_root)
 
-from src.Resource.product import Product
-
-# 기존 scenario_processes의 함수들 재사용
-from src.core.material_supply_manager import MaterialSupplyManager, SupplyRoute, SupplyStrategy
+# 표준화된 import 그룹: core, Processes, Resource
+from src.core.material_supply_manager import (
+    MaterialSupplyManager,
+    SupplyRoute,
+    SupplyStrategy,
+)
 from src.Processes.transport_process import TransportProcess
 from src.Processes.manufacturing_process import ManufacturingProcess
 from src.Processes.assembly_process import AssemblyProcess
 from src.Processes.quality_control_process import QualityControlProcess
+
 from src.Resource.machine import Machine
 from src.Resource.transport import Transport
 from src.Resource.buffer import Buffer
 from src.Resource.product import Product
 from src.Resource.resource_base import Resource, ResourceType
 
-# 파이프시나리오용 프로세스 생성 함수들 (scenario/scenario_processes.py에서 복사 및 리팩토링)
+# 파이프 시나리오용 프로세스 생성 함수들
 
 def create_material_supply_system(env, all_resources):
+    """MaterialSupplyManager 기반의 자재 보충 시스템을 구성합니다.
+
+    이 함수는 원자재 제품, 해당 팔레트 버퍼, 그리고 창고 AGV를 연계하여
+    자재 보충용 TransportProcess를 생성하고 SupplyRoute에 등록합니다.
+
+    Args:
+        env: simpy.Environment 인스턴스
+        all_resources: `create_all_resources`로 생성된 전체 자원 딕셔너리
+
+    Returns:
+        dict: material_supply_manager, supply_routes, replenish_transports 항목을 포함
+    """
     products = all_resources['products']
     transports = all_resources['transports']
     buffers = all_resources['buffers']
@@ -45,6 +71,8 @@ def create_material_supply_system(env, all_resources):
     agv_warehouse_back = transports['warehouse_agvs']['agv_warehouse_back']
     agv_warehouse_top = transports['warehouse_agvs']['agv_warehouse_top']
     agv_warehouse_lower = transports['warehouse_agvs']['agv_warehouse_lower']
+
+    
     material_supply_manager = MaterialSupplyManager(env)
     material_resources = [side_panel_sheet, back_sheet, top_cover_sheet, top_support_sheet]
     for resource in material_resources:
@@ -55,6 +83,10 @@ def create_material_supply_system(env, all_resources):
             'supply_time': 2.0
         })
         material_supply_manager.register_material(resource)
+    # TransportProcess signature:
+    # TransportProcess(env, id, name, transports, required_resources, input_map,
+    #                  output_map, buffer_mappings, loading_time, transport_time,
+    #                  unloading_time, cooldown_time, from_location=None, to_location=None)
     replenish_transport_side = TransportProcess(env, 'T_REPLENISH_SIDE', '창고→사이드팰릿보충운송', [agv_warehouse_side], [], {}, {}, [], 1.0, 3.0, 1.0, 0.5)
     replenish_transport_back = TransportProcess(env, 'T_REPLENISH_BACK', '창고→백시트팰릿보충운송', [agv_warehouse_back], [], {}, {}, [], 1.0, 3.0, 1.0, 0.5)
     replenish_transport_top = TransportProcess(env, 'T_REPLENISH_TOP', '창고→탑커버팰릿보충운송', [agv_warehouse_top], [], {}, {}, [], 1.0, 3.0, 1.0, 0.5)
@@ -92,7 +124,12 @@ def create_four_pipeline_workflows(press_lines, unit2_lines, final_lines):
         list: 4개의 독립적인 파이프라인 워크플로우 리스트
     """
     pipeline_workflows = []
-    line_names = ['SidePanel', 'BackSheet', 'TopCover', 'TopSupport']
+    line_names = [
+        'SidePanel',
+        'BackSheet',
+        'TopCover',
+        'TopSupport',
+    ]
     
     print(f"\n=== 4개 라인 파이프라인 워크플로우 생성 ===")
     
@@ -129,20 +166,25 @@ def continuous_order_generator_for_line(env, pipeline_workflow, line_name, line_
         simpy.Event: SimPy 이벤트들
     """
     order_count = 1
-    
+
     print(f"[라인 {line_id}] {line_name} 연속 주문 생성기 시작")
-    
+
     while True:
         # 새로운 주문 생성
-        order = Product(f'{line_name}_ORDER_{order_count}', f'{line_name}파이프라인주문{order_count}')
-        
-        print(f"[시간 {env.now:.1f}] [라인 {line_id}] {line_name} 주문{order_count} 파이프라인 진입")
-        
+        order = Product(
+            f'{line_name}_ORDER_{order_count}',
+            f'{line_name}파이프라인주문{order_count}',
+        )
+
+        print(
+            f"[시간 {env.now:.1f}] [라인 {line_id}] {line_name} 주문{order_count} 파이프라인 진입"
+        )
+
         # 파이프라인 워크플로우 실행 (비동기)
         env.process(pipeline_workflow.execute(order))
-        
+
         order_count += 1
-        
+
         # 다음 주문 생성 간격 - Blanking 공정 시간(10시간)과 동일하게 설정
         # 이렇게 하면 이전 주문이 Drawing으로 넘어갈 때 새 주문이 Blanking을 시작
         yield env.timeout(10)
@@ -180,7 +222,21 @@ def start_all_pipeline_generators(env, pipeline_workflows):
     return generator_processes
 
 
+
 def create_unit1_processes(env, all_resources, resource_manager):
+    """Unit1(프레스) 관련 공정 프로세스들을 생성하여 리스트로 반환합니다.
+
+    각 라인별로 Blanking, Drawing, Piercing 공정을 생성하고
+    필요한 machine, input/output 매핑, buffer 매핑을 설정합니다.
+
+    Args:
+        env: simpy.Environment 인스턴스
+        all_resources: 전체 자원 딕셔너리
+        resource_manager: 자원 관리자 인스턴스 (Transport 등록 등에 사용)
+
+    Returns:
+        list: 4개 라인에 해당하는 Unit1 공정 워크플로우(각각은 프로세스 체인)
+    """
     products = all_resources['products']
     machines = all_resources['machines']
     transports = all_resources['transports']
@@ -199,25 +255,47 @@ def create_unit1_processes(env, all_resources, resource_manager):
     unit1_conveyors = transports['process_conveyors']['unit1_conveyors']
     press_lines = []
     part_info = [
-        ("SidePanel", side_panel_sheet, side_panel), 
+        ("SidePanel", side_panel_sheet, side_panel),
         ("BackSheet", back_sheet, back_panel),
-        ("TopCover", top_cover_sheet, top_cover), 
-        ("TopSupport", top_support_sheet, top_support)
+        ("TopCover", top_cover_sheet, top_cover),
+        ("TopSupport", top_support_sheet, top_support),
     ]
     for i in range(4):
         p_name, p_in, p_out = part_info[i]
-        blanking = ManufacturingProcess(env, f'P_BLANK_{i}', f'{p_name}-Blanking', [press_machines[i]], [], {p_in.name:1}, {p_out.name:1}, [], 10, resource_manager=resource_manager)
+        # ManufacturingProcess signature:
+        # ManufacturingProcess(env, id, name, machines, workers, input_map, output_map,
+        #                      buffer_mappings, processing_time, resource_manager=None)
+        blanking = ManufacturingProcess(env, f'P_BLANK_{i}', f'{p_name}-Blanking', [press_machines[i]], [], {p_in.name: 1}, {p_out.name: 1}, [], 10, resource_manager=resource_manager)
         blanking.enable_physical_resource_checking(True)
-        drawing = ManufacturingProcess(env, f'P_DRAW_{i}', f'{p_name}-Drawing', [press_machines[i]], [], {p_out.name:1}, {p_out.name:1}, [], 15, resource_manager=resource_manager)
+        drawing = ManufacturingProcess(env, f'P_DRAW_{i}', f'{p_name}-Drawing', [press_machines[i]], [], {p_out.name: 1}, {p_out.name: 1}, [], 15, resource_manager=resource_manager)
         drawing.enable_physical_resource_checking(True)
-        piercing = ManufacturingProcess(env, f'P_PIERCE_{i}', f'{p_name}-Piercing', [press_machines[i]], [], {p_out.name:1}, {p_out.name:1}, [], 5, resource_manager=resource_manager)
+        piercing = ManufacturingProcess(env, f'P_PIERCE_{i}', f'{p_name}-Piercing', [press_machines[i]], [], {p_out.name: 1}, {p_out.name: 1}, [], 5, resource_manager=resource_manager)
         piercing.enable_physical_resource_checking(True)
-        piercing.add_output_buffer_mapping(resource_id=p_out.name, buffer=buffers1[i], output_quantity=1, resource_name=f"{p_out.name}_to_buffer1_line{i+1}")
+        piercing.add_output_buffer_mapping(
+            resource_id=p_out.name,
+            buffer=buffers1[i],
+            output_quantity=1,
+            resource_name=f"{p_out.name}_to_buffer1_line{i+1}",
+        )
+
         press_lines.append(blanking >> drawing >> piercing)
     return press_lines
 
 
 def create_unit2_processes(env, all_resources, resource_manager):
+    """Unit2(도어쉘 조립 및 발포충진) 관련 공정들을 생성합니다.
+
+    각 라인별로 도어 조립(AssemblyProcess)과 발포충진(ManufacturingProcess)을
+    생성하고 필요한 버퍼와 입력 맵핑을 설정합니다.
+
+    Args:
+        env: simpy.Environment 인스턴스
+        all_resources: 전체 자원 딕셔너리
+        resource_manager: 자원 관리자
+
+    Returns:
+        list: 4개 라인에 대한 Unit2 공정 워크플로우 리스트
+    """
     products = all_resources['products']
     machines = all_resources['machines']
     transports = all_resources['transports']
@@ -239,21 +317,52 @@ def create_unit2_processes(env, all_resources, resource_manager):
     agvs_fill_b3 = transports['inter_unit_agvs']['agvs_fill_b3']
     unit2_lines = []
     for i in range(4):
+        # AssemblyProcess signature:
+        # AssemblyProcess(env, id, name, machines, workers, input_map, output_map,
+        #                 buffer_mappings, processing_time, resource_manager=None)
         door_assembly = AssemblyProcess(env, f'P_DOOR_ASSY_{i}', f'도어쉘조립{i}', [assembly_robots[i]], [], {side_panel.name:1, back_panel.name:1, top_cover.name:1, top_support.name:1}, {door_shell.name:1}, [], 25, resource_manager=resource_manager)
+
         door_assembly.add_input_buffer_mapping(side_panel.name, buffers1[0], 1)
         door_assembly.add_input_buffer_mapping(back_panel.name, buffers1[1], 1)
         door_assembly.add_input_buffer_mapping(top_cover.name, buffers1[2], 1)
         door_assembly.add_input_buffer_mapping(top_support.name, buffers1[3], 1)
         door_assembly.enable_physical_resource_checking(True)
-        door_assembly.add_output_buffer_mapping(resource_id=door_shell.name, buffer=buffers2[i], output_quantity=1, resource_name=f"{door_shell.name}_to_buffer2_line{i+1}")
+
+        door_assembly.add_output_buffer_mapping(
+            resource_id=door_shell.name,
+            buffer=buffers2[i],
+            output_quantity=1,
+            resource_name=f"{door_shell.name}_to_buffer2_line{i+1}",
+        )
+
         foam_filling = ManufacturingProcess(env, f'P_FOAM_{i}', f'발포충진{i}', [filling_machines[i]], [], {door_shell.name:1}, {door_shell.name:1}, [], 50, resource_manager=resource_manager)
+
         foam_filling.add_input_buffer_mapping(door_shell.name, buffers2[i], 1).enable_physical_resource_checking(True)
-        foam_filling.add_output_buffer_mapping(resource_id=door_shell.name, buffer=buffers3[i], output_quantity=1, resource_name=f"{door_shell.name}_to_buffer3_line{i+1}")
+        foam_filling.add_output_buffer_mapping(
+            resource_id=door_shell.name,
+            buffer=buffers3[i],
+            output_quantity=1,
+            resource_name=f"{door_shell.name}_to_buffer3_line{i+1}",
+        )
+
         unit2_lines.append(door_assembly >> foam_filling)
     return unit2_lines
 
 
 def create_unit3_processes(env, all_resources, resource_manager):
+    """Unit3(최종 조립/검사) 관련 공정들을 생성합니다.
+
+    각 라인별로 본체조립, 힌지결합, 도어결합, 기능부품 결합, 마감, 검사 등
+    최종 공정 체인을 생성합니다.
+
+    Args:
+        env: simpy.Environment 인스턴스
+        all_resources: 전체 자원 딕셔너리
+        resource_manager: 자원 관리자
+
+    Returns:
+        list: 4개 라인에 대한 Unit3 공정 워크플로우 리스트
+    """
     products = all_resources['products']
     machines = all_resources['machines']
     transports = all_resources['transports']
@@ -277,11 +386,27 @@ def create_unit3_processes(env, all_resources, resource_manager):
         func_inst = ManufacturingProcess(env, f'P_FUNC_{i}', f'기능부품결합{i}', [final_assembly_robots[i]], [], {final_refrigerator.name:1, functional_part.name:1}, {final_refrigerator.name:1}, [], 20, resource_manager=resource_manager)
         finishing = ManufacturingProcess(env, f'P_FINISH_{i}', f'최종마감{i}', [final_assembly_robots[i]], [], {final_refrigerator.name:1}, {final_refrigerator.name:1}, [], 10, resource_manager=resource_manager)
         inspection = QualityControlProcess(env, f'P_INSPECT_{i}', f'품질검사{i}', [inspection_machines[i]], [], {final_refrigerator.name:1}, {final_refrigerator.name:1}, [], 20)
-        final_lines.append(main_assy >> hinge_inst >> door_inst >> func_inst >> finishing >> inspection)
+
+        final_lines.append(
+            main_assy >> hinge_inst >> door_inst >> func_inst >> finishing >> inspection
+        )
     return final_lines
 
 
 def create_transport_processes(env, all_resources, resource_manager):
+    """모든 TransportProcess 인스턴스를 생성하고 ResourceManager에 등록합니다.
+
+    Unit 간 이동, 공정 내부 이동 등 라인별로 필요한 운송 프로세스를 생성하고
+    resource_manager.register_transport_process로 등록하여 중앙에서 관리되도록 합니다.
+
+    Args:
+        env: simpy.Environment 인스턴스
+        all_resources: 전체 자원 딕셔너리
+        resource_manager: 자원 관리자
+
+    Returns:
+        dict: 등록된 transport_count 및 상태 정보
+    """
     transports = all_resources['transports']
     unit1_conveyors = transports['process_conveyors']['unit1_conveyors']
     unit3_conveyors = transports['process_conveyors']['unit3_conveyors']
@@ -292,44 +417,57 @@ def create_transport_processes(env, all_resources, resource_manager):
     agvs_fill_b3 = transports['inter_unit_agvs']['agvs_fill_b3']
     agvs_b3_u3 = transports['inter_unit_agvs']['agvs_b3_u3']
     transport_count = 0
+
     for i in range(4):
-        transport_blank_draw = TransportProcess(env, f'T_U1_L{i}_BD_RM', f'Unit1-라인{i}-Blanking→Drawing-RM운송', [unit1_conveyors[i*2]], [], {}, {}, [], 0, 2.0, 0, 0, from_location=f"BLANK_{i}", to_location=f"DRAW_{i}")
+        transport_blank_draw = TransportProcess(env, f'T_U1_L{i}_BD_RM', f'Unit1-라인{i}-Blanking→Drawing-RM운송', [unit1_conveyors[i * 2]], [], {}, {}, [], 0, 2.0, 0, 0, from_location=f"BLANK_{i}", to_location=f"DRAW_{i}")
         resource_manager.register_transport_process(f"transport_blank_draw_l{i}", transport_blank_draw)
         transport_count += 1
-        transport_draw_pierce = TransportProcess(env, f'T_U1_L{i}_DP_RM', f'Unit1-라인{i}-Drawing→Piercing-RM운송', [unit1_conveyors[i*2+1]], [], {}, {}, [], 0, 2.0, 0, 0, from_location=f"DRAW_{i}", to_location=f"PIERCE_{i}")
+
+        transport_draw_pierce = TransportProcess(env, f'T_U1_L{i}_DP_RM', f'Unit1-라인{i}-Drawing→Piercing-RM운송', [unit1_conveyors[i * 2 + 1]], [], {}, {}, [], 0, 2.0, 0, 0, from_location=f"DRAW_{i}", to_location=f"PIERCE_{i}")
         resource_manager.register_transport_process(f"transport_draw_pierce_l{i}", transport_draw_pierce)
         transport_count += 1
+
         transport_u1_b1 = TransportProcess(env, f'T_U1_B1_L{i}_RM', f'Unit1→Buffer1-라인{i}-RM운송', [agvs_u1_b1[i]], [], {}, {}, [], 1.0, 3.0, 1.0, 0.5, from_location=f"PIERCE_{i}", to_location=f"BUFFER1_L{i}")
         resource_manager.register_transport_process(f"transport_u1_b1_l{i}", transport_u1_b1)
         transport_count += 1
+
         transport_b1_assy = TransportProcess(env, f'T_B1_ASSY_L{i}_RM', f'Buffer1→조립-라인{i}-RM운송', [agvs_b1_assy[i]], [], {}, {}, [], 1.0, 3.0, 1.0, 0.5, from_location=f"BUFFER1_L{i}", to_location=f"DOOR_ASSY_{i}")
         resource_manager.register_transport_process(f"transport_b1_assy_l{i}", transport_b1_assy)
         transport_count += 1
+
         transport_assy_b2 = TransportProcess(env, f'T_ASSY_B2_L{i}_RM', f'조립→Buffer2-라인{i}-RM운송', [agvs_assy_b2[i]], [], {}, {}, [], 1.0, 3.0, 1.0, 0.5, from_location=f"DOOR_ASSY_{i}", to_location=f"BUFFER2_L{i}")
         resource_manager.register_transport_process(f"transport_assy_b2_l{i}", transport_assy_b2)
         transport_count += 1
+
         transport_b2_fill = TransportProcess(env, f'T_B2_FILL_L{i}_RM', f'Buffer2→충진-라인{i}-RM운송', [agvs_b2_fill[i]], [], {}, {}, [], 1.0, 3.0, 1.0, 0.5, from_location=f"BUFFER2_L{i}", to_location=f"FOAM_{i}")
         resource_manager.register_transport_process(f"transport_b2_fill_l{i}", transport_b2_fill)
         transport_count += 1
+
         transport_fill_b3 = TransportProcess(env, f'T_FILL_B3_L{i}_RM', f'충진→Buffer3-라인{i}-RM운송', [agvs_fill_b3[i]], [], {}, {}, [], 1.0, 3.0, 1.0, 0.5, from_location=f"FOAM_{i}", to_location=f"BUFFER3_L{i}")
         resource_manager.register_transport_process(f"transport_fill_b3_l{i}", transport_fill_b3)
         transport_count += 1
+
         transport_b3_u3 = TransportProcess(env, f'T_B3_U3_L{i}_RM', f'Buffer3→Unit3-라인{i}-RM운송', [agvs_b3_u3[i]], [], {}, {}, [], 1.0, 3.0, 1.0, 0.5, from_location=f"BUFFER3_L{i}", to_location=f"MAIN_ASSY_{i}")
         resource_manager.register_transport_process(f"transport_b3_u3_l{i}", transport_b3_u3)
         transport_count += 1
-        transport_main_hinge = TransportProcess(env, f'T_U3_L{i}_MH_RM', f'Unit3-라인{i}-본체조립→힌지결합-RM운송', [unit3_conveyors[i*5]], [], {}, {}, [], 0, 1.5, 0, 0, from_location=f"MAIN_ASSY_{i}", to_location=f"HINGE_{i}")
+
+        transport_main_hinge = TransportProcess(env, f'T_U3_L{i}_MH_RM', f'Unit3-라인{i}-본체조립→힌지결합-RM운송', [unit3_conveyors[i * 5]], [], {}, {}, [], 0, 1.5, 0, 0, from_location=f"MAIN_ASSY_{i}", to_location=f"HINGE_{i}")
         resource_manager.register_transport_process(f"transport_main_hinge_l{i}", transport_main_hinge)
         transport_count += 1
-        transport_hinge_door = TransportProcess(env, f'T_U3_L{i}_HD_RM', f'Unit3-라인{i}-힌지결합→도어결합-RM운송', [unit3_conveyors[i*5+1]], [], {}, {}, [], 0, 1.5, 0, 0, from_location=f"HINGE_{i}", to_location=f"DOOR_INST_{i}")
+
+        transport_hinge_door = TransportProcess(env, f'T_U3_L{i}_HD_RM', f'Unit3-라인{i}-힌지결합→도어결합-RM운송', [unit3_conveyors[i * 5 + 1]], [], {}, {}, [], 0, 1.5, 0, 0, from_location=f"HINGE_{i}", to_location=f"DOOR_INST_{i}")
         resource_manager.register_transport_process(f"transport_hinge_door_l{i}", transport_hinge_door)
         transport_count += 1
-        transport_door_func = TransportProcess(env, f'T_U3_L{i}_DF_RM', f'Unit3-라인{i}-도어결합→기능부품결합-RM운송', [unit3_conveyors[i*5+2]], [], {}, {}, [], 0, 1.5, 0, 0, from_location=f"DOOR_INST_{i}", to_location=f"FUNC_{i}")
+
+        transport_door_func = TransportProcess(env, f'T_U3_L{i}_DF_RM', f'Unit3-라인{i}-도어결합→기능부품결합-RM운송', [unit3_conveyors[i * 5 + 2]], [], {}, {}, [], 0, 1.5, 0, 0, from_location=f"DOOR_INST_{i}", to_location=f"FUNC_{i}")
         resource_manager.register_transport_process(f"transport_door_func_l{i}", transport_door_func)
         transport_count += 1
-        transport_func_finish = TransportProcess(env, f'T_U3_L{i}_FF_RM', f'Unit3-라인{i}-기능부품결합→최종마감-RM운송', [unit3_conveyors[i*5+3]], [], {}, {}, [], 0, 1.5, 0, 0, from_location=f"FUNC_{i}", to_location=f"FINISH_{i}")
+
+        transport_func_finish = TransportProcess(env, f'T_U3_L{i}_FF_RM', f'Unit3-라인{i}-기능부품결합→최종마감-RM운송', [unit3_conveyors[i * 5 + 3]], [], {}, {}, [], 0, 1.5, 0, 0, from_location=f"FUNC_{i}", to_location=f"FINISH_{i}")
         resource_manager.register_transport_process(f"transport_func_finish_l{i}", transport_func_finish)
         transport_count += 1
-        transport_finish_inspect = TransportProcess(env, f'T_U3_L{i}_FI_RM', f'Unit3-라인{i}-최종마감→품질검사-RM운송', [unit3_conveyors[i*5+4]], [], {}, {}, [], 0, 1.5, 0, 0, from_location=f"FINISH_{i}", to_location=f"INSPECT_{i}")
+
+        transport_finish_inspect = TransportProcess(env, f'T_U3_L{i}_FI_RM', f'Unit3-라인{i}-최종마감→품질검사-RM운송', [unit3_conveyors[i * 5 + 4]], [], {}, {}, [], 0, 1.5, 0, 0, from_location=f"FINISH_{i}", to_location=f"INSPECT_{i}")
         resource_manager.register_transport_process(f"transport_finish_inspect_l{i}", transport_finish_inspect)
         transport_count += 1
     return {

@@ -9,19 +9,18 @@ Processes 모듈은 제조 시뮬레이션 프레임워크의 핵심 구성 요�
 ```
 src/Processes/
 ├── __init__.py              # 모듈 초기화 및 API 노출
-├── base_process.py          # 기본 프로세스 클래스 및 체인 관리
+├── base_process.py          # 기본 프로세스 클래스 (1063 라인)
 ├── manufacturing_process.py # 제조 공정 구현
 ├── assembly_process.py      # 조립 공정 구현
 ├── quality_control_process.py # 품질 관리 공정 구현
-├── transport_process.py     # 운송 공정 구현
-└── advanced_workflow.py     # 고급 워크플로우 관리
+└── transport_process.py     # 운송 공정 구현
 ```
 
 ## 핵심 클래스 구조
 
 ### 1. BaseProcess (추상 클래스)
 
-**위치**: `base_process.py`
+**위치**: `base_process.py` (1063 라인)
 
 **역할**: 모든 프로세스의 기본 클래스로, 공통 기능과 인터페이스를 정의합니다.
 
@@ -29,10 +28,13 @@ src/Processes/
 
 - **자원 관리**: 기계, 작업자, 입력/출력 자원 관리
 - **배치 처리**: 여러 항목을 한 번에 처리하는 배치 기능
+- **물리적 자원 체크**: 실제 자원 도착 조건 확인
 - **실행 조건**: 프로세스 실행 조건 설정 및 검증
 - **우선순위**: 실행 우선순위 관리
 - **연결 연산자**: `>>` 연산자를 통한 프로세스 체인 연결
 - **그룹 연산자**: `&` 연산자를 통한 병렬 그룹 생성
+- **고장률 관리**: 기계/작업자별 고장률 가중치 적용
+- **출력 버퍼**: 출력 제품 저장 및 관리
 
 #### 핵심 메서드
 
@@ -49,6 +51,192 @@ def __rshift__(self, other) -> ProcessChain:
 
 def __and__(self, other) -> MultiProcessGroup:
     """병렬 그룹 생성 (& 연산자)"""
+```
+
+#### 주요 속성
+
+```python
+# 필수 속성
+self.env: simpy.Environment          # SimPy 환경
+self.process_id: str                 # 고유 ID
+self.process_name: str               # 프로세스 이름
+self.machines: List                  # 사용 기계 목록
+self.workers: List                   # 사용 작업자 목록
+
+# 배치 처리 관련
+self.batch_size: int                 # 배치 크기
+self.current_batch: List             # 현재 배치 아이템들
+self.products_per_cycle: int         # 한 사이클당 생산량
+
+# 자원 관리 관련
+self.input_resources: List[Resource]           # 입력 자원
+self.output_resources: List[Resource]          # 출력 자원
+self.input_buffer_mappings: List[ResourceMapping] # 물리적 버퍼 매핑
+self.enable_physical_resource_check: bool      # 물리적 자원 체크 활성화
+
+# 출력 버퍼 관련
+self.output_buffer_capacity: int     # 출력 버퍼 최대 용량
+self.current_output_count: int       # 현재 출력 개수
+self.waiting_for_transport: bool     # 운송 대기 상태
+```
+
+### 2. 물리적 자원 관리 시스템
+
+#### ResourceMapping 클래스
+
+물리적 자원과 프로세스 입력 간의 매핑을 정의합니다.
+
+```python
+@dataclass
+class ResourceMapping:
+    resource_id: str                 # 자원 ID
+    buffer: Buffer                   # 물리적 버퍼
+    required_quantity: float         # 필요 수량
+    resource_name: Optional[str]     # 자원 이름
+```
+
+#### 물리적 자원 체크 기능
+
+```python
+# 물리적 자원 체크 활성화
+process.enable_physical_resource_checking(True)
+
+# 입력 자원과 버퍼 매핑
+process.add_input_buffer_mapping(
+    resource_id="철강",
+    buffer=steel_buffer,
+    required_quantity=2.0,
+    resource_name="철강재료"
+)
+
+# 자원 가용성 확인 (자동으로 SimPy Store에서 대기)
+available = yield from process.check_physical_resources_availability()
+```
+
+### 3. 출력 버퍼 시스템
+
+모든 프로세스는 완성된 제품을 저장할 수 있는 출력 버퍼를 가집니다.
+
+```python
+# 출력 버퍼 설정
+process.output_buffer_capacity = 50  # 최대 50개 저장 가능
+
+# 출력 버퍼 상태 확인
+is_full = process.is_output_buffer_full()
+current_count = process.get_output_buffer_status()
+
+# 출력 버퍼가 가득 찬 경우 자동으로 운송 요청
+if process.is_output_buffer_full():
+    process.request_transport_for_output()
+```
+
+## 구체적인 프로세스 구현
+
+### 1. ManufacturingProcess
+
+**위치**: `manufacturing_process.py`
+
+**역할**: 제조 공정을 모델링하는 클래스
+
+#### 특화 기능
+
+- **생산 라인 관리**: BaseProcess의 current_batch 활용
+- **제조 배치 처리**: 설정 가능한 배치 크기
+- **제조 우선순위**: 제조 공정별 우선순위 설정
+- **병렬 제조**: 안전한 병렬 처리 지원
+
+#### 특화 메서드
+
+```python
+def set_production_batch_size(self, size: int):
+    """생산 배치 크기 설정"""
+
+def set_manufacturing_priority(self, priority: int):
+    """제조 우선순위 설정"""
+
+def add_manufacturing_condition(self, condition: Callable):
+    """제조 실행 조건 추가"""
+
+def get_production_line_status(self) -> Dict:
+    """생산 라인 상태 조회"""
+```
+
+### 2. AssemblyProcess
+
+**위치**: `assembly_process.py`
+
+**역할**: 조립 공정을 모델링하는 클래스
+
+#### 특화 기능
+
+- **다중 입력 처리**: 여러 반제품을 조립
+- **조립 라인 관리**: BaseProcess의 current_batch 활용
+- **조립 시퀀스**: 순차적 조립 프로세스
+- **부품 매칭**: 필요한 부품들의 매칭 검증
+
+#### 특화 메서드
+
+```python
+def set_assembly_batch_size(self, size: int):
+    """조립 배치 크기 설정"""
+
+def add_assembly_condition(self, condition: Callable):
+    """조립 실행 조건 추가"""
+
+def validate_semi_finished_products(self, input_data) -> bool:
+    """반제품 유효성 검증"""
+```
+
+### 3. QualityControlProcess
+
+**위치**: `quality_control_process.py`
+
+**역할**: 품질 관리 공정을 모델링하는 클래스
+
+#### 특화 기능
+
+- **검사 기준 관리**: 품질 검사 기준 정의
+- **불량품 처리**: 불량품 식별 및 재작업/폐기 처리
+- **검사 이력**: 품질 검사 이력 추적
+- **통계적 품질관리**: SPC 기반 품질 모니터링
+
+#### 특화 메서드
+
+```python
+def set_inspection_batch_size(self, size: int):
+    """검사 배치 크기 설정"""
+
+def set_quality_criteria(self, criteria: Dict):
+    """품질 기준 설정"""
+
+def evaluate_quality(self, input_data) -> Dict:
+    """품질 평가 실행"""
+```
+
+### 4. TransportProcess
+
+**위치**: `transport_process.py`
+
+**역할**: 운송 공정을 모델링하는 클래스
+
+#### 특화 기능
+
+- **운송 경로 관리**: from_location과 to_location 설정
+- **운송 타입**: 컨베이어, AGV 등 다양한 운송 수단
+- **운송 최적화**: 컨베이어 타입 자동 감지로 적재/하역 시간 제거
+- **용량 관리**: 운송 수단별 용량 제한
+
+#### 특화 메서드
+
+```python
+def set_transport_batch_size(self, size: int):
+    """운송 배치 크기 설정"""
+
+def set_transport_route(self, from_loc: str, to_loc: str):
+    """운송 경로 설정"""
+
+def get_transport_queue_status(self) -> Dict:
+    """운송 대기열 상태 조회"""
 ```
 
 ### 2. ProcessChain
