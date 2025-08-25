@@ -45,7 +45,7 @@
 
 #### 🎯 완전 온톨로지 기반 시뮬레이션 (메인 실행)
 ```bash
-python onto_scenario/ontology_scenario.py
+python onto_scenario/onto_scenario.py
 ```
 **목적**: SWRL PDF 명세서를 활용한 완전 자동화된 시스템 실행
 **결과**: 온톨로지 추론을 통한 자동 워크플로우 생성
@@ -81,7 +81,7 @@ python scenario/scenario.py
 
 #### 온톨로지 기반 접근법
 ```bash
-python onto_scenario/ontology_scenario.py
+python onto_scenario/onto_scenario.py
 ```
 **목적**: 완전한 온톨로지 활용 시스템
 
@@ -186,7 +186,7 @@ Industry 4.0 원칙을 실증합니다.
 ### 빠른 실행
 ```bash
 # 메인 온톨로지 기반 시뮬레이션 실행
-python onto_scenario/ontology_scenario.py
+python onto_scenario/onto_scenario.py
 ```
 
 ### 개발 및 테스트

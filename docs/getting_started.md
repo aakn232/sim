@@ -75,7 +75,7 @@ python scenario/scenario.py
 
 ```bash
 # 온톨로지 기반 지능형 시나리오 실행
-python onto_scenario/ontology_scenario.py
+python onto_scenario/onto_scenario.py
 ```
 
 **출력 예제:**
@@ -222,7 +222,7 @@ export PYTHONPATH=$PYTHONPATH:/path/to/manufacturing-simulation-framework
 
 ```python
 # new_product_example.py
-from onto_scenario.ontology_scenario import main
+from onto_scenario.onto_scenario import main
 from src.onto.manufacturing_ontology import ManufacturingOntology
 import simpy
 

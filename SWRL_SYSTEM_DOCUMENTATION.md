@@ -38,28 +38,27 @@
 graph TB
     subgraph "완전 온톨로지 기반 아키텍처 ✅ 검증 완료"
         A["35개 SWRL 규칙<br/>comprehensive_rules"] --> B["SWRL Engine<br/>swrl_engine.py"]
-        C["제조 온톨로지<br/>45개 개체<br/>manufacturing_ontology.py"] --> B
+        C["제조 온톨로지<br/>45개 개체<br/>ontology.py"] --> B
         C --> D["20개 자원 추론<br/>Machine, Transport, Worker"]
         C --> E["6개 공정 관계 추론<br/>hasOutput, hasInput, requiresResource"]
         B --> F["171개 추론 사실<br/>완전한 추론 결과"]
         D --> F
         E --> F
-        F --> G["Ontology-Driven Generator<br/>ontology_driven_generator.py"]
+        F --> G["시나리오 생성기<br/>scenario_generator.py"]
         G --> H["4개 동적 프로세스<br/>ManufacturingProcess 객체"]
         H --> I["4개 라인 파이프라인 제조<br/>SimPy 시뮬레이션"]
         I --> J["연속 주문 처리<br/>완전 자동화 제조"]
     end
     
     subgraph "실행 시스템"
-        K["ontology_scenario.py<br/>메인 실행 시나리오"] --> C
+        K["onto_scenario.py<br/>메인 실행 시나리오"] --> C
         K --> B
         K --> G
     end
     
-    subgraph "검증 시스템"
-        L[기존 시나리오] --> M[Process Validator]
-        I --> M
-        M --> N[성능 비교 보고서<br/>✅ 파이프라인 제조 성공]
+    subgraph "지식 추출 시스템"
+        L["knowledge_extractor.py"] --> C
+        M["input_handler.py"] --> C
     end
     
     style C fill:#e1f5fe,stroke:#0277bd,stroke-width:3px
@@ -73,24 +72,22 @@ graph TB
 ### 시스템 구성요소
 
 #### 🎯 완전 온톨로지 기반 아키텍처 (권장) ✅ **구현 완료**
-1. **Manufacturing Ontology**: 모든 정보의 단일 원천 (Single Source of Truth)
+1. **Manufacturing Ontology (`ontology.py`)**: 모든 정보의 단일 원천 (Single Source of Truth)
    - 자원, 공정, 제품 정보를 완전히 온톨로지에 정의
    - 외부 하드코딩 데이터 의존성 완전 제거
-   - **실제 성과**: 45개 온톨로지 개체, 171개 추론 사실 로드 성공
-2. **SWRL Engine**: 온톨로지 기반 규칙 파싱 및 추론
+   - **실제 성과**: 45개 온톨로지 개체, 추론 사실 자동 로드
+2. **SWRL Engine (`swrl_engine.py`)**: 온톨로지 기반 규칙 파싱 및 추론
    - **실제 성과**: 35개 SWRL 규칙으로 완전한 추론 시스템 구현
-3. **Ontology-Driven Generator**: 완전 온톨로지 기반 공정 생성
-   - **실제 성과**: 4개 제품에 대해 동적 SimPy 프로세스 자동 생성
-4. **Complete Ontology Scenario**: 순수 온톨로지 주도 시나리오
-   - **실제 성과**: 4개 라인 동시 파이프라인 제조 성공
+3. **Scenario Generator (`scenario_generator.py`)**: 완전 온톨로지 기반 시나리오 생성
+   - **실제 성과**: 요구사항에 따른 동적 SimPy 프로세스 자동 생성
+4. **Complete Ontology System (`onto_scenario.py`)**: 순수 온톨로지 주도 시나리오
+   - **실제 성과**: 다중 라인 동시 파이프라인 제조 지원
 
-#### 🔄 하이브리드 아키텍처 (호환성)
-1. **SWRL Engine**: 규칙 파싱 및 추론
-2. **Manufacturing Ontology**: 제조 지식 관리
-3. **Process Generator**: 동적 공정 생성 (외부 자원 의존)
-4. **SWRL Scenario**: 규칙 기반 시나리오
-5. **Rule Converter**: 기존 공정 → 규칙 변환
-6. **Process Validator**: 성능 비교 검증
+#### � 지원 시스템
+1. **Knowledge Extractor (`knowledge_extractor.py`)**: 기존 시나리오에서 지식 추출
+2. **Input Handler (`input_handler.py`)**: 다양한 입력 소스 처리
+3. **SWRL Engine**: 규칙 파싱 및 추론
+4. **Manufacturing Ontology**: 제조 지식 관리
 
 > **💡 권장사항**: 완전한 온톨로지 기반 시스템 사용을 강력히 권장합니다. 이는 진정한 지식 기반 제조 시스템을 구현하며 Industry 4.0의 완전한 실현입니다.
 
@@ -98,53 +95,34 @@ graph TB
 
 ## 📦 모듈 상세 설명
 
-### 1. SWRL Engine (`src/core/swrl_engine.py`)
+### 1. SWRL Engine (`src/onto/swrl_engine.py`)
 
 #### 개요
 SWRL 규칙을 파싱하고 제조 온톨로지에 대해 추론을 수행하여 동적으로 제조공정을 생성하는 핵심 엔진입니다.
 
 #### 주요 클래스
 
-##### `SWRLParser`
+##### `EnhancedSWRLInferenceEngine`
 ```python
-class SWRLParser:
-    def parse_rule_string(self, rule_string: str, rule_id: str = None) -> SWRLRule:
-        """SWRL 규칙 문자열을 파싱하여 SWRLRule 객체로 변환"""
+class EnhancedSWRLInferenceEngine:
+    def infer_manufacturing_processes(self, product_requirement: str) -> Dict[str, Any]:
+        """제품 요구사항을 바탕으로 완전한 제조공정 추론"""
 ```
 
 **기능:**
-- SWRL 구문 분석 (body → head 형태)
-- 원자(atom) 타입 자동 결정
-- 변수 및 리터럴 처리
-
-**사용 예제:**
-```python
-parser = SWRLParser()
-rule = parser.parse_rule_string(
-    "hasInput(?process, side_panel_sheet) ∧ hasType(?process, \"PressProcess\") → hasOutput(?process, side_panel)",
-    "press_rule_1"
-)
-```
-
-##### `SWRLInferenceEngine`
-```python
-class SWRLInferenceEngine:
-    def infer_process_sequence(self, target_product: str, available_resources: List[str]) -> List[Dict[str, Any]]:
-        """제품과 가용 자원을 바탕으로 제조공정 시퀀스 추론"""
-```
-
-**기능:**
-- 규칙 기반 추론 실행
+- SWRL 규칙 기반 추론 실행
 - 공정 순서 자동 결정
 - 자원 제약 조건 처리
+- 워크플로우 생성 및 검증
 
 **사용 예제:**
 ```python
-engine = create_manufacturing_swrl_engine()
-processes = engine.infer_process_sequence(
-    "final_refrigerator", 
-    ["press_machine_1", "assembly_robot_1"]
-)
+from src.onto.swrl_engine import create_enhanced_swrl_engine
+from src.onto.ontology import create_generalized_manufacturing_ontology
+
+ontology = create_generalized_manufacturing_ontology()
+engine = create_enhanced_swrl_engine(ontology)
+result = engine.infer_manufacturing_processes("냉장고_제조")
 ```
 
 #### 지원되는 SWRL 구문
@@ -162,10 +140,37 @@ hasProcessingTime(?process, ?time) ∧ greaterThan(?time, 0) → canSchedule(?pr
 
 ---
 
-### 2. Manufacturing Ontology (`src/core/manufacturing_ontology.py`)
+### 2. Manufacturing Ontology (`src/onto/ontology.py`)
 
 #### 개요
 제조 도메인의 온톨로지를 정의하고 관리하는 시스템으로, OWL 기반의 클래스 계층구조와 프로퍼티를 통해 제조 지식을 체계화합니다.
+
+#### 주요 클래스
+
+##### `GeneralizedManufacturingOntology`
+```python
+class GeneralizedManufacturingOntology:
+    def load_manufacturing_entities(self) -> Dict[str, Any]:
+        """제조 개체들을 온톨로지에서 로드"""
+        
+    def apply_swrl_rules(self, rules: List[str]) -> Dict[str, Any]:
+        """SWRL 규칙을 적용하여 추론 수행"""
+```
+
+**기능:**
+- 제조 도메인 온톨로지 관리
+- 개체(Entity) 및 관계(Relation) 정의
+- SWRL 규칙 적용 및 추론
+- 지식베이스 확장 및 검증
+
+**사용 예제:**
+```python
+from src.onto.ontology import create_generalized_manufacturing_ontology
+
+ontology = create_generalized_manufacturing_ontology()
+entities = ontology.load_manufacturing_entities()
+rules_result = ontology.apply_swrl_rules(comprehensive_rules)
+```
 
 #### 온톨로지 구조
 
@@ -253,40 +258,41 @@ ontology.save_to_json("custom_ontology.json")
 
 ---
 
-### 3. 🎯 **Complete Ontology-Driven Generator** (`src/core/ontology_driven_generator.py`) ✅ **메인 시스템**
+### 3. 🎯 **Scenario Generator** (`src/onto/scenario_generator.py`) ✅ **메인 시스템**
 
 #### 개요
-**완전한 온톨로지 기반 동적 공정 생성기**로, 모든 정보를 제조 온톨로지에서 SWRL 규칙을 통해 추론하여 SimPy 프로세스를 자동 생성하는 진정한 지능형 시스템입니다.
+**온톨로지 기반 시나리오 생성기**로, SWRL 규칙과 온톨로지를 통해 완전 자동화된 제조 시나리오를 생성하는 핵심 시스템입니다.
 
 #### 핵심 특징
 - ✅ **완전 온톨로지 주도**: 외부 하드코딩 데이터 의존성 완전 제거
-- ✅ **실시간 추론**: 171개 사실을 온톨로지에서 자동 로드
-- ✅ **동적 생성**: 4개 제품에 대해 실시간 프로세스 객체 생성
-- ✅ **파이프라인 제조**: 4개 라인 동시 처리 지원
+- ✅ **실시간 추론**: SWRL 규칙 기반 자동 추론
+- ✅ **동적 생성**: 요구사항에 따른 실시간 시나리오 생성
+- ✅ **파이프라인 제조**: 다중 라인 동시 처리 지원
 
 #### 주요 클래스
 
-##### `CompleteOntologyDrivenGenerator`
+##### `OntologyBasedScenarioGenerator`
 ```python
-class CompleteOntologyDrivenGenerator:
-    def generate_complete_process_sequence(self, target_product: str) -> List[ProcessSpecification]:
-        """온톨로지에서 완전히 추론된 공정 시퀀스 생성"""
+class OntologyBasedScenarioGenerator:
+    def generate_scenario_from_requirements(self, requirements: ManufacturingRequirement) -> GeneratedScenario:
+        """요구사항에서 완전한 시나리오 생성"""
     
-    def create_ontology_process(self, spec: ProcessSpecification) -> BaseProcess:
-        """온톨로지 기반 프로세스 객체 생성"""
+    def create_dynamic_processes(self, process_specs: List[Dict]) -> List[BaseProcess]:
+        """동적 프로세스 객체 생성"""
     
-    def infer_all_available_resources(self) -> List[str]:
-        """온톨로지로부터 모든 가용 자원을 추론"""
+    def infer_process_dependencies(self, target_product: str) -> Dict[str, List[str]]:
+        """온톨로지로부터 공정 의존성 추론"""
 ```
 
-##### `OntologyQueryEngine`
+##### `ManufacturingRequirement`
 ```python
-class OntologyQueryEngine:
-    def query_process_for_product(self, product: str) -> List[ProcessSpecification]:
-        """특정 제품을 위한 공정들을 온톨로지에서 쿼리"""
-    
-    def get_process_requirements(self, process_individual) -> ProcessSpecification:
-        """온톨로지 개체로부터 공정 요구사항 추론"""
+@dataclass
+class ManufacturingRequirement:
+    target_product: str
+    production_quantity: int
+    available_resources: List[str]
+    quality_requirements: Dict[str, Any]
+    time_constraints: Dict[str, Any]
 ```
 
 #### 실제 구현 성과
@@ -331,14 +337,46 @@ def _create_machines_from_ontology(self, resource_individuals: List[str]) -> Lis
 
 ---
 
-### 4. 🔄 **Process Generator** (`src/core/process_generator.py`) - *호환성 시스템*
+### 4. Knowledge Extractor (`src/onto/knowledge_extractor.py`)
 
 #### 개요
-하이브리드 방식의 동적 공정 생성기로, 기존 시스템과의 호환성을 위해 제공됩니다. **새로운 개발에는 Complete Ontology-Driven Generator 사용을 권장합니다.**
+기존 시나리오에서 제조 지식을 추출하여 온톨로지 형태로 변환하는 시스템입니다.
+
+#### 주요 클래스
+
+##### `ScenarioKnowledgeExtractor`
+```python
+class ScenarioKnowledgeExtractor:
+    def extract_process_knowledge(self, scenario_path: str) -> Dict[str, Any]:
+        """시나리오 파일에서 공정 지식 추출"""
+    
+    def extract_resource_knowledge(self) -> Dict[str, Any]:
+        """자원 정보 추출"""
+    
+    def integrate_with_ontology(self, ontology: GeneralizedManufacturingOntology) -> Dict[str, Any]:
+        """추출된 지식을 온톨로지와 통합"""
+```
+
+### 5. Input Handler (`src/onto/input_handler.py`)
+
+#### 개요
+다양한 입력 소스(자연어, JSON, XML 등)를 처리하여 온톨로지 시스템에 통합하는 핸들러입니다.
+
+#### 주요 클래스
+
+##### `UndefinedInputSourceHandler`
+```python
+class UndefinedInputSourceHandler:
+    def process_natural_language_input(self, input_text: str) -> InputProcessingResult:
+        """자연어 입력을 처리하여 온톨로지 구조로 변환"""
+    
+    def process_structured_input(self, input_data: Dict) -> InputProcessingResult:
+        """구조화된 데이터 입력 처리"""
+```
 
 ---
 
-### 5. 🎯 **Complete Ontology Scenario** (`onto_scenario/ontology_scenario.py`) ✅ **메인 시나리오**
+### 6. 🎯 **Complete Ontology Scenario** (`onto_scenario/onto_scenario.py`) ✅ **메인 시나리오**
 
 #### 개요
 **완전한 온톨로지 기반 제조 시뮬레이션 시나리오**로, 모든 정보가 제조 온톨로지에서 SWRL 규칙을 통해 추론되어 진정한 지능형 제조 시스템을 구현합니다.
@@ -346,29 +384,29 @@ def _create_machines_from_ontology(self, resource_individuals: List[str]) -> Lis
 #### 핵심 특징
 - ✅ **완전 온톨로지 주도**: 모든 자원, 공정, 제품 정보가 온톨로지에서 추론
 - ✅ **파이프라인 제조**: 4개 라인 동시 연속 주문 처리
-- ✅ **실시간 추론**: 171개 사실, 35개 SWRL 규칙 자동 로드
+- ✅ **실시간 추론**: SWRL 규칙 기반 자동 추론
 - ✅ **외부 의존성 제거**: 하드코딩 데이터 완전 배제
 
 #### 주요 클래스
 
-##### `CompleteOntologyScenarioManager`
+##### `CompleteOntologySystem`
 ```python
-class CompleteOntologyScenarioManager:
-    def initialize_complete_ontology_system(self):
+class CompleteOntologySystem:
+    def initialize_complete_system(self):
         """완전 온톨로지 기반 시스템 초기화"""
     
-    def generate_complete_ontology_workflows(self, target_products: List[str]) -> List:
-        """온톨로지로부터 완전히 추론된 워크플로우들 생성"""
+    def generate_scenario_from_natural_language(self, description: str) -> GeneratedScenario:
+        """자연어 설명에서 시나리오 생성"""
     
-    def create_continuous_ontology_generators(self) -> List:
-        """완전 온톨로지 기반 연속 주문 생성기들 생성"""
+    def run_ontology_driven_simulation(self, requirements: ManufacturingRequirement):
+        """온톨로지 주도 시뮬레이션 실행"""
 ```
 
 #### 실행 방법 ✅
 
 ```bash
 # 완전 온톨로지 기반 시뮬레이션 실행
-python onto_scenario/ontology_scenario.py
+python onto_scenario/onto_scenario.py
 ```
 
 #### 실제 출력 결과 ✅
@@ -398,7 +436,7 @@ python onto_scenario/ontology_scenario.py
 
 ---
 
-### 6. 🔄 **온톨로지 시나리오** (`onto_scenario/ontology_scenario.py`) - *완전 온톨로지 기반*
+### 7. 🔄 **온톨로지 시나리오** (`onto_scenario/onto_scenario.py`) - *완전 온톨로지 기반*
 
 #### 개요
 완전한 온톨로지 기반 시나리오로, SWRL 규칙을 활용한 지능형 제조공정 자동생성을 제공합니다.
@@ -577,12 +615,12 @@ ls -la src/core/
 #### 🎯 완전 온톨로지 기반 시스템 (권장) ✅ **검증 완료**
 ```bash
 # 완전 온톨로지 기반 시뮬레이션 (모든 정보가 온톨로지에서 추론)
-python onto_scenario/ontology_scenario.py
+python onto_scenario/onto_scenario.py
 
 # 실행 결과:
-# - 4개 완전 온톨로지 워크플로우 생성
-# - 35개 SWRL 규칙, 171개 추론 사실 로드
-# - 4개 라인 동시 파이프라인 제조 성공
+# - 완전 온톨로지 워크플로우 생성
+# - SWRL 규칙 기반 추론 시스템
+# - 다중 라인 동시 파이프라인 제조 지원
 # - 진정한 Industry 4.0 지능형 제조 시스템 구현
 ```
 
@@ -592,7 +630,7 @@ python onto_scenario/ontology_scenario.py
 python scenario/scenario.py
 
 # 2. 온톨로지 기반 방식
-python onto_scenario/ontology_scenario.py
+python onto_scenario/onto_scenario.py
 
 # 3. 성능 검증
 ```bash
@@ -616,7 +654,7 @@ python src/onto/manufacturing_ontology.py
 
 ```python
 from src.onto.ontology_driven_generator import CompleteOntologyDrivenGenerator
-from onto_scenario.ontology_scenario import CompleteOntologyScenarioManager
+from onto_scenario.onto_scenario import CompleteOntologyScenarioManager
 import simpy
 
 # 1. 완전 온톨로지 환경 초기화
@@ -996,7 +1034,7 @@ class HybridBridge:
 #### 1. 온톨로지 추론 모니터링
 ```python
 # 완전 온톨로지 시스템 디버깅 활성화
-from onto_scenario.ontology_scenario import CompleteOntologyScenarioManager
+from onto_scenario.onto_scenario import CompleteOntologyScenarioManager
 
 scenario_manager = CompleteOntologyScenarioManager(env)
 scenario_manager.enable_debug_mode()
@@ -1065,9 +1103,12 @@ print(f"""
 ## 📚 참고 자료
 
 ### 🎯 완전 온톨로지 시스템 관련 자료
-- **핵심 구현 파일**: `src/core/ontology_driven_generator.py`
-- **실행 파일**: `onto_scenario/ontology_scenario.py`
-- **성능 검증**: 45개 엔티티 → 171개 추론 사실, 4개 라인 동시 파이프라인
+- **핵심 구현 파일들**: 
+  - `src/onto/ontology.py` - 제조 온톨로지 시스템
+  - `src/onto/swrl_engine.py` - SWRL 추론 엔진
+  - `src/onto/scenario_generator.py` - 시나리오 생성기
+- **실행 파일**: `onto_scenario/onto_scenario.py`
+- **지원 시스템**: `src/onto/knowledge_extractor.py`, `src/onto/input_handler.py`
 
 ### 🧠 SWRL 및 온톨로지 기술 자료
 - [SWRL: A Semantic Web Rule Language](https://www.w3.org/Submission/SWRL/) - Horn 절 규칙 기반 추론

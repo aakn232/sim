@@ -1,0 +1,262 @@
+{
+  "extraction_metadata": {
+    "source_file": "C:\\Users\\waati\\Desktop\\capstone\\sim\\manufacturing-simulation-framework\\scenario\\scenario.py",
+    "extraction_time": "2025-08-25T20:51:29.920289",
+    "total_processes": 6,
+    "total_resources": 10,
+    "total_workflows": 1
+  },
+  "processes": {
+    "blanking_process": {
+      "process_name": "blanking_process",
+      "process_type": "ManufacturingProcess",
+      "processing_time": 50.0,
+      "setup_time": 5.0,
+      "inputs": [
+        "raw_material"
+      ],
+      "outputs": [
+        "blanked_part"
+      ],
+      "required_resources": [
+        "manufacturingprocess_resource"
+      ],
+      "quality_requirements": 0.95,
+      "capacity": 1,
+      "priority": 7
+    },
+    "drawing_process": {
+      "process_name": "drawing_process",
+      "process_type": "ManufacturingProcess",
+      "processing_time": 45.0,
+      "setup_time": 5.0,
+      "inputs": [
+        "blanked_part"
+      ],
+      "outputs": [
+        "drawn_part"
+      ],
+      "required_resources": [
+        "manufacturingprocess_resource"
+      ],
+      "quality_requirements": 0.95,
+      "capacity": 1,
+      "priority": 7
+    },
+    "piercing_process": {
+      "process_name": "piercing_process",
+      "process_type": "ManufacturingProcess",
+      "processing_time": 40.0,
+      "setup_time": 5.0,
+      "inputs": [
+        "drawn_part"
+      ],
+      "outputs": [
+        "pierced_part"
+      ],
+      "required_resources": [
+        "manufacturingprocess_resource"
+      ],
+      "quality_requirements": 0.95,
+      "capacity": 1,
+      "priority": 7
+    },
+    "assembly_process": {
+      "process_name": "assembly_process",
+      "process_type": "AssemblyProcess",
+      "processing_time": 60.0,
+      "setup_time": 5.0,
+      "inputs": [
+        "pierced_part",
+        "components"
+      ],
+      "outputs": [
+        "assembled_product"
+      ],
+      "required_resources": [
+        "assemblyprocess_resource"
+      ],
+      "quality_requirements": 0.95,
+      "capacity": 1,
+      "priority": 7
+    },
+    "quality_inspection": {
+      "process_name": "quality_inspection",
+      "process_type": "QualityControlProcess",
+      "processing_time": 15.0,
+      "setup_time": 5.0,
+      "inputs": [
+        "assembled_product"
+      ],
+      "outputs": [
+        "inspected_product"
+      ],
+      "required_resources": [
+        "qualitycontrolprocess_resource"
+      ],
+      "quality_requirements": 0.95,
+      "capacity": 1,
+      "priority": 7
+    },
+    "transport_process": {
+      "process_name": "transport_process",
+      "process_type": "TransportProcess",
+      "processing_time": 10.0,
+      "setup_time": 5.0,
+      "inputs": [
+        "inspected_product"
+      ],
+      "outputs": [
+        "transported_product"
+      ],
+      "required_resources": [
+        "transportprocess_resource"
+      ],
+      "quality_requirements": 0.95,
+      "capacity": 1,
+      "priority": 7
+    }
+  },
+  "resources": {
+    "press_machine_1": {
+      "resource_name": "press_machine_1",
+      "resource_type": "Machine",
+      "capacity": 1,
+      "efficiency": 0.85,
+      "is_available": true,
+      "location": "Unit1",
+      "maintenance_schedule": null
+    },
+    "press_machine_2": {
+      "resource_name": "press_machine_2",
+      "resource_type": "Machine",
+      "capacity": 1,
+      "efficiency": 0.82,
+      "is_available": true,
+      "location": "Unit2",
+      "maintenance_schedule": null
+    },
+    "press_machine_3": {
+      "resource_name": "press_machine_3",
+      "resource_type": "Machine",
+      "capacity": 1,
+      "efficiency": 0.87,
+      "is_available": true,
+      "location": "Unit3",
+      "maintenance_schedule": null
+    },
+    "press_machine_4": {
+      "resource_name": "press_machine_4",
+      "resource_type": "Machine",
+      "capacity": 1,
+      "efficiency": 0.83,
+      "is_available": true,
+      "location": "Unit4",
+      "maintenance_schedule": null
+    },
+    "assembly_robot_1": {
+      "resource_name": "assembly_robot_1",
+      "resource_type": "Machine",
+      "capacity": 1,
+      "efficiency": 0.9,
+      "is_available": true,
+      "location": "Assembly_Area",
+      "maintenance_schedule": null
+    },
+    "assembly_robot_2": {
+      "resource_name": "assembly_robot_2",
+      "resource_type": "Machine",
+      "capacity": 1,
+      "efficiency": 0.88,
+      "is_available": true,
+      "location": "Assembly_Area",
+      "maintenance_schedule": null
+    },
+    "transport_agv_1": {
+      "resource_name": "transport_agv_1",
+      "resource_type": "Transport",
+      "capacity": 5,
+      "efficiency": 0.95,
+      "is_available": true,
+      "location": "Transport_System",
+      "maintenance_schedule": null
+    },
+    "transport_agv_2": {
+      "resource_name": "transport_agv_2",
+      "resource_type": "Transport",
+      "capacity": 5,
+      "efficiency": 0.93,
+      "is_available": true,
+      "location": "Transport_System",
+      "maintenance_schedule": null
+    },
+    "conveyor_system": {
+      "resource_name": "conveyor_system",
+      "resource_type": "Transport",
+      "capacity": 10,
+      "efficiency": 0.98,
+      "is_available": true,
+      "location": "Factory_Floor",
+      "maintenance_schedule": null
+    },
+    "quality_inspector": {
+      "resource_name": "quality_inspector",
+      "resource_type": "Worker",
+      "capacity": 1,
+      "efficiency": 0.92,
+      "is_available": true,
+      "location": "Quality_Station",
+      "maintenance_schedule": null
+    }
+  },
+  "workflows": {
+    "main_pipeline": {
+      "workflow_name": "refrigerator_manufacturing_pipeline",
+      "processes": [
+        "blanking_process",
+        "drawing_process",
+        "piercing_process",
+        "assembly_process",
+        "quality_inspection",
+        "transport_process"
+      ],
+      "process_sequence": [
+        [
+          "blanking_process",
+          "drawing_process"
+        ],
+        [
+          "drawing_process",
+          "piercing_process"
+        ],
+        [
+          "piercing_process",
+          "assembly_process"
+        ],
+        [
+          "assembly_process",
+          "quality_inspection"
+        ],
+        [
+          "quality_inspection",
+          "transport_process"
+        ]
+      ],
+      "parallel_branches": [
+        [
+          "blanking_process",
+          "drawing_process",
+          "piercing_process"
+        ],
+        [
+          "assembly_process"
+        ],
+        [
+          "quality_inspection",
+          "transport_process"
+        ]
+      ],
+      "total_time": 225.0
+    }
+  }
+}

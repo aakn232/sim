@@ -51,7 +51,7 @@ blanking >> drawing >> piercing  # Sequential
 ### Revolutionary Ontology-Driven Mode
 ```python
 # Fully automated SWRL-based generation
-python onto_scenario/ontology_scenario.py
+python onto_scenario/onto_scenario.py
 
 # No manual process definition - everything inferred from rules
 ```
@@ -76,7 +76,7 @@ machine = Resource(
 python scenario/scenario.py
 
 # SWRL ontology-driven automation (future)  
-python onto_scenario/ontology_scenario.py
+python onto_scenario/onto_scenario.py
 
 # Legacy unit-based processing (avoid)
 python scenario_old/scenario_old.py
