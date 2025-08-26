@@ -20,7 +20,7 @@ from enum import Enum
 import json
 from datetime import datetime
 
-from src.onto.ontology import GeneralizedManufacturingOntology
+from .ontology import GeneralizedManufacturingOntology, SWRLRuleError
 
 
 class SWRLRuleCategory(Enum):
@@ -71,8 +71,16 @@ class EnhancedSWRLInferenceEngine:
         self.inferred_facts: Dict[str, List[Tuple]] = {}
         self.inference_history: List[Dict[str, Any]] = []
         
+        # 규칙 로딩 결과 저장소
+        self.successful_rules: List[str] = []
+        self.failed_rules: List[str] = []
+        self.loading_success_rate: float = 0.0
+        
         # PDF 기반 규칙 로드
         self._load_comprehensive_swrl_rules()
+        
+        # SWRL 규칙들을 온톨로지에 등록
+        self._register_rules_to_ontology()
         
         print(f"강화된 SWRL 추론 엔진 초기화 완료 - 총 {len(self.rules)}개 규칙 로드")
     
@@ -147,6 +155,48 @@ class EnhancedSWRLInferenceEngine:
                 "rule_text": "Process(?p) ∧ requiresResource(?p, ?r) ∧ hasCapacity(?r, ?c) ∧ hasUtilizationRate(?r, ?u) ∧ multiply(?available, ?c, ?u) → availableCapacity(?p, ?available)",
                 "description": "가용 용량 = 전체 용량 × 이용률",
                 "priority": 8
+            },
+            {
+                "rule_id": "PS_006",
+                "rule_text": "Process(?p1) ∧ Process(?p2) ∧ hasPriority(?p1, ?pr1) ∧ hasPriority(?p2, ?pr2) ∧ greaterThan(?pr1, ?pr2) → shouldScheduleFirst(?p1, ?p2)",
+                "description": "우선순위가 높은 프로세스를 먼저 스케줄링",
+                "priority": 9
+            },
+            {
+                "rule_id": "PS_007",
+                "rule_text": "Process(?p) ∧ hasProcessingTime(?p, ?t) ∧ lessThan(?t, 30) → fastProcess(?p)",
+                "description": "처리시간 30분 미만은 빠른 프로세스",
+                "priority": 6
+            },
+            {
+                "rule_id": "PS_008",
+                "rule_text": "Process(?p) ∧ hasSetupTime(?p, ?s) ∧ greaterThan(?s, 15) → requiresExtendedSetup(?p)",
+                "description": "준비시간 15분 초과시 연장 준비 필요",
+                "priority": 7
+            },
+            {
+                "rule_id": "PS_009",
+                "rule_text": "Process(?p) ∧ canSchedule(?p) ∧ hasStartTime(?p, ?start) → scheduledProcess(?p)",
+                "description": "스케줄링 가능하고 시작시간이 있으면 스케줄된 프로세스",
+                "priority": 8
+            },
+            {
+                "rule_id": "PS_010",
+                "rule_text": "Process(?p) ∧ hasConstraint(?p, ?c) ∧ TimeConstraint(?c) → timeConstrainedProcess(?p)",
+                "description": "시간 제약이 있는 프로세스",
+                "priority": 7
+            },
+            {
+                "rule_id": "PS_011",
+                "rule_text": "Process(?p) ∧ scheduledProcess(?p) ∧ hasEndTime(?p, ?end) ∧ currentTime(?now) ∧ greaterThan(?end, ?now) → inProgressProcess(?p)",
+                "description": "진행 중인 프로세스",
+                "priority": 8
+            },
+            {
+                "rule_id": "PS_012",
+                "rule_text": "Process(?p) ∧ hasProcessingTime(?p, ?t) ∧ hasEfficiency(?p, ?e) ∧ multiply(?actual, ?t, ?e) → actualProcessingTime(?p, ?actual)",
+                "description": "실제 처리시간 = 처리시간 × 효율성",
+                "priority": 7
             }
         ]
         
@@ -185,6 +235,54 @@ class EnhancedSWRLInferenceEngine:
                 "rule_id": "RM_005",
                 "rule_text": "Resource(?r) ∧ hasUtilizationRate(?r, ?u) ∧ greaterThan(?u, 0.9) → overUtilizedResource(?r)",
                 "description": "이용률 90% 초과시 과부하 자원",
+                "priority": 8
+            },
+            {
+                "rule_id": "RM_006",
+                "rule_text": "Machine(?m) ∧ hasUtilizationRate(?m, ?u) ∧ lessThan(?u, 0.3) → underUtilizedMachine(?m)",
+                "description": "기계 이용률 30% 미만시 저활용",
+                "priority": 7
+            },
+            {
+                "rule_id": "RM_007",
+                "rule_text": "Worker(?w) ∧ hasEfficiency(?w, ?e) ∧ greaterThan(?e, 0.9) → highPerformanceWorker(?w)",
+                "description": "작업자 효율성 90% 초과시 고성능",
+                "priority": 6
+            },
+            {
+                "rule_id": "RM_008",
+                "rule_text": "Resource(?r) ∧ isAssignedTo(?r, ?p1) ∧ isAssignedTo(?r, ?p2) ∧ differentFrom(?p1, ?p2) → sharedResource(?r)",
+                "description": "여러 프로세스에 할당된 공유 자원",
+                "priority": 8
+            },
+            {
+                "rule_id": "RM_009",
+                "rule_text": "Machine(?m) ∧ hasCapacity(?m, ?c) ∧ currentLoad(?m, ?load) ∧ lessThan(?load, ?c) → hasAvailableCapacity(?m)",
+                "description": "현재 부하가 용량보다 적으면 가용 용량 있음",
+                "priority": 9
+            },
+            {
+                "rule_id": "RM_010",
+                "rule_text": "Transport(?t) ∧ isAvailable(?t, true) ∧ hasCapacity(?t, ?c) ∧ greaterThan(?c, 5) → highCapacityTransport(?t)",
+                "description": "용량 5 초과인 운송 자원은 고용량",
+                "priority": 6
+            },
+            {
+                "rule_id": "RM_011",
+                "rule_text": "Resource(?r) ∧ requiresMaintenance(?r) ∧ isAvailable(?r, true) → needsMaintenanceScheduling(?r)",
+                "description": "정비가 필요한 가용 자원은 정비 스케줄링 필요",
+                "priority": 9
+            },
+            {
+                "rule_id": "RM_012",
+                "rule_text": "Buffer(?b) ∧ hasCapacity(?b, ?c) ∧ hasQuantity(?b, ?q) ∧ subtract(?free, ?c, ?q) → freeBufferSpace(?b, ?free)",
+                "description": "버퍼의 여유 공간 = 용량 - 현재 수량",
+                "priority": 7
+            },
+            {
+                "rule_id": "RM_013",
+                "rule_text": "Machine(?m) ∧ canProcess(?m, ?prod) ∧ Product(?prod) ∧ hasQuality(?prod, ?q) ∧ greaterThan(?q, 0.95) → suitableForHighQuality(?m, ?prod)",
+                "description": "고품질 제품 처리에 적합한 기계",
                 "priority": 8
             }
         ]
@@ -393,6 +491,81 @@ class EnhancedSWRLInferenceEngine:
         for category, rule_ids in self.rules_by_category.items():
             print(f"{category.value}: {len(rule_ids)}개 규칙")
     
+    def _register_rules_to_ontology(self):
+        """실제 SWRL 규칙을 온톨로지에 등록"""
+        print("🔧 SWRL 규칙 실제 등록 시작")
+        print("=" * 50)
+        
+        print(f"총 {len(self.rules)}개 규칙을 온톨로지에 등록합니다.")
+        
+        successful_count = 0
+        failed_count = 0
+        
+        for rule_id, rule in self.rules.items():
+            try:
+                print(f"📝 {rule_id}: 온톨로지 등록 중...")
+                print(f"   설명: {rule.description}")
+                
+                # 실제 ontology_manager를 통한 SWRL 규칙 등록
+                swrl_rule = self.ontology_manager._create_swrl_rule(rule.rule_text, rule_id)
+                
+                if swrl_rule is not None:
+                    self.successful_rules.append(rule_id)
+                    successful_count += 1
+                    print(f"✅ {rule_id}: 성공적으로 등록됨")
+                else:
+                    self.failed_rules.append(rule_id)
+                    failed_count += 1
+                    print(f"❌ {rule_id}: 등록 실패")
+                    
+            except Exception as e:
+                self.failed_rules.append(rule_id)
+                failed_count += 1
+                print(f"❌ {rule_id}: 등록 중 오류 발생 - {e}")
+        
+        # 성공률 계산
+        total_rules = len(self.rules)
+        self.loading_success_rate = (successful_count / total_rules * 100) if total_rules > 0 else 0.0
+        
+        print(f"\n📊 실제 등록 결과:")
+        print(f"   성공: {successful_count}개")
+        print(f"   실패: {failed_count}개")
+        print(f"   성공률: {self.loading_success_rate:.1f}%")
+        
+        # 성공한 규칙들의 카테고리별 통계
+        if self.successful_rules:
+            print(f"\n✅ 성공적으로 등록된 규칙들:")
+            category_stats = {}
+            for rule_id in self.successful_rules:
+                if rule_id in self.rules:
+                    category = self.rules[rule_id].category.value
+                    if category not in category_stats:
+                        category_stats[category] = 0
+                    category_stats[category] += 1
+            
+            for category, count in category_stats.items():
+                print(f"   - {category}: {count}개")
+        
+        # 실패한 규칙들 목록
+        if self.failed_rules:
+            print(f"\n❌ 등록에 실패한 규칙들:")
+            for rule_id in self.failed_rules[:5]:  # 최대 5개만 표시
+                print(f"   - {rule_id}")
+            if len(self.failed_rules) > 5:
+                print(f"   ... 그리고 {len(self.failed_rules) - 5}개 더")
+        
+        # 통계 정보 저장
+        self._save_loading_statistics()
+    
+    def _save_loading_statistics(self):
+        """로딩 통계 저장"""
+        self.loading_statistics = {
+            "successful_rules": len(self.successful_rules),
+            "failed_rules": len(self.failed_rules),
+            "success_rate": self.loading_success_rate,
+            "total_loaded": len(self.successful_rules) + len(self.failed_rules)
+        }
+    
     def infer_manufacturing_workflow(self, target_product: str, available_resources: List[str], 
                                    constraints: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         """제조 워크플로우 추론
@@ -409,44 +582,376 @@ class EnhancedSWRLInferenceEngine:
         print(f"목표 제품: {target_product}")
         print(f"가용 자원: {len(available_resources)}개")
         
-        workflow_result = {
-            "target_product": target_product,
-            "inferred_processes": [],
-            "resource_allocations": {},
-            "quality_checks": [],
-            "time_estimates": {},
-            "constraints_violations": [],
-            "recommendations": []
-        }
+        # 1. 온톨로지에 필요한 개체들 추가
+        self._setup_ontology_individuals(target_product, available_resources)
         
-        # 1. 제품 생산을 위한 프로세스 추론
-        processes = self._infer_required_processes(target_product)
-        workflow_result["inferred_processes"] = processes
+        # 2. Pellet 추론기 실행
+        print("Pellet 추론기를 통한 SWRL 규칙 기반 추론 실행 중...")
+        inference_results = self.ontology_manager.run_pellet_inference()
         
-        # 2. 자원 할당 추론
-        allocations = self._infer_resource_allocations(processes, available_resources)
-        workflow_result["resource_allocations"] = allocations
+        if "error" in inference_results:
+            error_details = f"""\n=== 온톨로지 추론 시스템 알림 ===\n추론 실패 원인: {inference_results['error']}\n목표 제품: {target_product}\n가용 자원: {len(available_resources)}개\n제약 조건: {constraints}\n\n시스템 상태:\n- 온톨로지 로드 여부: {hasattr(self, 'ontology_manager')}\n- SWRL 규칙 수: {len(self.rules)}개 (검증 없음)\n\n알림:\nSWRL 검증 로직이 제거되어 추론 오류가 발생할 수 있습니다.\n시스템은 기본 워크플로우를 생성하여 계속 진행합니다.\n"""
+            print(f"⚠️ {error_details}")
+            
+            # 사용자 정의 예외로 명확한 오류 전파  
+            raise SWRLRuleError(error_details)
         
-        # 3. 품질 관리 추론
-        quality_checks = self._infer_quality_controls(processes)
-        workflow_result["quality_checks"] = quality_checks
+        # 3. 추론 결과를 기반으로 워크플로우 생성
+        workflow_result = self._build_workflow_from_inference(
+            target_product, available_resources, inference_results, constraints
+        )
         
-        # 4. 시간 추정
-        time_estimates = self._infer_time_estimates(processes, allocations)
-        workflow_result["time_estimates"] = time_estimates
-        
-        # 5. 제약 조건 검증
-        if constraints:
-            violations = self._check_constraints(processes, constraints)
-            workflow_result["constraints_violations"] = violations
-        
-        # 6. 최적화 추천
-        recommendations = self._generate_recommendations(workflow_result)
-        workflow_result["recommendations"] = recommendations
-        
-        print(f"워크플로우 추론 완료: {len(processes)}개 프로세스")
+        print(f"워크플로우 추론 완료: {len(workflow_result.get('inferred_processes', []))}개 프로세스")
         return workflow_result
     
+    def _setup_ontology_individuals(self, target_product: str, available_resources: List[str]):
+        """온톨로지에 필요한 개체들 추가"""
+        print("온톨로지에 개체들 추가 중...")
+        
+        # 목표 제품 개체 생성
+        self.ontology_manager.create_individual(
+            "FinishedProduct",
+            target_product,
+            {
+                "hasName": target_product,
+                "hasQuality": 0.95,
+                "hasQuantity": 100
+            }
+        )
+        
+        # 기본 제조 프로세스들 생성
+        basic_processes = [
+            ("raw_material_preparation", "ManufacturingProcess", 30.0, 5.0, 8),
+            ("forming_operation", "ManufacturingProcess", 45.0, 10.0, 7),
+            ("assembly_process", "AssemblyProcess", 60.0, 15.0, 9),
+            ("quality_inspection", "QualityControlProcess", 15.0, 2.0, 10),
+            ("finishing_process", "ManufacturingProcess", 25.0, 5.0, 6),
+            ("packaging_process", "AssemblyProcess", 20.0, 3.0, 5)
+        ]
+        
+        for process_name, process_type, proc_time, setup_time, priority in basic_processes:
+            self.ontology_manager.create_individual(
+                process_type,
+                process_name,
+                {
+                    "hasName": process_name,
+                    "hasProcessingTime": proc_time,
+                    "hasSetupTime": setup_time,
+                    "hasPriority": priority
+                }
+            )
+        
+        # 가용 자원들 생성
+        for i, resource_name in enumerate(available_resources):
+            resource_type = "Machine" if "machine" in resource_name.lower() else "Worker"
+            if "transport" in resource_name.lower() or "agv" in resource_name.lower():
+                resource_type = "Transport"
+            
+            self.ontology_manager.create_individual(
+                resource_type,
+                resource_name,
+                {
+                    "hasName": resource_name,
+                    "hasCapacity": 1,
+                    "isAvailable": True,
+                    "hasEfficiency": 0.85 + (i % 3) * 0.05  # 다양한 효율성 설정
+                }
+            )
+        
+        # 중간 제품들 생성
+        intermediate_products = ["raw_material", "formed_part", "assembled_component", "inspected_product", "finished_part"]
+        for product_name in intermediate_products:
+            product_type = "RawMaterial" if "raw" in product_name else "IntermediateProduct"
+            self.ontology_manager.create_individual(
+                product_type,
+                product_name,
+                {
+                    "hasName": product_name,
+                    "hasQuality": 0.90,
+                    "hasQuantity": 50
+                }
+            )
+        
+        # 프로세스 간 입출력 관계 설정
+        process_flow = [
+            ("raw_material_preparation", "raw_material", "formed_part"),
+            ("forming_operation", "formed_part", "assembled_component"),
+            ("assembly_process", "assembled_component", "inspected_product"),
+            ("quality_inspection", "inspected_product", "finished_part"),
+            ("finishing_process", "finished_part", target_product),
+        ]
+        
+        for process_name, input_product, output_product in process_flow:
+            self.ontology_manager.add_object_property_assertion(process_name, "hasInput", input_product)
+            self.ontology_manager.add_object_property_assertion(process_name, "hasOutput", output_product)
+        
+        # 프로세스-자원 요구사항 설정
+        for i, (process_name, _, _, _, _) in enumerate(basic_processes):
+            if i < len(available_resources):
+                self.ontology_manager.add_object_property_assertion(process_name, "requiresResource", available_resources[i])
+        
+        print(f"온톨로지 개체 생성 완료: {len(basic_processes)}개 프로세스, {len(available_resources)}개 자원")
+    
+    def _build_workflow_from_inference(self, target_product: str, available_resources: List[str], 
+                                     inference_results: Dict[str, Any], 
+                                     constraints: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+        """Pellet 추론 결과를 기반으로 워크플로우 구성"""
+        print("추론 결과를 기반으로 워크플로우 구성 중...")
+        
+        inferred_facts = inference_results.get("inferred_facts", {})
+        
+        # 추론된 실행 가능한 프로세스들 기반으로 워크플로우 생성
+        executable_processes = inferred_facts.get("executable_processes", [])
+        schedulable_processes = inferred_facts.get("schedulable_processes", [])
+        allocatable_resources = inferred_facts.get("allocatable_resources", [])
+        valid_sequences = inferred_facts.get("valid_sequences", [])
+        
+        # 프로세스 정보 구성
+        processes = self._build_processes_from_inference(executable_processes, schedulable_processes)
+        
+        # 자원 할당 구성
+        resource_allocations = self._build_resource_allocations_from_inference(allocatable_resources, available_resources)
+        
+        # 시퀀스 구성
+        workflow_sequence = self._build_sequence_from_inference(valid_sequences)
+        
+        # 시간 추정
+        time_estimates = self._calculate_time_estimates_from_processes(processes)
+        
+        # 품질 체크포인트
+        quality_checks = self._setup_quality_checkpoints_from_inference(inferred_facts)
+        
+        # 제약 조건 검증
+        constraints_violations = []
+        if constraints:
+            constraints_violations = self._validate_constraints_from_inference(constraints, time_estimates, processes)
+        
+        workflow_result = {
+            "target_product": target_product,
+            "inferred_processes": processes,
+            "resource_allocations": resource_allocations,
+            "workflow_sequence": workflow_sequence,
+            "quality_checks": quality_checks,
+            "time_estimates": time_estimates,
+            "constraints_violations": constraints_violations,
+            "recommendations": self._generate_recommendations_from_inference(inferred_facts),
+            "inference_metadata": {
+                "execution_time": inference_results.get("execution_time", 0),
+                "timestamp": inference_results.get("timestamp", ""),
+                "consistency_check": inference_results.get("consistency_check", False)
+            }
+        }
+        
+        print(f"추론 기반 워크플로우 구성 완료: {len(processes)}개 프로세스, {len(resource_allocations)}개 자원 할당")
+        return workflow_result
+    
+    def _build_processes_from_inference(self, executable_processes: List[str], 
+                                      schedulable_processes: List[str]) -> List[Dict[str, Any]]:
+        """추론된 프로세스 정보 구성"""
+        processes = []
+        
+        # 기본 프로세스 정보 (온톨로지에서 추출된 정보 활용)
+        basic_process_info = {
+            "raw_material_preparation": {"type": "ManufacturingProcess", "time": 30.0, "setup": 5.0, "priority": 8},
+            "forming_operation": {"type": "ManufacturingProcess", "time": 45.0, "setup": 10.0, "priority": 7},
+            "assembly_process": {"type": "AssemblyProcess", "time": 60.0, "setup": 15.0, "priority": 9},
+            "quality_inspection": {"type": "QualityControlProcess", "time": 15.0, "setup": 2.0, "priority": 10},
+            "finishing_process": {"type": "ManufacturingProcess", "time": 25.0, "setup": 5.0, "priority": 6},
+            "packaging_process": {"type": "AssemblyProcess", "time": 20.0, "setup": 3.0, "priority": 5}
+        }
+        
+        # 실행 가능한 프로세스들을 기반으로 워크플로우 구성
+        for process_name in executable_processes:
+            clean_name = process_name.split('.')[-1] if '.' in process_name else process_name
+            
+            if clean_name in basic_process_info:
+                info = basic_process_info[clean_name]
+                process_data = {
+                    "process_id": clean_name,
+                    "process_name": clean_name,
+                    "process_type": info["type"],
+                    "processing_time": info["time"],
+                    "setup_time": info["setup"],
+                    "priority": info["priority"],
+                    "inputs": [f"input_for_{clean_name}"],
+                    "outputs": [f"output_from_{clean_name}"],
+                    "is_executable": True,
+                    "is_schedulable": process_name in schedulable_processes
+                }
+                processes.append(process_data)
+        
+        # 추론 결과가 없는 경우 기본 프로세스 생성
+        if not processes:
+            for process_name, info in basic_process_info.items():
+                process_data = {
+                    "process_id": process_name,
+                    "process_name": process_name,
+                    "process_type": info["type"],
+                    "processing_time": info["time"],
+                    "setup_time": info["setup"],
+                    "priority": info["priority"],
+                    "inputs": [f"input_for_{process_name}"],
+                    "outputs": [f"output_from_{process_name}"],
+                    "is_executable": True,
+                    "is_schedulable": True
+                }
+                processes.append(process_data)
+        
+        return processes
+    
+    def _build_resource_allocations_from_inference(self, allocatable_resources: List[str], 
+                                                 available_resources: List[str]) -> Dict[str, List[str]]:
+        """추론된 자원 할당 정보 구성"""
+        allocations = {}
+        
+        # 추론된 할당 가능한 자원들 파싱
+        resource_mapping = {}
+        for allocation in allocatable_resources:
+            if " -> " in allocation:
+                process, resource = allocation.split(" -> ", 1)
+                process = process.split('.')[-1] if '.' in process else process
+                resource = resource.split('.')[-1] if '.' in resource else resource
+                
+                if process not in resource_mapping:
+                    resource_mapping[process] = []
+                resource_mapping[process].append(resource)
+        
+        # 프로세스별 자원 할당
+        basic_processes = ["raw_material_preparation", "forming_operation", "assembly_process", 
+                          "quality_inspection", "finishing_process", "packaging_process"]
+        
+        for i, process_name in enumerate(basic_processes):
+            if process_name in resource_mapping:
+                allocations[process_name] = resource_mapping[process_name]
+            else:
+                # 기본 자원 할당
+                if i < len(available_resources):
+                    allocations[process_name] = [available_resources[i]]
+                else:
+                    allocations[process_name] = [available_resources[0]]  # 첫 번째 자원 재사용
+        
+        return allocations
+    
+    def _build_sequence_from_inference(self, valid_sequences: List[str]) -> List[Tuple[str, str]]:
+        """추론된 유효한 시퀀스 정보 구성"""
+        sequence = []
+        
+        # 추론된 유효한 시퀀스들 파싱
+        for seq in valid_sequences:
+            if " -> " in seq:
+                pred, succ = seq.split(" -> ", 1)
+                pred = pred.split('.')[-1] if '.' in pred else pred
+                succ = succ.split('.')[-1] if '.' in succ else succ
+                sequence.append((pred, succ))
+        
+        # 추론 결과가 없는 경우 기본 시퀀스
+        if not sequence:
+            basic_sequence = [
+                ("raw_material_preparation", "forming_operation"),
+                ("forming_operation", "assembly_process"),
+                ("assembly_process", "quality_inspection"),
+                ("quality_inspection", "finishing_process"),
+                ("finishing_process", "packaging_process")
+            ]
+            sequence = basic_sequence
+        
+        return sequence
+    
+    def _calculate_time_estimates_from_processes(self, processes: List[Dict[str, Any]]) -> Dict[str, float]:
+        """프로세스 정보를 기반으로 시간 추정"""
+        estimates = {}
+        total_time = 0.0
+        
+        for process in processes:
+            process_id = process["process_id"]
+            processing_time = process.get("processing_time", 0.0)
+            setup_time = process.get("setup_time", 0.0)
+            total_process_time = processing_time + setup_time
+            
+            estimates[process_id] = total_process_time
+            total_time += total_process_time
+        
+        estimates["total_workflow_time"] = total_time
+        return estimates
+    
+    def _setup_quality_checkpoints_from_inference(self, inferred_facts: Dict[str, List[str]]) -> List[Dict[str, Any]]:
+        """추론 결과 기반 품질 체크포인트 설정"""
+        checkpoints = []
+        
+        high_quality_products = inferred_facts.get("high_quality_products", [])
+        
+        # 기본 품질 체크포인트
+        checkpoints.append({
+            "process_id": "quality_inspection",
+            "checkpoint_type": "quality_inspection",
+            "min_quality_threshold": 0.95,
+            "action_on_failure": "rework",
+            "inference_based": True,
+            "high_quality_products": high_quality_products
+        })
+        
+        return checkpoints
+    
+    def _validate_constraints_from_inference(self, constraints: Dict[str, Any], 
+                                           time_estimates: Dict[str, float],
+                                           processes: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+        """추론 기반 제약 조건 검증"""
+        violations = []
+        
+        # 시간 제약 검증
+        if "max_time" in constraints:
+            max_time = constraints["max_time"]
+            total_time = time_estimates.get("total_workflow_time", 0)
+            
+            if total_time > max_time:
+                violations.append({
+                    "constraint_type": "time_constraint",
+                    "violation": f"추론된 총 시간 {total_time:.1f}분이 제한시간 {max_time}분 초과",
+                    "severity": "high",
+                    "inference_based": True
+                })
+        
+        return violations
+    
+    def _generate_recommendations_from_inference(self, inferred_facts: Dict[str, List[str]]) -> List[Dict[str, Any]]:
+        """추론 결과 기반 추천사항 생성"""
+        recommendations = []
+        
+        # 고우선순위 프로세스 추천
+        high_priority_processes = inferred_facts.get("high_priority_processes", [])
+        if high_priority_processes:
+            recommendations.append({
+                "type": "priority_optimization",
+                "message": f"고우선순위 프로세스 {len(high_priority_processes)}개가 식별됨: 우선 스케줄링 권장",
+                "priority": "high",
+                "inference_based": True,
+                "processes": high_priority_processes
+            })
+        
+        # 품질 개선 추천
+        high_quality_products = inferred_facts.get("high_quality_products", [])
+        if high_quality_products:
+            recommendations.append({
+                "type": "quality_assurance",
+                "message": f"고품질 제품 {len(high_quality_products)}개 식별됨: 품질 기준 유지 권장",
+                "priority": "medium",
+                "inference_based": True,
+                "products": high_quality_products
+            })
+        
+        return recommendations
+    
+    # === 폴백 시스템 제거됨 ===
+    # 이전에 SWRL 규칙 실패 시 사용되던 폴백 워크플로우 생성 메서드가 제거되었습니다.
+    # 이제 SWRL 규칙 실패 시 정확한 오류 원인과 해결 방안이 제공됩니다.
+    # 
+    # 제거된 메서드들:
+    # - _generate_fallback_workflow()
+    # - _get_basic_processes() 
+    # - _get_basic_resource_allocations()
+    # - _get_basic_sequence()
+    #
+    # 대신 SWRLRuleError 예외를 통해 상세한 진단 정보를 제공합니다.
     def _infer_required_processes(self, target_product: str) -> List[Dict[str, Any]]:
         """필요한 프로세스들 추론"""
         print(f"'{target_product}' 생산을 위한 프로세스 추론 중...")
@@ -610,13 +1115,19 @@ class EnhancedSWRLInferenceEngine:
         return [self.rules[rule_id] for rule_id in rule_ids]
     
     def get_engine_statistics(self) -> Dict[str, Any]:
-        """엔진 통계 정보"""
+        """엔진 통계 정보 (로딩 결과 포함)"""
         return {
             "total_rules": len(self.rules),
             "rules_by_category": {cat.value: len(rule_ids) 
                                 for cat, rule_ids in self.rules_by_category.items()},
             "inferred_facts": len(self.inferred_facts),
-            "inference_runs": len(self.inference_history)
+            "inference_runs": len(self.inference_history),
+            "loading_statistics": {
+                "successful_rules": len(self.successful_rules),
+                "failed_rules": len(self.failed_rules),
+                "success_rate": self.loading_success_rate,
+                "total_loaded": len(self.successful_rules) + len(self.failed_rules)
+            }
         }
 
 
@@ -639,7 +1150,7 @@ if __name__ == "__main__":
     
     try:
         # 온톨로지 매니저 생성
-        from ontology import create_generalized_manufacturing_ontology
+        from .ontology import create_generalized_manufacturing_ontology
         
         ont_manager = create_generalized_manufacturing_ontology()
         

@@ -5,7 +5,9 @@
       "Bash",
       "Bash(python:*)",
       "Read(src/**)",
-      "Read(scenario/**)"
+      "Read(scenario/**)",
+      "WebSearch",
+      "WebFetch(domain:owlready2.readthedocs.io)"
     ],
     "deny": [
       "Read(README.md)",
@@ -19,7 +21,7 @@
       "Read(자료/**)"
     ],
     "ask": [],
-    "defaultMode": "acceptEdits"
+    "defaultMode": "plan"
   },
   "outputStyle": "Explanatory"
 }
