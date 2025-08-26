@@ -1,0 +1,988 @@
+<?xml version="1.0"?>
+<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+         xmlns:xsd="http://www.w3.org/2001/XMLSchema#"
+         xmlns:rdfs="http://www.w3.org/2000/01/rdf-schema#"
+         xmlns:owl="http://www.w3.org/2002/07/owl#"
+         xml:base="http://manufacturing-simulation.org/ontology"
+         xmlns="http://manufacturing-simulation.org/ontology#">
+
+<owl:Ontology rdf:about="http://manufacturing-simulation.org/ontology"/>
+
+<owl:ObjectProperty rdf:about="#hasInput">
+  <rdfs:domain rdf:resource="#Process"/>
+  <rdfs:range rdf:resource="#Product"/>
+</owl:ObjectProperty>
+
+<owl:ObjectProperty rdf:about="#hasOutput">
+  <rdfs:domain rdf:resource="#Process"/>
+  <rdfs:range rdf:resource="#Product"/>
+</owl:ObjectProperty>
+
+<owl:ObjectProperty rdf:about="#usesResource">
+  <rdfs:domain rdf:resource="#Process"/>
+  <rdfs:range rdf:resource="#Resource"/>
+</owl:ObjectProperty>
+
+<owl:ObjectProperty rdf:about="#assignedMachine">
+  <rdfs:domain rdf:resource="#Process"/>
+  <rdfs:range rdf:resource="#Machine"/>
+</owl:ObjectProperty>
+
+<owl:ObjectProperty rdf:about="#assignedTransport">
+  <rdfs:domain rdf:resource="#Process"/>
+  <rdfs:range rdf:resource="#Transport"/>
+</owl:ObjectProperty>
+
+<owl:ObjectProperty rdf:about="#precedes">
+  <rdfs:domain rdf:resource="#Process"/>
+  <rdfs:range rdf:resource="#Process"/>
+</owl:ObjectProperty>
+
+<owl:ObjectProperty rdf:about="#followedBy">
+  <rdfs:domain rdf:resource="#Process"/>
+  <rdfs:range rdf:resource="#Process"/>
+</owl:ObjectProperty>
+
+<owl:ObjectProperty rdf:about="#isStoredIn">
+  <rdfs:domain rdf:resource="#Product"/>
+  <rdfs:range rdf:resource="#Buffer"/>
+</owl:ObjectProperty>
+
+<owl:ObjectProperty rdf:about="#storesProduct">
+  <rdfs:domain rdf:resource="#Buffer"/>
+  <rdfs:range rdf:resource="#Product"/>
+</owl:ObjectProperty>
+
+<owl:ObjectProperty rdf:about="#containsProcess">
+  <rdfs:domain rdf:resource="#Workflow"/>
+  <rdfs:range rdf:resource="#Process"/>
+</owl:ObjectProperty>
+
+<owl:ObjectProperty rdf:about="#belongsToLine">
+  <rdfs:domain rdf:resource="#Process"/>
+  <rdfs:range rdf:resource="#ProductionLine"/>
+</owl:ObjectProperty>
+
+<owl:DatatypeProperty rdf:about="#hasLocation">
+  <rdfs:domain rdf:resource="#ManufacturingEntity"/>
+  <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+</owl:DatatypeProperty>
+
+<owl:DatatypeProperty rdf:about="#transportsFrom">
+  <rdfs:domain rdf:resource="#TransportProcess"/>
+  <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+</owl:DatatypeProperty>
+
+<owl:DatatypeProperty rdf:about="#transportsTo">
+  <rdfs:domain rdf:resource="#TransportProcess"/>
+  <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+</owl:DatatypeProperty>
+
+<owl:DatatypeProperty rdf:about="#hasProcessingTime">
+  <rdfs:domain rdf:resource="#Process"/>
+  <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#decimal"/>
+</owl:DatatypeProperty>
+
+<owl:DatatypeProperty rdf:about="#hasLoadingTime">
+  <rdfs:domain rdf:resource="#TransportProcess"/>
+  <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#decimal"/>
+</owl:DatatypeProperty>
+
+<owl:DatatypeProperty rdf:about="#hasTransportTime">
+  <rdfs:domain rdf:resource="#TransportProcess"/>
+  <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#decimal"/>
+</owl:DatatypeProperty>
+
+<owl:DatatypeProperty rdf:about="#hasUnloadingTime">
+  <rdfs:domain rdf:resource="#TransportProcess"/>
+  <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#decimal"/>
+</owl:DatatypeProperty>
+
+<owl:DatatypeProperty rdf:about="#hasCooldownTime">
+  <rdfs:domain rdf:resource="#TransportProcess"/>
+  <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#decimal"/>
+</owl:DatatypeProperty>
+
+<owl:DatatypeProperty rdf:about="#hasCapacity">
+  <rdfs:domain rdf:resource="#Resource"/>
+  <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#integer"/>
+</owl:DatatypeProperty>
+
+<owl:DatatypeProperty rdf:about="#hasCurrentStock">
+  <rdfs:domain rdf:resource="#Buffer"/>
+  <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#integer"/>
+</owl:DatatypeProperty>
+
+<owl:DatatypeProperty rdf:about="#hasMinThreshold">
+  <rdfs:domain rdf:resource="#Buffer"/>
+  <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#integer"/>
+</owl:DatatypeProperty>
+
+<owl:DatatypeProperty rdf:about="#hasWarningThreshold">
+  <rdfs:domain rdf:resource="#Buffer"/>
+  <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#integer"/>
+</owl:DatatypeProperty>
+
+<owl:DatatypeProperty rdf:about="#inputQuantity">
+  <rdfs:domain rdf:resource="#Process"/>
+  <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#decimal"/>
+</owl:DatatypeProperty>
+
+<owl:DatatypeProperty rdf:about="#outputQuantity">
+  <rdfs:domain rdf:resource="#Process"/>
+  <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#decimal"/>
+</owl:DatatypeProperty>
+
+<owl:DatatypeProperty rdf:about="#hasID">
+  <rdfs:domain rdf:resource="#ManufacturingEntity"/>
+  <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+</owl:DatatypeProperty>
+
+<owl:DatatypeProperty rdf:about="#hasName">
+  <rdfs:domain rdf:resource="#ManufacturingEntity"/>
+  <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+</owl:DatatypeProperty>
+
+<owl:DatatypeProperty rdf:about="#hasKoreanName">
+  <rdfs:domain rdf:resource="#ManufacturingEntity"/>
+  <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+</owl:DatatypeProperty>
+
+<owl:DatatypeProperty rdf:about="#hasLineID">
+  <rdfs:domain rdf:resource="#Process"/>
+  <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#integer"/>
+</owl:DatatypeProperty>
+
+<owl:DatatypeProperty rdf:about="#hasUnitType">
+  <rdfs:domain rdf:resource="#Process"/>
+  <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#string"/>
+</owl:DatatypeProperty>
+
+<owl:DatatypeProperty rdf:about="#isAvailable">
+  <rdfs:domain rdf:resource="#Resource"/>
+  <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#boolean"/>
+</owl:DatatypeProperty>
+
+<owl:DatatypeProperty rdf:about="#hasEfficiency">
+  <rdfs:domain rdf:resource="#Resource"/>
+  <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#decimal"/>
+</owl:DatatypeProperty>
+
+<owl:DatatypeProperty rdf:about="#hasTransportSpeed">
+  <rdfs:domain rdf:resource="#Transport"/>
+  <rdfs:range rdf:resource="http://www.w3.org/2001/XMLSchema#decimal"/>
+</owl:DatatypeProperty>
+
+<owl:Class rdf:about="#ManufacturingEntity">
+  <rdfs:subClassOf rdf:resource="http://www.w3.org/2002/07/owl#Thing"/>
+</owl:Class>
+
+<owl:Class rdf:about="#Process">
+  <rdfs:subClassOf rdf:resource="#ManufacturingEntity"/>
+</owl:Class>
+
+<owl:Class rdf:about="#ManufacturingProcess">
+  <rdfs:subClassOf rdf:resource="#Process"/>
+</owl:Class>
+
+<owl:Class rdf:about="#AssemblyProcess">
+  <rdfs:subClassOf rdf:resource="#Process"/>
+</owl:Class>
+
+<owl:Class rdf:about="#TransportProcess">
+  <rdfs:subClassOf rdf:resource="#Process"/>
+</owl:Class>
+
+<owl:Class rdf:about="#QualityControlProcess">
+  <rdfs:subClassOf rdf:resource="#Process"/>
+</owl:Class>
+
+<owl:Class rdf:about="#Resource">
+  <rdfs:subClassOf rdf:resource="#ManufacturingEntity"/>
+</owl:Class>
+
+<owl:Class rdf:about="#Machine">
+  <rdfs:subClassOf rdf:resource="#Resource"/>
+</owl:Class>
+
+<owl:Class rdf:about="#PressMachine">
+  <rdfs:subClassOf rdf:resource="#Machine"/>
+</owl:Class>
+
+<owl:Class rdf:about="#AssemblyRobot">
+  <rdfs:subClassOf rdf:resource="#Machine"/>
+</owl:Class>
+
+<owl:Class rdf:about="#FillingMachine">
+  <rdfs:subClassOf rdf:resource="#Machine"/>
+</owl:Class>
+
+<owl:Class rdf:about="#FinalAssemblyRobot">
+  <rdfs:subClassOf rdf:resource="#Machine"/>
+</owl:Class>
+
+<owl:Class rdf:about="#InspectionMachine">
+  <rdfs:subClassOf rdf:resource="#Machine"/>
+</owl:Class>
+
+<owl:Class rdf:about="#WarehouseEquipment">
+  <rdfs:subClassOf rdf:resource="#Machine"/>
+</owl:Class>
+
+<owl:Class rdf:about="#Transport">
+  <rdfs:subClassOf rdf:resource="#Resource"/>
+</owl:Class>
+
+<owl:Class rdf:about="#AGV">
+  <rdfs:subClassOf rdf:resource="#Transport"/>
+</owl:Class>
+
+<owl:Class rdf:about="#Conveyor">
+  <rdfs:subClassOf rdf:resource="#Transport"/>
+</owl:Class>
+
+<owl:Class rdf:about="#Buffer">
+  <rdfs:subClassOf rdf:resource="#Resource"/>
+</owl:Class>
+
+<owl:Class rdf:about="#PalletBuffer">
+  <rdfs:subClassOf rdf:resource="#Buffer"/>
+</owl:Class>
+
+<owl:Class rdf:about="#IntermediateBuffer">
+  <rdfs:subClassOf rdf:resource="#Buffer"/>
+</owl:Class>
+
+<owl:Class rdf:about="#Product">
+  <rdfs:subClassOf rdf:resource="#ManufacturingEntity"/>
+</owl:Class>
+
+<owl:Class rdf:about="#RawMaterial">
+  <rdfs:subClassOf rdf:resource="#Product"/>
+</owl:Class>
+
+<owl:Class rdf:about="#SemiFinishedProduct">
+  <rdfs:subClassOf rdf:resource="#Product"/>
+</owl:Class>
+
+<owl:Class rdf:about="#FinishedProduct">
+  <rdfs:subClassOf rdf:resource="#Product"/>
+</owl:Class>
+
+<owl:Class rdf:about="#Workflow">
+  <rdfs:subClassOf rdf:resource="#ManufacturingEntity"/>
+</owl:Class>
+
+<owl:Class rdf:about="#ProcessChain">
+  <rdfs:subClassOf rdf:resource="#Workflow"/>
+</owl:Class>
+
+<owl:Class rdf:about="#PipelineWorkflow">
+  <rdfs:subClassOf rdf:resource="#Workflow"/>
+</owl:Class>
+
+<owl:Class rdf:about="#ProductionLine">
+  <rdfs:subClassOf rdf:resource="#Workflow"/>
+</owl:Class>
+
+<owl:NamedIndividual rdf:about="#R_SIDE_S">
+  <rdf:type rdf:resource="#RawMaterial"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">R_SIDE_S</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">SidePanelSheet</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">사이드패널시트</hasKoreanName>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#R_BACK_S">
+  <rdf:type rdf:resource="#RawMaterial"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">R_BACK_S</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BackSheet</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">백시트</hasKoreanName>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#R_TOP_S">
+  <rdf:type rdf:resource="#RawMaterial"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">R_TOP_S</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">TopCoverSheet</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">탑커버시트</hasKoreanName>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#R_SUPPORT_S">
+  <rdf:type rdf:resource="#RawMaterial"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">R_SUPPORT_S</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">TopPanelSupportSheet</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">탑패널서포트시트</hasKoreanName>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#R_SIDE_P">
+  <rdf:type rdf:resource="#SemiFinishedProduct"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">R_SIDE_P</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">SidePanel</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">사이드패널</hasKoreanName>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#R_BACK_P">
+  <rdf:type rdf:resource="#SemiFinishedProduct"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">R_BACK_P</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BackPanel</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">백패널</hasKoreanName>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#R_TOP_P">
+  <rdf:type rdf:resource="#SemiFinishedProduct"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">R_TOP_P</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">TopCover</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">탑커버</hasKoreanName>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#R_SUPPORT_P">
+  <rdf:type rdf:resource="#SemiFinishedProduct"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">R_SUPPORT_P</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">TopPanelSupport</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">탑패널서포트</hasKoreanName>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#R_DOOR_SHELL">
+  <rdf:type rdf:resource="#SemiFinishedProduct"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">R_DOOR_SHELL</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">DoorShellAssembly</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">도어쉘조립체</hasKoreanName>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#R_MAIN_BODY">
+  <rdf:type rdf:resource="#SemiFinishedProduct"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">R_MAIN_BODY</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">RefrigeratorMainBody</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">냉장고본체</hasKoreanName>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#R_HINGE">
+  <rdf:type rdf:resource="#SemiFinishedProduct"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">R_HINGE</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Hinge</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">힌지</hasKoreanName>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#R_FUNC_PART">
+  <rdf:type rdf:resource="#SemiFinishedProduct"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">R_FUNC_PART</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">FunctionalPart</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">기능부품</hasKoreanName>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#R_FINAL">
+  <rdf:type rdf:resource="#FinishedProduct"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">R_FINAL</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">FinishedRefrigerator</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">완성냉장고</hasKoreanName>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#PRESS_M1">
+  <rdf:type rdf:resource="#PressMachine"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">PRESS_M1</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">PRESS_M1</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">프레스기계1</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit1</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#PRESS_M2">
+  <rdf:type rdf:resource="#PressMachine"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">PRESS_M2</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">PRESS_M2</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">프레스기계2</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit1</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#PRESS_M3">
+  <rdf:type rdf:resource="#PressMachine"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">PRESS_M3</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">PRESS_M3</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">프레스기계3</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit1</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#PRESS_M4">
+  <rdf:type rdf:resource="#PressMachine"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">PRESS_M4</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">PRESS_M4</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">프레스기계4</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit1</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#ASSEMBLY_R1">
+  <rdf:type rdf:resource="#AssemblyRobot"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">ASSEMBLY_R1</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">ASSEMBLY_R1</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">도어조립로봇1</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit2</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#ASSEMBLY_R2">
+  <rdf:type rdf:resource="#AssemblyRobot"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">ASSEMBLY_R2</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">ASSEMBLY_R2</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">도어조립로봇2</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit2</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#ASSEMBLY_R3">
+  <rdf:type rdf:resource="#AssemblyRobot"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">ASSEMBLY_R3</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">ASSEMBLY_R3</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">도어조립로봇3</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit2</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#ASSEMBLY_R4">
+  <rdf:type rdf:resource="#AssemblyRobot"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">ASSEMBLY_R4</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">ASSEMBLY_R4</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">도어조립로봇4</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit2</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#FILLING_M1">
+  <rdf:type rdf:resource="#FillingMachine"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">FILLING_M1</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">FILLING_M1</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">발포충진기1</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit2</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#FILLING_M2">
+  <rdf:type rdf:resource="#FillingMachine"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">FILLING_M2</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">FILLING_M2</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">발포충진기2</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit2</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#FILLING_M3">
+  <rdf:type rdf:resource="#FillingMachine"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">FILLING_M3</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">FILLING_M3</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">발포충진기3</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit2</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#FILLING_M4">
+  <rdf:type rdf:resource="#FillingMachine"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">FILLING_M4</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">FILLING_M4</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">발포충진기4</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit2</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#FINAL_R1">
+  <rdf:type rdf:resource="#FinalAssemblyRobot"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">FINAL_R1</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">FINAL_R1</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">최종조립로봇1</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit3</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#FINAL_R2">
+  <rdf:type rdf:resource="#FinalAssemblyRobot"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">FINAL_R2</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">FINAL_R2</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">최종조립로봇2</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit3</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#FINAL_R3">
+  <rdf:type rdf:resource="#FinalAssemblyRobot"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">FINAL_R3</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">FINAL_R3</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">최종조립로봇3</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit3</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#FINAL_R4">
+  <rdf:type rdf:resource="#FinalAssemblyRobot"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">FINAL_R4</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">FINAL_R4</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">최종조립로봇4</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit3</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#INSPECT_M1">
+  <rdf:type rdf:resource="#InspectionMachine"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">INSPECT_M1</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">INSPECT_M1</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">품질검사기1</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit3</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#INSPECT_M2">
+  <rdf:type rdf:resource="#InspectionMachine"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">INSPECT_M2</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">INSPECT_M2</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">품질검사기2</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit3</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#INSPECT_M3">
+  <rdf:type rdf:resource="#InspectionMachine"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">INSPECT_M3</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">INSPECT_M3</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">품질검사기3</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit3</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#INSPECT_M4">
+  <rdf:type rdf:resource="#InspectionMachine"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">INSPECT_M4</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">INSPECT_M4</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">품질검사기4</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit3</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#WAREHOUSE_M1">
+  <rdf:type rdf:resource="#WarehouseEquipment"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">WAREHOUSE_M1</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">WAREHOUSE_M1</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">자재창고장비</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Warehouse</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#AGV_WH_SIDE">
+  <rdf:type rdf:resource="#Transport"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">AGV_WH_SIDE</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">AGV_WH_SIDE</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">창고→사이드팰릿-AGV</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">5</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Warehouse_System</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+  <hasTransportSpeed rdf:datatype="http://www.w3.org/2001/XMLSchema#decimal">2.0</hasTransportSpeed>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#AGV_WH_BACK">
+  <rdf:type rdf:resource="#Transport"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">AGV_WH_BACK</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">AGV_WH_BACK</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">창고→백시트팰릿-AGV</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">5</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Warehouse_System</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+  <hasTransportSpeed rdf:datatype="http://www.w3.org/2001/XMLSchema#decimal">2.0</hasTransportSpeed>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#AGV_WH_TOP">
+  <rdf:type rdf:resource="#Transport"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">AGV_WH_TOP</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">AGV_WH_TOP</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">창고→탑커버팰릿-AGV</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">5</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Warehouse_System</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+  <hasTransportSpeed rdf:datatype="http://www.w3.org/2001/XMLSchema#decimal">2.0</hasTransportSpeed>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#AGV_WH_LOWER">
+  <rdf:type rdf:resource="#Transport"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">AGV_WH_LOWER</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">AGV_WH_LOWER</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">창고→로워커버팰릿-AGV</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">5</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Warehouse_System</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+  <hasTransportSpeed rdf:datatype="http://www.w3.org/2001/XMLSchema#decimal">2.0</hasTransportSpeed>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#PALLET_SIDE">
+  <rdf:type rdf:resource="#PalletBuffer"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">PALLET_SIDE</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">PALLET_SIDE</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Side Panel Pallet Stack</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">50</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Material_Area</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+  <hasCurrentStock rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</hasCurrentStock>
+  <hasMinThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">10</hasMinThreshold>
+  <hasWarningThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">20</hasWarningThreshold>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#PALLET_BACK">
+  <rdf:type rdf:resource="#PalletBuffer"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">PALLET_BACK</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">PALLET_BACK</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Back Sheet Pallet Stack</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">50</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Material_Area</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+  <hasCurrentStock rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</hasCurrentStock>
+  <hasMinThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">10</hasMinThreshold>
+  <hasWarningThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">20</hasWarningThreshold>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#PALLET_TOP">
+  <rdf:type rdf:resource="#PalletBuffer"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">PALLET_TOP</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">PALLET_TOP</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Top Cover Pallet Stack</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">50</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Material_Area</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+  <hasCurrentStock rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</hasCurrentStock>
+  <hasMinThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">10</hasMinThreshold>
+  <hasWarningThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">20</hasWarningThreshold>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#PALLET_LOWER">
+  <rdf:type rdf:resource="#PalletBuffer"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">PALLET_LOWER</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">PALLET_LOWER</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Lower Cover Pallet Stack</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">50</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Material_Area</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+  <hasCurrentStock rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</hasCurrentStock>
+  <hasMinThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">10</hasMinThreshold>
+  <hasWarningThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">20</hasWarningThreshold>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#BUFFER1_L1">
+  <rdf:type rdf:resource="#IntermediateBuffer"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BUFFER1_L1</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BUFFER1_L1</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit1-&gt;Unit2 Buffer Line1</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">25</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Line1_Transfer</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+  <hasCurrentStock rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</hasCurrentStock>
+  <hasMinThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">10</hasMinThreshold>
+  <hasWarningThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">20</hasWarningThreshold>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#BUFFER1_L2">
+  <rdf:type rdf:resource="#IntermediateBuffer"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BUFFER1_L2</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BUFFER1_L2</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit1-&gt;Unit2 Buffer Line2</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">25</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Line2_Transfer</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+  <hasCurrentStock rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</hasCurrentStock>
+  <hasMinThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">10</hasMinThreshold>
+  <hasWarningThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">20</hasWarningThreshold>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#BUFFER1_L3">
+  <rdf:type rdf:resource="#IntermediateBuffer"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BUFFER1_L3</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BUFFER1_L3</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit1-&gt;Unit2 Buffer Line3</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">25</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Line3_Transfer</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+  <hasCurrentStock rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</hasCurrentStock>
+  <hasMinThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">10</hasMinThreshold>
+  <hasWarningThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">20</hasWarningThreshold>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#BUFFER1_L4">
+  <rdf:type rdf:resource="#IntermediateBuffer"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BUFFER1_L4</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BUFFER1_L4</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit1-&gt;Unit2 Buffer Line4</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">25</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Line4_Transfer</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+  <hasCurrentStock rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</hasCurrentStock>
+  <hasMinThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">10</hasMinThreshold>
+  <hasWarningThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">20</hasWarningThreshold>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#BUFFER2_L1">
+  <rdf:type rdf:resource="#IntermediateBuffer"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BUFFER2_L1</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BUFFER2_L1</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit2 Buffer Line1</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">25</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Line1_Unit2</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+  <hasCurrentStock rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</hasCurrentStock>
+  <hasMinThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">10</hasMinThreshold>
+  <hasWarningThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">20</hasWarningThreshold>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#BUFFER2_L2">
+  <rdf:type rdf:resource="#IntermediateBuffer"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BUFFER2_L2</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BUFFER2_L2</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit2 Buffer Line2</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">25</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Line2_Unit2</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+  <hasCurrentStock rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</hasCurrentStock>
+  <hasMinThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">10</hasMinThreshold>
+  <hasWarningThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">20</hasWarningThreshold>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#BUFFER2_L3">
+  <rdf:type rdf:resource="#IntermediateBuffer"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BUFFER2_L3</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BUFFER2_L3</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit2 Buffer Line3</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">25</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Line3_Unit2</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+  <hasCurrentStock rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</hasCurrentStock>
+  <hasMinThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">10</hasMinThreshold>
+  <hasWarningThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">20</hasWarningThreshold>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#BUFFER2_L4">
+  <rdf:type rdf:resource="#IntermediateBuffer"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BUFFER2_L4</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BUFFER2_L4</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit2 Buffer Line4</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">25</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Line4_Unit2</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+  <hasCurrentStock rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</hasCurrentStock>
+  <hasMinThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">10</hasMinThreshold>
+  <hasWarningThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">20</hasWarningThreshold>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#BUFFER3_L1">
+  <rdf:type rdf:resource="#IntermediateBuffer"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BUFFER3_L1</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BUFFER3_L1</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit2-&gt;Unit3 Buffer Line1</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">25</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Line1_Transfer</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+  <hasCurrentStock rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</hasCurrentStock>
+  <hasMinThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">10</hasMinThreshold>
+  <hasWarningThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">20</hasWarningThreshold>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#BUFFER3_L2">
+  <rdf:type rdf:resource="#IntermediateBuffer"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BUFFER3_L2</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BUFFER3_L2</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit2-&gt;Unit3 Buffer Line2</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">25</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Line2_Transfer</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+  <hasCurrentStock rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</hasCurrentStock>
+  <hasMinThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">10</hasMinThreshold>
+  <hasWarningThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">20</hasWarningThreshold>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#BUFFER3_L3">
+  <rdf:type rdf:resource="#IntermediateBuffer"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BUFFER3_L3</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BUFFER3_L3</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit2-&gt;Unit3 Buffer Line3</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">25</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Line3_Transfer</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+  <hasCurrentStock rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</hasCurrentStock>
+  <hasMinThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">10</hasMinThreshold>
+  <hasWarningThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">20</hasWarningThreshold>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#BUFFER3_L4">
+  <rdf:type rdf:resource="#IntermediateBuffer"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BUFFER3_L4</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BUFFER3_L4</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit2-&gt;Unit3 Buffer Line4</hasKoreanName>
+  <hasCapacity rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">25</hasCapacity>
+  <hasLocation rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Line4_Transfer</hasLocation>
+  <isAvailable rdf:datatype="http://www.w3.org/2001/XMLSchema#boolean">true</isAvailable>
+  <hasCurrentStock rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</hasCurrentStock>
+  <hasMinThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">10</hasMinThreshold>
+  <hasWarningThreshold rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">20</hasWarningThreshold>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#P_BLANK_0">
+  <rdf:type rdf:resource="#ManufacturingProcess"/>
+  <hasInput rdf:resource="#R_SIDE_S"/>
+  <hasOutput rdf:resource="#R_SIDE_P"/>
+  <usesResource rdf:resource="#PRESS_M1"/>
+  <assignedMachine rdf:resource="#PRESS_M1"/>
+  <precedes rdf:resource="#P_DRAW_0"/>
+  <followedBy rdf:resource="#P_DRAW_0"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">P_BLANK_0</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">SidePanel-Blanking</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">사이드패널-블랭킹</hasKoreanName>
+  <hasProcessingTime rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">10</hasProcessingTime>
+  <hasLineID rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</hasLineID>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#P_DRAW_0">
+  <rdf:type rdf:resource="#ManufacturingProcess"/>
+  <hasInput rdf:resource="#R_SIDE_P"/>
+  <hasOutput rdf:resource="#R_SIDE_P"/>
+  <usesResource rdf:resource="#PRESS_M1"/>
+  <assignedMachine rdf:resource="#PRESS_M1"/>
+  <precedes rdf:resource="#P_PIERCE_0"/>
+  <followedBy rdf:resource="#P_PIERCE_0"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">P_DRAW_0</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">SidePanel-Drawing</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">사이드패널-드로잉</hasKoreanName>
+  <hasProcessingTime rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">15</hasProcessingTime>
+  <hasLineID rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</hasLineID>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#P_PIERCE_0">
+  <rdf:type rdf:resource="#ManufacturingProcess"/>
+  <hasInput rdf:resource="#R_SIDE_P"/>
+  <hasOutput rdf:resource="#R_SIDE_P"/>
+  <usesResource rdf:resource="#PRESS_M1"/>
+  <assignedMachine rdf:resource="#PRESS_M1"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">P_PIERCE_0</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">SidePanel-Piercing</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">사이드패널-피어싱</hasKoreanName>
+  <hasProcessingTime rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">5</hasProcessingTime>
+  <hasLineID rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</hasLineID>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#P_BLANK_1">
+  <rdf:type rdf:resource="#ManufacturingProcess"/>
+  <hasInput rdf:resource="#R_BACK_S"/>
+  <hasOutput rdf:resource="#R_BACK_P"/>
+  <usesResource rdf:resource="#PRESS_M2"/>
+  <assignedMachine rdf:resource="#PRESS_M2"/>
+  <precedes rdf:resource="#P_DRAW_1"/>
+  <followedBy rdf:resource="#P_DRAW_1"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">P_BLANK_1</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BackSheet-Blanking</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">백시트-블랭킹</hasKoreanName>
+  <hasProcessingTime rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">10</hasProcessingTime>
+  <hasLineID rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</hasLineID>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#P_DRAW_1">
+  <rdf:type rdf:resource="#ManufacturingProcess"/>
+  <hasInput rdf:resource="#R_BACK_P"/>
+  <hasOutput rdf:resource="#R_BACK_P"/>
+  <usesResource rdf:resource="#PRESS_M2"/>
+  <assignedMachine rdf:resource="#PRESS_M2"/>
+  <precedes rdf:resource="#P_PIERCE_1"/>
+  <followedBy rdf:resource="#P_PIERCE_1"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">P_DRAW_1</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BackSheet-Drawing</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">백시트-드로잉</hasKoreanName>
+  <hasProcessingTime rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">15</hasProcessingTime>
+  <hasLineID rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</hasLineID>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#P_PIERCE_1">
+  <rdf:type rdf:resource="#ManufacturingProcess"/>
+  <hasInput rdf:resource="#R_BACK_P"/>
+  <hasOutput rdf:resource="#R_BACK_P"/>
+  <usesResource rdf:resource="#PRESS_M2"/>
+  <assignedMachine rdf:resource="#PRESS_M2"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">P_PIERCE_1</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">BackSheet-Piercing</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">백시트-피어싱</hasKoreanName>
+  <hasProcessingTime rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">5</hasProcessingTime>
+  <hasLineID rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</hasLineID>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#P_DOOR_ASSY_0">
+  <rdf:type rdf:resource="#AssemblyProcess"/>
+  <hasInput rdf:resource="#R_SIDE_P"/>
+  <hasInput rdf:resource="#R_BACK_P"/>
+  <hasInput rdf:resource="#R_TOP_P"/>
+  <hasInput rdf:resource="#R_SUPPORT_P"/>
+  <hasOutput rdf:resource="#R_DOOR_SHELL"/>
+  <usesResource rdf:resource="#ASSEMBLY_R1"/>
+  <assignedMachine rdf:resource="#ASSEMBLY_R1"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">P_DOOR_ASSY_0</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">도어쉘조립0</hasName>
+  <hasKoreanName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">도어쉘조립0</hasKoreanName>
+  <hasProcessingTime rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">25</hasProcessingTime>
+  <hasLineID rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</hasLineID>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#unit1_line0">
+  <rdf:type rdf:resource="#ProcessChain"/>
+  <containsProcess rdf:resource="#P_BLANK_0"/>
+  <containsProcess rdf:resource="#P_DRAW_0"/>
+  <containsProcess rdf:resource="#P_PIERCE_0"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">unit1_line0</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit1 SidePanel Line</hasName>
+  <hasLineID rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</hasLineID>
+  <hasUnitType rdf:datatype="http://www.w3.org/2001/XMLSchema#string">unit1</hasUnitType>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#unit1_line1">
+  <rdf:type rdf:resource="#ProcessChain"/>
+  <containsProcess rdf:resource="#P_BLANK_1"/>
+  <containsProcess rdf:resource="#P_DRAW_1"/>
+  <containsProcess rdf:resource="#P_PIERCE_1"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">unit1_line1</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit1 BackSheet Line</hasName>
+  <hasLineID rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">1</hasLineID>
+  <hasUnitType rdf:datatype="http://www.w3.org/2001/XMLSchema#string">unit1</hasUnitType>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#unit2_line0">
+  <rdf:type rdf:resource="#ProcessChain"/>
+  <containsProcess rdf:resource="#P_DOOR_ASSY_0"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">unit2_line0</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">Unit2 Assembly Line</hasName>
+  <hasLineID rdf:datatype="http://www.w3.org/2001/XMLSchema#integer">0</hasLineID>
+  <hasUnitType rdf:datatype="http://www.w3.org/2001/XMLSchema#string">unit2</hasUnitType>
+</owl:NamedIndividual>
+
+<owl:NamedIndividual rdf:about="#refrigerator_pipeline">
+  <rdf:type rdf:resource="#PipelineWorkflow"/>
+  <containsProcess rdf:resource="#P_DRAW_0"/>
+  <containsProcess rdf:resource="#P_PIERCE_0"/>
+  <containsProcess rdf:resource="#P_BLANK_0"/>
+  <containsProcess rdf:resource="#P_DRAW_1"/>
+  <containsProcess rdf:resource="#P_PIERCE_1"/>
+  <containsProcess rdf:resource="#P_BLANK_1"/>
+  <containsProcess rdf:resource="#P_DOOR_ASSY_0"/>
+  <hasID rdf:datatype="http://www.w3.org/2001/XMLSchema#string">refrigerator_pipeline</hasID>
+  <hasName rdf:datatype="http://www.w3.org/2001/XMLSchema#string">냉장고 제조 파이프라인</hasName>
+</owl:NamedIndividual>
+
+
+</rdf:RDF>

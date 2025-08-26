@@ -1,230 +1,163 @@
-# Ontology-based Manufacturing Simulation Framework
-모든 대답은 한국어로 해.
-> 🎯 **Core Development Goal**: Ontology & SWRL-based Automatic Simulation Generation
+# CLAUDE.md
 
-An innovative framework for implementing intelligent manufacturing systems, providing the following core features:
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+한국어로만 대답해야해.
+## Project Overview
 
-- **Manufacturing Ontology**: Systematic representation of expert knowledge
-- **SWRL Rules**: Semantic Web Rule Language for automated reasoning
-- **Automatic Simulation Generation**: Scenario auto-generation based on inference results
-- **SimPy Integration**: Perfect integration with existing discrete-event simulation framework
+This repository contains a manufacturing simulation framework with an ambitious goal: **automated simulation generation using ontology-based reasoning**. The system leverages SWRL (Semantic Web Rule Language) rules and Pellet reasoner to automatically extract process information from manufacturing ontologies and generate SimPy-based manufacturing simulations.
 
-This enables complete elimination of manual process definition and realizes knowledge-based manufacturing automation.
+### System Architecture
 
----
-
-## 🏗️ Core Architecture
-
-### Knowledge-based Automatic Simulation Generation
-
-**Main Components**:
-
-- **Manufacturing Ontology**: Domain knowledge representation based on SWRL rules PDF specifications
-- **SWRL Engine**: Rule parsing and inference system utilizing PDF rule definitions
-- **Ontology-based Generator**: Automatic simulation generation based on PDF framework
-- **Integrated Scenario System**: Fully automated execution utilizing PDF scenarios
-
-### Knowledge-based Workflow
+The project follows a 3-layer architecture:
 
 ```
-Manufacturing Ontology
-    ↓ SWRL Rules (Semantic Web Rule Language)
-    ↓ Inference Engine
-    ↓ Automated Reasoning
-    ↓ Dynamic Process Generation
-    ↓ SimPy Simulation Execution (4-line pipeline)
+1. Input Layer: JSON/YAML input sources (BOM, routing data)
+2. Knowledge & Reasoning Layer: OWL ontology + SWRL rules + Pellet reasoner 
+3. Generation & Execution Layer: Auto-generated SimPy scenarios + simulation execution
 ```
 
-**★ Innovative Feature**: Converts experts' tacit knowledge into explicit and machine-readable ontologies to automatically generate optimized production systems.
+The development approach is **reverse engineering** - starting from working scenarios to understand requirements, then building the ontology and reasoning system to automatically generate equivalent simulations.
 
----
+## Key Technologies
 
-## 🔧 Development Commands
+- **SimPy**: Discrete event simulation engine
+- **Owlready2**: Python library for OWL ontology manipulation and Pellet reasoning
+- **SWRL**: Semantic Web Rule Language for inference rules
+- **Pellet**: OWL DL reasoner for logical inference
 
-### Main Ontology-based System Commands
+## Commands and Development
 
-#### 🎯 Complete Ontology-based Simulation (Main Execution)
+### Running Simulations
 ```bash
-python onto_scenario/onto_scenario.py
-```
-**Purpose**: Fully automated system execution utilizing SWRL PDF specifications
-**Result**: Automatic workflow generation through ontology inference
-
-#### 📋 SWRL Rule Engine Testing
-```bash
-python src/onto/swrl_engine.py
-```
-**Purpose**: Rule engine validation utilizing PDF rule definitions
-**Result**: SWRL rule parsing and inference testing
-
-#### 🧠 Ontology Framework Testing
-```bash
-python src/onto/manufacturing_ontology.py
-```
-**Purpose**: PDF-based manufacturing domain knowledge manipulation and validation
-**Result**: Ontology structure and relationship verification
-
-#### ✅ Scenario Validation
-```bash
-python src/onto/process_validator.py
-```
-**Purpose**: Performance comparison utilizing PDF benchmarks (automated vs manual)
-**Result**: Efficiency verification of ontology-based system
-
-### Legacy System for Comparative Analysis
-
-#### Traditional Manual System
-```bash
+# Run the main pipeline scenario (refrigerator manufacturing)
+cd C:\Users\waati\Desktop\capstone\sim\manufacturing-simulation-framework
 python scenario/scenario.py
 ```
-**Purpose**: Performance comparison with existing manual system
 
-#### Ontology-based Approach
-```bash
-python onto_scenario/onto_scenario.py
-```
-**Purpose**: Complete ontology utilization system
+### Testing
+Currently no automated test framework is configured. Testing should be done by:
+1. Running scenario simulations and verifying outputs
+2. Validating ontology consistency using Pellet reasoner
+3. Manual verification of generated simulation components
 
----
+## Core Architecture Components
 
-## 📚 SWRL-based Intelligent Manufacturing
+### 1. Simulation Framework (`src/`)
+- **Processes** (`src/Processes/`): Manufacturing process implementations
+  - `base_process.py`: Abstract base class for all manufacturing processes  
+  - `manufacturing_process.py`: Basic manufacturing operations
+  - `assembly_process.py`: Assembly operations
+  - `transport_process.py`: Material transport between stations
+  - `quality_control_process.py`: Quality control checks
 
-### Ontology Entity Structure (PDF Specification-based)
+- **Resources** (`src/Resource/`): Manufacturing resources and materials
+  - `resource_base.py`: Base resource classes and types
+  - `machine.py`: Manufacturing machines with capacity/failure modeling
+  - `buffer.py`: Intermediate storage buffers with FIFO/LIFO policies
+  - `product.py`: Raw materials, semi-finished, and finished products
+  - `worker.py`: Human workers with skill modeling
+  - `transport.py`: AGVs, conveyors for material handling
 
-#### Core Classes
-- **Process**: Manufacturing processes (machining, assembly, transport, inspection)
-- **Resource**: Manufacturing resources (machines, workers, tools)
-- **Product**: Products (raw materials, intermediates, finished goods)
-- **Material**: Materials (metals, plastics, composites)
-- **Machine**: Processing equipment (CNC, press, welding machines)
-- **Worker**: Workers (classified by skill level)
+- **Flow Management** (`src/Flow/`): Process orchestration
+  - `process_chain.py`: Sequential process chaining with `>>` operator
+  - `multi_group_flow.py`: Parallel process groups with `&` operator  
+  - `advanced_workflow.py`: Complex workflow patterns
+  - `operators.py`: Operator overloading for workflow syntax
 
-#### Object Properties
-- **hasInput**: Process input relationship definition
-- **hasOutput**: Process output relationship definition
-- **hasResource**: Resource allocation relationship
-- **precedes**: Process sequence relationship
-- **requiresResource**: Resource requirements
+- **Core Systems** (`src/core/`):
+  - `simulation_engine.py`: SimPy-based simulation execution engine
+  - `resource_manager.py`: Resource allocation and lifecycle management
+  - `material_supply_manager.py`: Automated material replenishment
+  - `report_manager.py`: Simulation results reporting
 
-#### Data Properties
-- **processingTime**: Processing time
-- **capacity**: Processing capacity
-- **quality**: Quality level
-- **isAvailable**: Availability status
+### 2. Reference Scenario (`scenario/`)
+The scenario folder contains a complete refrigerator manufacturing simulation that serves as the **reference implementation**:
+- `scenario.py`: Main pipeline-based manufacturing scenario with 4 production lines
+- `scenario_processes.py`: Process definitions specific to refrigerator manufacturing  
+- `scenario_resources.py`: Resource definitions (machines, buffers, materials)
 
-### SWRL Rule Examples (PDF-based)
+**Key insight**: This scenario demonstrates pipeline manufacturing where multiple orders flow through different stages simultaneously (vs. sequential batch processing).
 
-#### Process Chaining Rule
-```swrl
-hasInput(?process, steel_sheet) ∧ hasType(?process, "PressProcess") 
-→ hasOutput(?process, steel_panel)
-```
-**Meaning**: A press process with steel sheet as input produces a steel panel as output.
+### 3. Ontology System (Future Implementation)
+Based on planning documents, the ontology system will include:
+- **Manufacturing Ontology**: OWL classes for Process, Resource, Product hierarchies
+- **SWRL Rules**: Logic rules for inferring process sequences, resource allocation, buffer mapping
+- **Input Handler**: JSON/BOM parser that populates ontology instances
+- **Scenario Generator**: Converts inferred knowledge to executable SimPy code
 
-#### Process Sequence Inference
-```swrl
-hasOutput(?p1, ?intermediate) ∧ hasInput(?p2, ?intermediate) 
-→ precedes(?p1, ?p2)
-```
-**Meaning**: If one process's output is another process's input, a sequence relationship is established.
+## Import Path Requirements
 
-#### Resource Allocation Inference
-```swrl
-requiresResource(?process, ?machine) ∧ isAvailable(?machine, true) 
-→ canExecute(?process)
-```
-**Meaning**: If required resources are available, the process can be executed.
-
-### Rule-based Process Generation
-
-**Input**: Target product + Available resources + SWRL rules
-**Processing**: Ontology inference + Rule inference
-**Output**: Automatically generated SimPy process chain
-
----
-
-## 🛠️ System Requirements and Architecture
-
-### Technology Stack
-
-- **Python 3.6+**: SimPy discrete-event simulation
-- **Owlready2**: Python library for ontology-oriented programming and OWL manipulation
-- **Ontology Management**: OWL-based knowledge representation
-- **SWRL Engine**: Horn clause reasoning for manufacturing logic
-- **Korean Integration**: All outputs and logs provided in Korean
-
-### Modular Architecture
-
-- **Knowledge Layer**: Ontology + SWRL rules (single source of truth)
-- **Inference Layer**: Automated inference engine
-- **Generation Layer**: Dynamic SimPy process generation
-- **Execution Layer**: Pipeline manufacturing simulation
-
----
-
-## ✅ Key Achievements and Validation
-
-### Proven Results
-
-- ✅ **Complete Automation**: Zero manual process definition - fully knowledge-based
-- ✅ **Concurrent Processing**: Complete pipeline manufacturing and parallel processing
-- ✅ **Knowledge Amplification**: Mass inference fact generation from ontology entities
-- ✅ **Automated Workflow**: SWRL rule-based automated workflow
-
-### Educational Value
-
-This framework demonstrates Industry 4.0 principles by converting experts' tacit manufacturing knowledge into explicit and machine-readable ontologies to automatically generate optimized production systems.
-
-**Innovative Approach**: Shows a revolutionary approach to manufacturing simulation where expert knowledge becomes the single source of truth for automatic system generation.
-
----
-
-## 🚀 Getting Started
-
-### Quick Execution
-```bash
-# Execute main ontology-based simulation
-python onto_scenario/onto_scenario.py
-```
-
-### Development and Testing
-```bash
-# Test SWRL rule engine
-python src/onto/swrl_engine.py
-
-# Verify ontology structure
-python src/onto/manufacturing_ontology.py
-
-# Performance validation
-python src/onto/process_validator.py
-```
-
-This system provides next-generation technology for digital transformation in manufacturing and presents a new paradigm for manufacturing simulation through ontology-based automation.
-
----
-
-## 💻 Development Rules and Guidelines
-
-### Absolute Path Import Configuration (Required)
-
-**The following code must be included at the beginning of all scenario files and scripts:**
+**CRITICAL**: Always use absolute imports from project root, not relative imports:
 
 ```python
-# Project root path setup and absolute path import activation (required)
-import os
-import sys
-project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, project_root)
-
-# Absolute path import usage example
+# ✅ CORRECT - Absolute imports
 from src.core.simulation_engine import SimulationEngine
+from src.Resource.machine import Machine
 from src.Processes.manufacturing_process import ManufacturingProcess
+from src.Flow.process_chain import ProcessChain
+
+# ❌ INCORRECT - Relative imports  
+from ..core.simulation_engine import SimulationEngine
+from .machine import Machine
 ```
 
-**★ Important**: This configuration allows consistent importing of all modules within the project and prevents import errors caused by relative paths.
+The codebase uses `sys.path.insert(0, project_root)` to enable absolute imports from the project root directory.
 
-### Import Rules
+## Development Patterns
 
-1. **Use Absolute Paths**: All internal module imports start with `src.` prefix
-2. **Project Root Base**: All paths are set based on project root
-3. **Maintain Consistency**: Apply the same import pattern in all files
+### Process Creation Pattern
+All processes inherit from `BaseProcess` and require:
+- SimPy environment (`env`)
+- Resource allocation (machines or workers)
+- Processing time parameters
+- Input/output resource mappings
+
+```python
+process = ManufacturingProcess(
+    env=env,
+    process_id="blanking_01", 
+    process_name="Steel Blanking",
+    machines=[press_machine],
+    processing_time=10.0,
+    input_resources={"steel_sheet": 1.0},
+    output_resources={"blanked_panel": 1.0}
+)
+```
+
+### Workflow Composition Pattern
+Use operator overloading for intuitive workflow definition:
+```python
+# Sequential workflow
+workflow = process1 >> process2 >> process3
+
+# Parallel workflow  
+parallel_group = process1 & process2 & process3
+
+# Mixed workflows
+complex_workflow = (process1 & process2) >> process3
+```
+
+### Resource Management Pattern
+Resources are managed centrally through `AdvancedResourceManager`:
+- Automatic capacity management
+- Failure/maintenance modeling
+- Resource allocation optimization
+
+## Architecture Insights
+
+The project represents a sophisticated attempt to bridge manufacturing domain knowledge with automated simulation generation. Key architectural decisions:
+
+1. **Reverse Engineering Approach**: Starting from working scenarios to understand what information the ontology reasoning must produce
+2. **Three-Layer Separation**: Clean separation between data input, knowledge reasoning, and simulation execution
+3. **Semantic Web Technologies**: Using formal ontologies and logical reasoning rather than hardcoded rules
+4. **SimPy Integration**: Leveraging discrete event simulation for realistic manufacturing modeling
+
+## File Organization Logic
+
+- `/src`: Reusable simulation framework components
+- `/scenario`: Reference implementation for development guidance  
+- `/onto_scenario`: Future ontology-based scenario generation (currently empty)
+- `planed.txt`, `detail.md`, `System_Architecture.md`: Planning and specification documents
+- `swrl_rules.pdf`: Reference SWRL rules for manufacturing reasoning
+
+When working on ontology components, ensure consistency with the existing SimPy framework patterns and maintain the ability to generate scenarios equivalent to the reference implementation in `/scenario`.
