@@ -3,7 +3,7 @@ log/
 __pycache__/
 *.py[cod]
 *$py.class
-
+generated_scenarios/**
 # Distribution / packaging
 .Python
 build/
