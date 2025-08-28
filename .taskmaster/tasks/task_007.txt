@@ -1,0 +1,11 @@
+# Task ID: 7
+# Title: Implement Framework Adapter and Simulation Execution Engine
+# Status: pending
+# Dependencies: 6
+# Priority: medium
+# Description: Develop the adapter to instantiate SimPy objects using the mapped data and an execution engine to run the simulation, ensuring compatibility with the existing `src/` framework.
+# Details:
+Implement `framework_adapter.py` to convert the intermediate data structures into instances of existing classes in `src/Processes`, `src/Resource`, etc. Create `execution_engine.py` to set up the SimPy environment and run the generated simulation.
+
+# Test Strategy:
+Execute a simple, auto-generated scenario. Verify that the simulation runs without errors and produces logs. Check that the correct SimPy objects have been instantiated with the correct parameters.

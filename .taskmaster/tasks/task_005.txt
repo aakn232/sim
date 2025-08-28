@@ -1,0 +1,43 @@
+# Task ID: 5
+# Title: Develop SWRL-based Reasoning Engine
+# Status: pending
+# Dependencies: 4
+# Priority: high
+# Description: Implement the 20 selected SWRL rules and integrate the Pellet reasoner to automatically infer process sequences, resource allocations, and workflow structures.
+# Details:
+Create `swrl_rules.py` to define the 20 rules. Implement `reasoning_engine.py` to load the populated ontology, apply the rules using the Pellet reasoner via Owlready2, and extract the inferred knowledge.
+
+# Test Strategy:
+Provide a populated ontology and run the reasoner. Manually inspect the inferred axioms (e.g., new `precedes` relationships) to confirm the rules are firing correctly and producing the expected logical outcomes for a given test scenario.
+
+# Subtasks:
+## 1. 20개 선택된 SWRL 규칙을 swrl_rules.py에 구현 [pending]
+### Dependencies: None
+### Description: 제조 시뮬레이션을 위한 20개 핵심 SWRL 규칙을 구현하여 프로세스 시퀀스, 리소스 할당, 워크플로우 구조를 자동으로 추론할 수 있도록 함
+### Details:
+복잡도 리포트에서 제안된 20개 SWRL 규칙을 분석하고 구현. 각 규칙이 올바르게 작동하는지 확인하고, 제조 시뮬레이션의 핵심 로직을 포괄하도록 설계
+
+## 2. reasoning_engine.py에 핵심 추론 엔진 개발 [pending]
+### Dependencies: None
+### Description: 온톨로지를 로드하고 SWRL 규칙을 적용하는 핵심 추론 엔진을 구현
+### Details:
+Owlready2를 사용하여 온톨로지를 로드하고, Pellet 추론기를 통합하여 SWRL 규칙을 실행하는 핵심 로직 구현
+
+## 3. Pellet 추론기 통합 및 추론 프로세스 실행 [pending]
+### Dependencies: None
+### Description: Pellet 추론기를 통합하고 SWRL 규칙을 실행하여 새로운 지식을 추론하는 프로세스 구현
+### Details:
+Pellet 추론기를 Owlready2와 통합하고, SWRL 규칙 실행 후 새로운 추론된 지식을 추출하는 기능 구현
+
+## 4. 추론된 지식 쿼리 및 추출 기능 구현 [pending]
+### Dependencies: None
+### Description: 추론 엔진 실행 후 새로 생성된 지식을 쿼리하고 추출하는 기능 구현
+### Details:
+추론 과정에서 생성된 새로운 관계(예: precedes 관계)를 쿼리하고, 시뮬레이션 엔진에서 사용할 수 있는 형태로 데이터를 추출하는 기능 구현
+
+## 5. 특정 규칙 작동 검증을 위한 테스트 케이스 개발 [pending]
+### Dependencies: None
+### Description: 각 SWRL 규칙이 올바르게 작동하고 예상된 추론을 생성하는지 검증하는 테스트 케이스 개발
+### Details:
+특정 규칙이 올바르게 작동하는지 확인하고, 예상된 추론 결과를 생성하는지 검증하는 포괄적인 테스트 스위트 개발
+

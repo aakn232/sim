@@ -1,0 +1,37 @@
+# Task ID: 9
+# Title: Develop Ontology and Rule Consistency Checker
+# Status: pending
+# Dependencies: 5
+# Priority: medium
+# Description: Build a tool to perform automated checks on the ontology and SWRL rules to ensure logical consistency and prevent conflicts.
+# Details:
+Implement `consistency_checker.py`. This module will use the reasoner to check for ontology inconsistencies (e.g., an instance belonging to two disjoint classes). It will also include tests to verify that SWRL rules do not create logical contradictions.
+
+# Test Strategy:
+Introduce deliberate errors into a test ontology and rule set (e.g., a process that precedes itself). The checker must detect and report these logical fallacies.
+
+# Subtasks:
+## 1. 온톨로지 수준 불일치 검사 구현 [pending]
+### Dependencies: None
+### Description: 추론기를 사용하여 온톨로지 수준의 불일치(예: unsatisfiable classes)를 검사하는 기능 구현
+### Details:
+추론기를 사용하여 온톨로지의 논리적 일관성을 검사하고, unsatisfiable classes나 다른 온톨로지 수준의 문제를 감지하는 기능 구현
+
+## 2. SWRL 규칙 간 논리적 모순 감지 구현 [pending]
+### Dependencies: None
+### Description: SWRL 규칙 간의 상호작용으로 인한 논리적 모순을 감지하는 기능 구현
+### Details:
+여러 SWRL 규칙이 상호작용할 때 발생할 수 있는 논리적 모순이나 모순을 감지하고 보고하는 기능 구현
+
+## 3. 검사기 기능 검증을 위한 테스트 케이스 개발 [pending]
+### Dependencies: None
+### Description: 알려진 논리적 오류가 있는 테스트 케이스를 개발하여 검사기가 올바르게 작동하는지 검증
+### Details:
+의도적으로 오류를 포함한 테스트 온톨로지와 규칙 세트(예: 자신을 선행하는 프로세스)를 생성하여 검사기가 이러한 논리적 오류를 감지하고 보고하는지 검증하는 테스트 케이스 개발
+
+## 4. 개발 워크플로우에 자동화된 품질 게이트로 검사기 통합 [pending]
+### Dependencies: None
+### Description: 검사기를 개발 워크플로우에 통합하여 자동화된 품질 검사 단계로 활용
+### Details:
+검사기를 개발 프로세스에 통합하여 코드 변경이나 온톨로지 수정 시 자동으로 일관성을 검사하고, 문제가 있을 경우 개발을 중단시키는 자동화된 품질 게이트 구현
+

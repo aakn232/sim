@@ -25,7 +25,7 @@ project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, project_root)
 
 # 표준화된 import 그룹: core, Processes, Resource
-from src.core.material_supply_manager import (
+from src.Processes.material_supply_manager import (
     MaterialSupplyManager,
     SupplyRoute,
     SupplyStrategy,

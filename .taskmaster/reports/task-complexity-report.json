@@ -1,0 +1,93 @@
+{
+	"meta": {
+		"generatedAt": "2025-08-28T15:19:52.467Z",
+		"tasksAnalyzed": 10,
+		"totalTasks": 10,
+		"analysisCount": 10,
+		"thresholdScore": 5,
+		"projectName": "Taskmaster",
+		"usedResearch": false
+	},
+	"complexityAnalysis": [
+		{
+			"taskId": 1,
+			"taskTitle": "Analyze Simulation Requirements and SWRL Rules",
+			"complexityScore": 8,
+			"recommendedSubtasks": 4,
+			"expansionPrompt": "Expand the task 'Analyze Simulation Requirements and SWRL Rules'. The goal is to create a detailed plan for analyzing the provided documents and rules. The subtasks should break down the process of reviewing `simulation_requirements.md`, analyzing the 119 SWRL rules to select the 20 most critical ones with justification, drafting the final requirements specification, and creating the mapping table between `scenario.py` components and the future ontology.",
+			"reasoning": "The task involves deep analysis of multiple complex sources (code, documents, 119 rules) and requires critical decision-making (selecting 20 core rules). The synthesis of this information into a coherent requirements specification and mapping table is a non-trivial effort requiring significant domain expertise."
+		},
+		{
+			"taskId": 2,
+			"taskTitle": "Design and Implement Manufacturing Ontology",
+			"complexityScore": 7,
+			"recommendedSubtasks": 4,
+			"expansionPrompt": "Expand the task 'Design and Implement Manufacturing Ontology'. The objective is to create a structured plan for building the ontology in `manufacturing_ontology.py`. The subtasks should detail the implementation of the class hierarchy for Process, Resource, Product, and Workflow, the definition of key object and data properties, and the creation of initial validation tests to ensure the model's integrity.",
+			"reasoning": "This task involves translating abstract requirements into a formal, logical model (ontology). It requires expertise in both the manufacturing domain and ontology engineering (using Owlready2). Designing a flexible and correct class and property structure that can support the entire system is a moderately high-complexity task."
+		},
+		{
+			"taskId": 3,
+			"taskTitle": "Implement JSON Input Parser and Validator",
+			"complexityScore": 4,
+			"recommendedSubtasks": 4,
+			"expansionPrompt": "Expand the task 'Implement JSON Input Parser and Validator'. The goal is to create a robust system for handling simulation scenario inputs. The subtasks should cover designing the comprehensive JSON schema for all input data (BOM, routing, resources), implementing the parser in `json_parser.py`, developing the validator in `data_validator.py` based on the schema, and creating a suite of unit tests with both valid and invalid data samples.",
+			"reasoning": "This is a well-defined implementation task involving standard practices like schema design, parsing, and validation. While it requires careful implementation to be robust, it does not involve the conceptual complexity of ontology design or reasoning, making it a low-to-moderate complexity task."
+		},
+		{
+			"taskId": 4,
+			"taskTitle": "Develop Ontology Populator from Parsed Input",
+			"complexityScore": 5,
+			"recommendedSubtasks": 4,
+			"expansionPrompt": "Expand the task 'Develop Ontology Populator from Parsed Input'. The objective is to translate parsed JSON data into a populated ontology. The subtasks should detail the implementation of instance creation for core classes (Process, Resource, Product), the establishment of relationships between these instances based on the input data, the implementation of robust error handling, and the creation of tests to verify the populated ontology against the source JSON.",
+			"reasoning": "This task acts as a bridge between the data input and the logical model. The complexity comes from ensuring all relationships and properties from the JSON structure are correctly and completely translated into ontology instances and their axioms, which can be intricate and error-prone."
+		},
+		{
+			"taskId": 5,
+			"taskTitle": "Develop SWRL-based Reasoning Engine",
+			"complexityScore": 9,
+			"recommendedSubtasks": 5,
+			"expansionPrompt": "Expand the task 'Develop SWRL-based Reasoning Engine'. The goal is to build the core inference module of the system. The subtasks should detail the translation of the 20 selected logical requirements into functional SWRL rules in `swrl_rules.py`, the implementation of the reasoning orchestrator in `reasoning_engine.py`, the technical integration of the Pellet reasoner, the development of functions to query and extract inferred axioms, and the creation of specific tests to validate each rule's behavior.",
+			"reasoning": "This is one of the most complex tasks, requiring specialized knowledge of semantic web technologies, including SWRL and reasoners like Pellet. Implementing, debugging, and optimizing logical rules is conceptually challenging and requires a deep understanding of the underlying inference mechanisms to ensure correctness and performance."
+		},
+		{
+			"taskId": 6,
+			"taskTitle": "Develop Mappers for Ontology-to-Simulation Objects",
+			"complexityScore": 6,
+			"recommendedSubtasks": 4,
+			"expansionPrompt": "Expand the task 'Develop Mappers for Ontology-to-Simulation Objects'. The objective is to translate the reasoned ontology into data structures usable by the simulation engine. The subtasks should focus on implementing the `process_mapper.py` to extract process sequences, the `resource_mapper.py` for resource definitions, and the `workflow_mapper.py` to assemble the complete simulation structure. A final subtask should cover creating tests to verify the accuracy of the mapped output.",
+			"reasoning": "This task involves querying a complex, reasoned graph (the ontology after inference) and transforming the results into a different format. It requires knowledge of ontology querying (e.g., SPARQL) and the ability to translate logical relationships into procedural data structures suitable for the SimPy simulation engine."
+		},
+		{
+			"taskId": 7,
+			"taskTitle": "Implement Framework Adapter and Simulation Execution Engine",
+			"complexityScore": 5,
+			"recommendedSubtasks": 4,
+			"expansionPrompt": "Expand the task 'Implement Framework Adapter and Simulation Execution Engine'. The goal is to run a SimPy simulation based on the auto-generated configuration. The subtasks should include implementing the `framework_adapter.py` to instantiate objects from the existing `src` directory, creating the `execution_engine.py` to manage the SimPy environment and simulation lifecycle, integrating these components, and developing tests to confirm the simulation starts and runs correctly.",
+			"reasoning": "This task connects the logic-driven part of the system to the existing simulation framework. The complexity lies in the 'adapter' pattern, requiring a thorough understanding of the target framework's API (`src/` classes) to ensure a seamless and correct instantiation of the simulation model."
+		},
+		{
+			"taskId": 8,
+			"taskTitle": "Implement Simulation Result Comparator",
+			"complexityScore": 3,
+			"recommendedSubtasks": 4,
+			"expansionPrompt": "Expand the task 'Implement Simulation Result Comparator'. The objective is to create an automated validation tool for simulation outputs. The subtasks should cover implementing a robust log parser for both the baseline and new simulation formats, developing functions to extract the key metrics (production volume, processing time, resource utilization), implementing the core comparison logic with the specified tolerance levels, and creating tests using sample logs to verify the comparator's accuracy.",
+			"reasoning": "This is a well-defined data processing task. The main work involves parsing log files and applying mathematical comparisons against defined tolerances. The logic is not conceptually complex, making it a low-complexity task."
+		},
+		{
+			"taskId": 9,
+			"taskTitle": "Develop Ontology and Rule Consistency Checker",
+			"complexityScore": 8,
+			"recommendedSubtasks": 4,
+			"expansionPrompt": "Expand the task 'Develop Ontology and Rule Consistency Checker'. The goal is to build an automated quality assurance tool for the knowledge base. The subtasks should detail the implementation of checks for ontology-level inconsistencies (e.g., unsatisfiable classes), the development of methods to detect logical contradictions arising from SWRL rule interactions, the creation of a test suite with intentionally flawed ontologies and rules to validate the checker, and a plan for integrating it into the CI/CD pipeline.",
+			"reasoning": "This task requires a deep understanding of description logics and reasoning. It's not just about running a reasoner, but about designing specific checks and tests to proactively find logical fallacies and contradictions, which is a conceptually difficult problem, similar in complexity to developing the reasoning engine itself."
+		},
+		{
+			"taskId": 10,
+			"taskTitle": "Create Documentation and Optimize System Performance",
+			"complexityScore": 6,
+			"recommendedSubtasks": 5,
+			"expansionPrompt": "Expand the task 'Create Documentation and Optimize System Performance'. This task has two main goals: documentation and optimization. The subtasks should be split accordingly. For documentation, create subtasks for the user manual and the developer/API reference. For performance, create subtasks for implementing the `performance_analyzer.py`, running benchmarks on large-scale scenarios to identify bottlenecks, and applying and verifying optimizations to the identified slow components.",
+			"reasoning": "This task combines two different activities. Documentation is low complexity but high effort. Performance optimization, especially for a system involving a reasoning engine, can be highly complex. It requires profiling, identifying bottlenecks (potentially in complex logical inferences), and implementing optimizations without compromising correctness."
+		}
+	]
+}

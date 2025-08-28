@@ -1,0 +1,727 @@
+# 온톨로지 기반 제조 시뮬레이션 자동 생성 시스템 PRD
+
+## Overview
+
+**온톨로지 기반 제조 시뮬레이션 자동 생성 시스템**은 기존의 하드코딩된 SimPy 시뮬레이션과 동일한 결과를 도출하는 지능형 제조 시뮬레이션 실행 시스템입니다.
+
+**해결하는 문제**: 
+- 제조 시뮬레이션 개발 시 반복적인 하드코딩 작업으로 인한 개발 시간 낭비
+- 시뮬레이션 로직 변경 시 전체 코드 재작성 필요성
+- 제조 도메인 지식의 재사용성 부족 및 일관성 부족
+
+**대상 사용자**: 
+- 제조업 시뮬레이션 엔지니어
+- 제조 공정 설계자
+- 시뮬레이션 프레임워크 개발자
+
+**핵심 가치**: 
+- 시뮬레이션 개발 시간 80% 단축
+- 제조 도메인 지식의 재사용성 극대화
+- 논리적 일관성 및 정확성 보장
+- 새로운 제조 공정 추가 시 즉시 반영 가능
+
+---
+
+## Core Features
+
+### 1. 제조 온톨로지 지식 베이스
+**기능**: 제조 도메인의 모든 개념과 관계를 체계적으로 정의하는 지식 베이스
+**중요성**: 시뮬레이션 자동 생성을 위한 기초 지식 구조 제공
+**동작 방식**: OWL(Web Ontology Language)을 사용하여 Process, Resource, Product, Workflow 등의 클래스와 관계를 정의
+
+### 2. SWRL 규칙 기반 추론 엔진
+**기능**: 20개의 SWRL 규칙을 사용하여 제조 공정 정보를 자동으로 추론
+**중요성**: 하드코딩 없이 시뮬레이션 구성 요소를 자동 생성
+**동작 방식**: Pellet 추론기를 통해 공정 순서, 자원 할당, 워크플로우 구조를 자동 추론
+
+### 3. 자동 시뮬레이션 객체 생성
+**기능**: 추론된 지식을 바탕으로 SimPy 시뮬레이션 객체를 자동 생성
+**중요성**: 사용자가 직접 코딩하지 않고도 완전한 시뮬레이션 실행 가능
+**동작 방식**: 온톨로지 인스턴스를 SimPy Process, Resource, Flow 객체로 자동 변환
+
+### 4. JSON 입력 기반 시나리오 정의
+**기능**: 표준화된 JSON 형식으로 제조 시나리오를 정의하고 온톨로지 인스턴스로 변환
+**중요성**: 비개발자도 쉽게 시뮬레이션 시나리오를 정의할 수 있음
+**동작 방식**: JSON 파서가 입력을 분석하여 온톨로지 클래스의 인스턴스로 자동 생성
+
+### 5. 기존 프레임워크 통합 어댑터
+**기능**: 기존 src/ 시뮬레이션 프레임워크와의 완벽한 호환성 보장
+**중요성**: 기존 코드베이스와의 연동으로 점진적 마이그레이션 가능
+**동작 방식**: 온톨로지 객체를 기존 프레임워크의 클래스 구조로 자동 변환
+
+### 6. 결과 검증 및 품질 보장
+**기능**: 생성된 시뮬레이션이 기존 scenario.py와 동일한 결과를 도출하는지 검증 
+**중요성**: 시스템의 정확성과 신뢰성 보장
+**동작 방식**: 기존 시나리오와의 결과 비교, 논리적 일관성 검사, 성능 분석
+
+---
+
+## User Experience
+
+### 사용자 페르소나
+
+**1. 제조 시뮬레이션 엔지니어 (주요 사용자)**
+- **역할**: 제조 공정의 시뮬레이션 모델링 및 분석
+- **기술 수준**: SimPy에 대한 기본 지식 보유, 제조 공정 이해
+- **목표**: 빠르고 정확한 시뮬레이션 모델 생성 및 공정 최적화
+
+**2. 제조 공정 설계자**
+- **역할**: 제조 라인의 설계 및 공정 순서 결정
+- **기술 수준**: 제조 도메인 전문가, 프로그래밍 경험 제한적
+- **목표**: 설계한 공정을 시뮬레이션으로 검증하고 최적화
+
+**3. 시뮬레이션 프레임워크 개발자**
+- **역할**: 시뮬레이션 엔진 및 프레임워크 개발
+- **기술 수준**: 고급 프로그래밍 기술, 시뮬레이션 이론 전문가
+- **목표**: 확장 가능하고 유지보수하기 쉬운 프레임워크 구축
+
+### 핵심 사용자 플로우
+
+**1. 시나리오 정의 플로우**
+```
+1. JSON 파일 작성 → 2. 시스템에 입력 → 3. 온톨로지 인스턴스 생성 → 4. 자동 검증
+```
+
+**2. 시뮬레이션 실행 플로우**
+```
+1. 온톨로지 로드 → 2. SWRL 규칙 적용 → 3. 추론 실행 → 4. SimPy 객체 생성 → 5. 시뮬레이션 실행
+```
+
+**3. 결과 검증 플로우**
+```
+1. 시뮬레이션 실행 → 2. 결과 수집 → 3. 기존 시나리오와 비교 → 4. 차이점 분석 → 5. 수정 및 재실행
+```
+
+### UI/UX 고려사항
+
+**1. 입력 인터페이스**
+- JSON 스키마 검증 및 자동 완성 기능
+- 시각적 시나리오 편집기 (향후 개발)
+- 템플릿 기반 빠른 시작
+
+**2. 실행 모니터링**
+- 실시간 시뮬레이션 진행 상황 표시
+- 자원 사용률 및 병목 지점 시각화
+- 오류 발생 시 명확한 피드백 제공
+
+**3. 결과 분석**
+- 대시보드 형태의 결과 요약
+- 기존 시나리오와의 비교 차트
+- 성능 지표 및 개선 제안
+
+---
+
+## Technical Architecture
+
+### 시스템 구성 요소
+
+**1. 온톨로지 계층 (Ontology Layer)**
+```
+onto_scenario/ontology/
+├── manufacturing_ontology.py    # 제조 도메인 일반화 온톨로지
+├── swrl_rules.py               # 시뮬레이션 생성 전용 SWRL 규칙
+└── reasoning_engine.py         # Pellet 추론기 + SWRL 규칙 적용
+```
+
+**2. 입력 처리 계층 (Input Handler Layer)**
+```
+onto_scenario/input_handler/
+├── json_parser.py              # 표준화된 JSON/YAML 입력 파싱
+├── ontology_populator.py       # 온톨로지 인스턴스 자동 생성
+├── data_validator.py           # 입력 데이터 무결성 검증
+└── bom_processor.py            # BOM 및 라우팅 정보 처리
+```
+
+**3. 시뮬레이션 객체 생성 계층 (Simulation Object Generation Layer)**
+```
+onto_scenario/simulation_objects/
+├── object_generator.py         # SimPy 시뮬레이션 객체 직접 생성
+├── process_mapper.py           # 온톨로지 공정 → SimPy Process 매핑
+├── resource_mapper.py          # 온톨로지 자원 → SimPy Resource 매핑
+└── workflow_mapper.py          # 온톨로지 워크플로우 → SimPy Flow 매핑
+```
+
+**4. 통합 계층 (Integration Layer)**
+```
+onto_scenario/integration/
+├── framework_adapter.py        # 기존 src/ 프레임워크와의 호환성 보장
+├── parameter_mapper.py         # 온톨로지 속성 → 시뮬레이션 파라미터 변환
+└── execution_engine.py         # 생성된 시뮬레이션 객체로 직접 실행
+```
+
+**5. 검증 계층 (Validation Layer)**
+```
+onto_scenario/validation/
+├── result_comparator.py        # 기존 scenario.py 결과 비교 검증
+├── consistency_checker.py      # 온톨로지 논리적 일관성 및 SWRL 규칙 검증
+└── performance_analyzer.py     # 시뮬레이션 성능 분석
+```
+
+### 데이터 모델
+
+**1. 온톨로지 클래스 계층구조**
+```
+ManufacturingEntity (최상위)
+├── Process (공정)
+│   ├── ManufacturingProcess (Blanking, Drawing, Piercing 등)
+│   ├── AssemblyProcess (DoorAssembly, MainAssembly)
+│   ├── TransportProcess (자재 이동)
+│   └── QualityControlProcess (Inspection)
+├── Resource (자원)
+│   ├── Machine (PressMachine, AssemblyRobot 등)
+│   ├── Worker (작업자)
+│   ├── Transport (AGV, Conveyor)
+│   └── Buffer (PalletBuffer, IntermediateBuffer)
+├── Product (제품)
+│   ├── RawMaterial (원자재)
+│   ├── SemiFinishedProduct (반제품)
+│   └── FinishedProduct (완제품)
+└── Workflow (워크플로우)
+    ├── ProcessChain (순차 공정)
+    ├── ParallelGroup (병렬 공정)
+    └── PipelineWorkflow (파이프라인 워크플로우)
+```
+
+**2. 핵심 관계 (Object Properties)**
+- `precedes`: 공정 간 선후 관계
+- `hasInput/hasOutput`: 공정의 입출력 관계
+- `usesResource`: 공정-자원 할당 관계
+- `isStoredIn`: 제품-버퍼 저장 관계
+- `transportsFrom/transportsTo`: 운송 경로 관계
+
+**3. 속성 (Data Properties)**
+- `hasProcessingTime`: 공정 처리 시간
+- `hasCapacity`: 자원 용량
+- `hasQuantity`: 입출력 수량
+- `hasTransportTime`: 운송 시간
+
+### API 및 통합
+
+**1. 내부 API**
+- `OntologyManager`: 온톨로지 생성 및 관리
+- `ReasoningEngine`: SWRL 규칙 적용 및 추론 실행
+- `SimulationGenerator`: SimPy 객체 생성
+- `ValidationEngine`: 결과 검증 및 품질 보장
+
+**2. 외부 통합**
+- Owlready2: 온톨로지 관리 및 Pellet 추론기 연동
+- SimPy: 시뮬레이션 엔진
+- 기존 src/ 프레임워크: 호환성 보장
+
+### 인프라 요구사항
+
+**1. 개발 환경**
+- Python 3.8+
+- Owlready2 라이브러리
+- Pellet 추론기
+- SimPy 시뮬레이션 라이브러리
+
+**2. 런타임 요구사항**
+- 메모리: 최소 4GB (대규모 시뮬레이션 시 8GB+)
+- CPU: 멀티코어 지원 (추론 성능 향상)
+- 저장공간: 온톨로지 파일 및 로그 저장용
+
+---
+
+## Development Roadmap
+
+### Phase 1: 시뮬레이션 요구사항 분석 (Foundation)
+**목표**: 기존 scenario 폴더의 코드 분석을 통해 시뮬레이션 구성에 필요한 핵심 정보 파악
+
+**구현 내용**:
+- 기존 냉장고 제조 시뮬레이션 코드 체계적 분석
+- 13종 제품, 24개 제조 공정, 82개 자원, 52개 운송 프로세스 상세 분석
+- 시뮬레이션 자동 생성에 필요한 핵심 구성 요소 파악
+- 온톨로지 설계를 위한 요구사항 명세서 작성
+
+**산출물**:
+- `simulation_requirements.md` (완료됨)
+- 시뮬레이션 구성 요소 매핑 테이블
+- 온톨로지 설계 가이드라인
+
+### Phase 2: SWRL 규칙 분석 및 매핑 (Knowledge Base)
+**목표**: 119개 SWRL 규칙 중 시뮬레이션 자동 생성에 활용 가능한 규칙 선별 및 분류
+
+**구현 내용**:
+- 기존 119개 SWRL 규칙 분석 및 평가
+- 시뮬레이션 자동 생성에 필요한 20개 핵심 규칙 선별
+- 기존 8개 규칙과 시뮬레이션 특화 12개 신규 규칙 분류
+- 공정 순서 추론, 자원 할당, 운송 통합, 파이프라인 워크플로우 규칙 정리
+
+**산출물**:
+- `SWRL_Rules_for_Simulation.md` (완료됨)
+- 규칙 적용 우선순위 및 실행 순서 정의
+- 규칙 충돌 해결 전략
+
+### Phase 3: 제조 온톨로지 설계 및 구현 (Core Ontology)
+**목표**: 시뮬레이션 자동 생성을 위해 Owlready2를 활용한 포괄적인 온톨로지 구현
+
+**구현 내용**:
+- 제조 도메인 일반화 온톨로지 클래스 계층구조 정의
+- Process, Resource, Product, Workflow 클래스 및 관계 구현
+- 핵심 프로퍼티 (hasInput, hasOutput, requiresResource, followsBy) 정의
+- 데이터 타입 및 제약조건 설정
+
+**산출물**:
+- `manufacturing_ontology.py`: 완전한 제조 온톨로지 구현
+- 온톨로지 스키마 문서
+- 클래스 간 관계 다이어그램
+
+### Phase 4: SWRL 규칙 적용 및 추론 (Reasoning Engine)
+**목표**: Owlready2를 활용한 Pellet 추론기를 통한 SWRL 규칙 적용으로 시뮬레이션 공정 정보를 자동 추출
+
+**구현 내용**:
+- 20개 SWRL 규칙을 온톨로지에 자동 적용
+- Pellet 추론기 인터페이스 및 추론 로직 구현
+- 추론 결과를 카테고리별로 자동 분류 및 추출
+- 공정 순서, 자원 할당, 워크플로우 구조 자동 생성
+
+**산출물**:
+- `reasoning_engine.py`: 완전한 추론 엔진 구현
+- 추론 결과 검증 및 품질 보장 시스템
+- 추론 성능 최적화 및 모니터링
+
+### Phase 5: JSON 입력 형식 및 Input Handler 설계 (Input Processing)
+**목표**: 표준화된 입력 데이터 형식 정의 및 온톨로지 인스턴스화 모듈 개발
+
+**구현 내용**:
+- JSON 스키마 정의 및 검증 로직 구현
+- 입력 데이터를 온톨로지 인스턴스로 자동 변환
+- BOM 및 라우팅 정보 처리 알고리즘 구현
+- 데이터 무결성 검사 및 오류 처리
+
+**산출물**:
+- `json_parser.py`: JSON 입력 파싱 및 검증
+- `ontology_populator.py`: 온톨로지 인스턴스 자동 생성
+- `data_validator.py`: 데이터 무결성 검증
+- `bom_processor.py`: BOM 및 라우팅 처리
+
+### Phase 6: 기존 프레임워크와의 통합 어댑터 구현 (Integration)
+**목표**: 추론된 지식을 바탕으로 기존 `src/` 시뮬레이션 프레임워크와 연동하는 어댑터 시스템 개발
+
+**구현 내용**:
+- 온톨로지 인스턴스 → 기존 프레임워크 객체 변환
+- 기존 `src/Processes/`, `src/Resource/`, `src/Flow/` 클래스 활용
+- 시뮬레이션 환경 구성 및 설정 자동화
+- 파라미터 매핑 엔진 및 워크플로우 생성기 구현
+
+**산출물**:
+- `framework_adapter.py`: 기존 프레임워크와의 호환성 보장
+- `parameter_mapper.py`: 온톨로지 속성 → 시뮬레이션 파라미터 변환
+- `execution_engine.py`: 생성된 시뮬레이션 객체로 직접 실행
+
+### Phase 7: 시스템 통합 및 테스트 (Integration & Testing)
+**목표**: 전체 파이프라인 통합 및 종합적인 시스템 검증
+
+**구현 내용**:
+- 모든 모듈 통합 및 인터페이스 검증
+- 기능 테스트, 성능 테스트, 정확성 테스트 실행
+- 기존 scenario.py와의 결과 동등성 검증
+- 시스템 성능 최적화 및 안정성 확보
+
+**산출물**:
+- 완전 통합된 시스템
+- 종합 테스트 결과 보고서
+- 성능 벤치마크 및 최적화 가이드
+
+### Phase 8: 문서화 및 최적화 (Documentation & Optimization)
+**목표**: 시스템 문서 작성 및 성능 최적화
+
+**구현 내용**:
+- 사용자 매뉴얼 및 개발자 가이드 작성
+- API 문서 및 예제 코드 작성
+- 성능 모니터링 및 병목 지점 최적화
+- 확장성 및 유지보수성 개선
+
+**산출물**:
+- 완전한 시스템 문서
+- 성능 최적화 보고서
+- 향후 개발 로드맵
+
+---
+
+## Logical Dependency Chain
+
+### 1단계: 기초 지식 구축 (Foundation Layer)
+**Phase 1-2**: 시뮬레이션 요구사항 분석 및 SWRL 규칙 분석
+- **의존성**: 없음 (프로젝트 시작점)
+- **목표**: 온톨로지 설계를 위한 완전한 요구사항 파악
+- **핵심**: 기존 코드 분석을 통한 정확한 요구사항 도출
+
+### 2단계: 핵심 온톨로지 구현 (Core Ontology)
+**Phase 3**: 제조 온톨로지 설계 및 구현
+- **의존성**: Phase 1-2 완료
+- **목표**: 시뮬레이션 자동 생성을 위한 완전한 지식 구조 구축
+- **핵심**: 모든 제조 개념과 관계를 포괄하는 온톨로지 구현
+
+### 3단계: 추론 엔진 구축 (Reasoning Engine)
+**Phase 4**: SWRL 규칙 적용 및 추론
+- **의존성**: Phase 3 완료
+- **목표**: 온톨로지 기반 자동 추론 시스템 구축
+- **핵심**: SWRL 규칙을 통한 시뮬레이션 정보 자동 생성
+
+### 4단계: 입력 처리 시스템 (Input Processing)
+**Phase 5**: JSON 입력 형식 및 Input Handler 설계
+- **의존성**: Phase 3-4 완료
+- **목표**: 사용자 입력을 온톨로지 인스턴스로 변환하는 시스템 구축
+- **핵심**: 표준화된 입력 형식과 자동 변환 로직
+
+### 5단계: 통합 및 실행 (Integration & Execution)
+**Phase 6**: 기존 프레임워크와의 통합 어댑터 구현
+- **의존성**: Phase 3-5 완료
+- **목표**: 추론된 지식을 실제 시뮬레이션 실행으로 연결
+- **핵심**: 온톨로지 → SimPy 객체 → 시뮬레이션 실행의 완전한 파이프라인
+
+### 6단계: 검증 및 품질 보장 (Validation & Quality)
+**Phase 7**: 시스템 통합 및 테스트
+- **의존성**: Phase 6 완료
+- **목표**: 시스템의 정확성과 성능 검증
+- **핵심**: 기존 scenario.py와의 결과 동등성 보장
+
+### 7단계: 완성 및 최적화 (Completion & Optimization)
+**Phase 8**: 문서화 및 최적화
+- **의존성**: Phase 7 완료
+- **목표**: 시스템의 완성도 향상 및 유지보수성 확보
+- **핵심**: 프로덕션 레디 시스템 구축
+
+### 핵심 성공 지점 (Critical Success Points)
+
+**1. 첫 번째 성공 지점 (Phase 3 완료)**
+- 완전한 온톨로지 구조 구축
+- 시뮬레이션 자동 생성을 위한 기초 완성
+
+**2. 두 번째 성공 지점 (Phase 4 완료)**
+- SWRL 규칙을 통한 자동 추론 시스템 구축
+- 지식 기반 시뮬레이션 생성 가능
+
+**3. 세 번째 성공 지점 (Phase 6 완료)**
+- 완전한 파이프라인 구축
+- JSON 입력 → 시뮬레이션 실행까지 전체 흐름 완성
+
+**4. 최종 성공 지점 (Phase 7 완료)**
+- 기존 scenario.py와 동일한 결과 도출
+- 시스템의 정확성과 신뢰성 검증 완료
+
+---
+
+## Risks and Mitigations
+
+### 기술적 위험
+
+**1. SWRL 규칙 복잡성 및 충돌**
+- **위험**: 20개 SWRL 규칙 간의 상호작용으로 인한 예상치 못한 추론 결과
+- **완화 방안**: 
+  - 단계별 규칙 적용 및 검증 체계 구축
+  - 규칙 우선순위 및 충돌 해결 전략 정의
+  - 각 단계별 추론 결과 검증 및 로깅
+
+**2. Owlready2 및 Pellet 추론기 호환성**
+- **위험**: 라이브러리 버전 호환성 문제 및 성능 이슈
+- **완화 방안**:
+  - 버전 호환성 테스트 및 대안 라이브러리 검토
+  - 추론 성능 모니터링 및 최적화
+  - 단위 테스트를 통한 안정성 검증
+
+**3. 온톨로지 설계 복잡도**
+- **위험**: 제조 도메인의 복잡한 관계를 온톨로지로 정확히 모델링하는 어려움
+- **완화 방안**:
+  - 점진적 확장 방식 채택 (핵심 개념부터 시작)
+  - 기존 시나리오와의 지속적 비교 검증
+  - 도메인 전문가와의 협업을 통한 검토
+
+### 설계 위험
+
+**1. 추론 결과 정확성**
+- **위험**: SWRL 규칙 기반 추론이 기존 하드코딩된 로직과 동일한 결과를 도출하지 못함
+- **완화 방안**:
+  - 기존 시나리오와의 지속적 비교 검증
+  - 단계별 추론 결과 검증 및 디버깅
+  - 규칙 기반 접근의 일관성 확보
+
+**2. 시뮬레이션 실행 품질**
+- **위험**: 자동 생성된 시뮬레이션이 성능 및 안정성 측면에서 기존 코드에 미치지 못함
+- **완화 방안**:
+  - 온톨로지 기반 접근으로 일관성 확보
+  - 성능 벤치마크 및 최적화 지속 수행
+  - 사용자 피드백을 통한 지속적 개선
+
+**3. 기존 프레임워크와의 통합 복잡성**
+- **위험**: 기존 src/ 프레임워크와의 완벽한 호환성 보장 어려움
+- **완화 방안**:
+  - 어댑터 패턴을 통한 느슨한 결합
+  - 단계별 통합 테스트 및 검증
+  - 기존 코드 변경 최소화
+
+### 프로젝트 위험
+
+**1. 일정 지연**
+- **위험**: 복잡한 온톨로지 설계 및 추론 엔진 구현으로 인한 일정 지연
+- **완화 방안**:
+  - 각 Phase별 핵심 기능 우선 구현
+  - MVP 접근법으로 빠른 프로토타입 구축
+  - 위험 요소에 대한 사전 대응 계획 수립
+
+**2. 요구사항 변경**
+- **위험**: 개발 과정에서 시뮬레이션 요구사항 변경으로 인한 설계 수정 필요
+- **완화 방안**:
+  - 유연한 온톨로지 구조로 변경 대응력 확보
+  - 모듈화된 설계로 부분 수정 가능
+  - 사용자와의 지속적 소통을 통한 요구사항 명확화
+
+**3. 리소스 제약**
+- **위험**: 복잡한 추론 시스템 구현에 필요한 전문 지식 및 개발 리소스 부족
+- **완화 방안**:
+  - 단계별 학습 및 개발로 복잡성 관리
+  - 오픈소스 라이브러리 및 도구 활용
+  - 커뮤니티 및 전문가 자문 활용
+
+### MVP 정의 및 우선순위
+
+**MVP 핵심 기능 (Phase 1-4)**
+1. 기본 제조 온톨로지 구조
+2. 핵심 SWRL 규칙 (10개)
+3. 기본 추론 엔진
+4. 단순한 시뮬레이션 객체 생성
+
+**MVP 확장 기능 (Phase 5-6)**
+1. JSON 입력 처리
+2. 기존 프레임워크 통합
+3. 기본 검증 시스템
+
+**완성 기능 (Phase 7-8)**
+1. 전체 시스템 통합
+2. 완전한 검증 및 품질 보장
+3. 문서화 및 최적화
+
+---
+
+## Appendix
+
+### 연구 결과
+
+**1. 기존 SWRL 규칙 분석 결과**
+- 총 119개 규칙 중 20개가 시뮬레이션 자동 생성에 적합
+- 기존 8개 규칙: 공정 순서, 자원 할당, 운송 통합
+- 신규 12개 규칙: 파이프라인 워크플로우, 동적 주문 생성, 시뮬레이션 검증
+- **상세 내용은 `SWRL_Rules_for_Simulation.md` 파일 참조**
+
+**2. 시뮬레이션 요구사항 분석 결과**
+- 13종 제품 (원자재 4종 + 반제품 8종 + 완제품 1종)
+- 24개 제조 공정 (Unit1: 12개, Unit2: 8개, Unit3: 24개)
+- 82개 자원 (기계 21대, 운송 60대, 버퍼 16개)
+- 52개 운송 프로세스 (라인별 13개씩)
+- **상세 내용은 `simulation_requirements.md` 파일 참조**
+
+### 기술 명세
+
+**1. SWRL 규칙 실행 순서**
+```
+1단계: 기본 구조 추론 (높은 우선순위)
+- 공정 순서 추론 (규칙 34, 41, 43)
+- 자원 할당 추론 (규칙 1, 12, 13)
+- 파이프라인 생성 (P1, P2)
+
+2단계: 상세 매핑 추론 (중간 우선순위)
+- 버퍼 매핑 (B1, B2)
+- 운송 요구사항 (규칙 33, T1, PT2)
+- 주문 생성 (O1, O2)
+
+3단계: 검증 및 최적화 (낮은 우선순위)
+- 충돌 검사 (R2)
+- 시뮬레이션 검증 (Q2)
+- 품질 관리 (Q1, PT1)
+- 공급망 관리 (규칙 85)
+```
+
+**2. SimPy 코드 매핑 테이블**
+| 추론 결과 | SimPy 코드 패턴 |
+|-----------|-----------------|
+| `precedes(P1, P2)` | `P1 >> P2` |
+| `assignResource(P, M)` | `ManufacturingProcess(..., machines=[M])` |
+| `storeOutput(P, B)` | `P.add_output_buffer_mapping(product, B, qty)` |
+| `consumeInput(P, B)` | `P.add_input_buffer_mapping(product, B, qty)` |
+| `createPipelineLines(T, S, 4)` | `[S for i in range(4)]` |
+| `requiresTransport(Item, L1, L2)` | `TransportProcess(..., from_location=L1, to_location=L2)` |
+| `createContinuousOrders(L, T, 10)` | `ContinuousOrderGenerator(target=T, interval=10)` |
+
+**3. 성공 기준 및 검증 방법**
+- **논리적 동등성**: 공정 순서, 자원 할당, 워크플로우 실행 로직이 기존 scenario와 완전히 동일
+- **시스템 안정성**: 오류 없이 완전한 시뮬레이션 실행 완료 및 결과 출력
+- **결과 차이 허용 범위**: 
+  - 생산량: ±2% 이내
+  - 처리 시간: ±10% 이내 (운송/대기 시간 변동 고려)
+  - 자원 활용률: ±15% 이내 (스케줄링 최적화 차이 고려)
+- **실패 기준**: 허용 범위를 초과하는 차이 발생 시 시스템 재검토
+
+**4. 성능 요구사항**
+- 추론 정확도: 100%
+- 확장성: 새로운 제조 공정 타입 추가 시 < 1일 소요
+
+**5. 참조 문서**
+- **시뮬레이션 필수 요소**: `simulation_requirements.md` 파일을 직접 참조하여 모든 시뮬레이션 구성 요소의 상세 정보 확인
+- **SWRL 규칙**: `SWRL_Rules_for_Simulation.md` 파일을 직접 참조하여 20개 핵심 규칙의 상세 내용 및 적용 방법 확인
+
+---
+
+## Appendix
+
+### 연구 결과
+
+**1. 기존 SWRL 규칙 분석 결과**
+- 총 119개 규칙 중 20개가 시뮬레이션 자동 생성에 적합
+- 기존 8개 규칙: 공정 순서, 자원 할당, 운송 통합
+- 신규 12개 규칙: 파이프라인 워크플로우, 동적 주문 생성, 시뮬레이션 검증
+- **상세 내용은 `SWRL_Rules_for_Simulation.md` 파일 참조**
+
+**2. 시뮬레이션 요구사항 분석 결과**
+- 13종 제품 (원자재 4종 + 반제품 8종 + 완제품 1종)
+- 24개 제조 공정 (Unit1: 12개, Unit2: 8개, Unit3: 24개)
+- 82개 자원 (기계 21대, 운송 60대, 버퍼 16개)
+- 52개 운송 프로세스 (라인별 13개씩)
+- **상세 내용은 `simulation_requirements.md` 파일 참조**
+
+### 시스템 파이프라인 아키텍처
+
+**전체 시스템 흐름**:
+```
+1. Input Layer
+입력 소스 (JSON/YAML) → Input Handler
+
+2. Knowledge & Reasoning Layer  
+Input Handler → Manufacturing Ontology
+SWRL Rule Set + Manufacturing Ontology → SWRL Inference Engine
+
+3. Simulation Object Generation Layer
+SWRL Inference Engine → Simulation Object Generator
+    ├── Process Mapper → SimPy Process Instances
+    ├── Resource Mapper → SimPy Resource Instances  
+    └── Workflow Mapper → SimPy Flow Structure
+
+4. Direct Simulation Execution Layer
+SimPy Objects → SimPy Simulation Engine → Simulation Results & Logs
+
+5. Validation & Analysis Layer
+Simulation Results → Result Comparator + Performance Analyzer → Consistency Checker → Final Validation Report
+```
+
+**핵심 모듈별 역할 및 책임**:
+
+**1. ontology/ (지식 베이스 및 추론 엔진 계층)**
+- `manufacturing_ontology.py`: 제조 도메인 일반화 온톨로지 구조 정의
+- `swrl_rules.py`: 시뮬레이션 자동 생성을 위한 전용 SWRL 규칙 집합
+- `reasoning_engine.py`: Pellet 추론기 연동 + SWRL 규칙 적용 + 추론 결과 추출
+
+**2. input_handler/ (입력 처리 계층)**
+- `json_parser.py`: 표준화된 JSON/YAML 입력 형식 파싱
+- `ontology_populator.py`: 입력 데이터를 온톨로지 인스턴스로 자동 변환
+- `data_validator.py`: 입력 데이터의 완전성 및 일관성 검증
+
+**3. simulation_objects/ (시뮬레이션 객체 생성 계층)**
+- `object_generator.py`: 추론 결과를 바탕으로 SimPy 시뮬레이션 객체 직접 생성
+- `process_mapper.py`: 온톨로지 공정을 SimPy Process 객체로 변환
+- `resource_mapper.py`: 온톨로지 자원을 SimPy Resource 객체로 변환
+- `workflow_mapper.py`: 온톨로지 워크플로우를 SimPy Flow 구조로 변환
+
+**4. integration/ (통합 실행 계층)**
+- `framework_adapter.py`: 기존 src/ 프레임워크와의 호환성 보장
+- `execution_engine.py`: 생성된 시뮬레이션 객체로 직접 실행 및 모니터링
+
+**5. validation/ (검증 및 품질 보장 계층)**
+- `result_comparator.py`: 기존 scenario.py와의 결과 동등성 검증
+- `consistency_checker.py`: 온톨로지 논리적 일관성 및 SWRL 규칙 검증
+
+### SWRL 규칙 상세 분석
+
+**A. 핵심 추론 규칙 (기존 규칙 선별)**
+
+**A1. 공정 순서 추론 그룹**
+- **규칙 34**: 제품 흐름 기반 공정 순서 - ProcessChain (`>>`) 연산자 구성
+- **규칙 41**: 라우팅 기반 공정 순서 - 라우팅 정보 기반 순서 결정
+- **규칙 43**: BOM 계층 기반 선후 관계 - BOM 계층 기반 공정 순서 추론
+
+**A2. 자원 할당 추론 그룹**
+- **규칙 1**: 기계 능력 기반 할당 - 기계 타입별 능력 매칭
+- **규칙 12**: 용량 기반 자원 할당 - 용량 기반 자원 할당
+- **규칙 13**: 우선순위 기반 자원 선택 - 우선순위 기반 자원 선택
+
+**A3. 운송 및 공급망 그룹**
+- **규칙 33**: 위치 기반 운송 필요성 감지 - 운송 필요성 감지 및 TransportProcess 생성
+- **규칙 85**: 임계값 기반 자재 보충 - MaterialSupplyManager 기반 자재 보충
+
+**B. 시뮬레이션 특화 신규 규칙**
+
+**B1. 버퍼 매핑 그룹**
+- **규칙 B1**: 연속 공정 간 버퍼 매핑 - `add_input_buffer_mapping`, `add_output_buffer_mapping` 정보 생성
+- **규칙 B2**: 버퍼 용량 검증 - 버퍼 용량 초과 방지
+
+**B2. 파이프라인 워크플로우 그룹**
+- **규칙 P1**: 파이프라인 라인 생성 - 4개 라인 파이프라인 시스템 생성
+- **규칙 P2**: 라인별 자원 복제 - 각 라인별 독립적인 프로세스와 자원 생성
+
+**B3. 동적 주문 생성 그룹**
+- **규칙 O1**: 연속 주문 생성 - 각 라인마다 독립적인 연속 주문 생성 (10시간 간격)
+- **규칙 O2**: 파이프라인 동기화 - 파이프라인 효과를 위한 주문 동기화
+
+**B4. 운송 프로세스 그룹**
+- **규칙 T1**: 운송 타입 선택 - AGV vs Conveyor 선택 기준
+- **규칙 PT2**: 운송 시간 계산 - loading + transport + unloading 시간 자동 계산
+
+**B5. 시뮬레이션 검증 그룹**
+- **규칙 R2**: 자원 충돌 방지 - 동일 자원에 대한 시간 충돌 감지
+- **규칙 Q2**: 시뮬레이션 검증 - 생성된 시뮬레이션의 유효성 검증
+
+**B6. 특수 공정 처리 그룹**
+- **규칙 PT1**: 조립 공정 입력 비율 - 다대일 조립 공정 처리 (4개 부품 → 1개 조립품)
+- **규칙 Q1**: 품질 검사 삽입 - 완제품에 대한 자동 품질 검사 삽입
+
+### 시뮬레이션 요구사항 상세 분석
+
+**1. 핵심 엔티티 (Core Entities)**
+
+**자원 (Resources)**:
+- **Machine**: 21대 (프레스 기계 4대, 조립 로봇 4대, 충진 기계 4대, 최종 조립 로봇 4대, 검사 기계 4대, 창고 장비 1대)
+- **Transport**: 60대 (AGV 32대, Conveyor 28대)
+- **Buffer**: 16개 (팰릿 버퍼 4개, 중간 버퍼 12개)
+
+**제품 (Products)**:
+- **원자재**: 4종 (사이드패널시트, 백시트, 탑커버시트, 탑서포트시트)
+- **반제품**: 8종 (사이드패널, 백패널, 탑커버, 탑서포트, 도어쉘조립체, 냉장고본체, 힌지, 기능부품)
+- **완제품**: 1종 (완성냉장고)
+
+**공정 (Processes)**:
+- **Unit1**: 12개 공정 (4개 라인 × 3개 공정: Blanking, Drawing, Piercing)
+- **Unit2**: 8개 공정 (4개 라인 × 2개 공정: 도어조립, 발포충진)
+- **Unit3**: 24개 공정 (4개 라인 × 6개 공정: 본체조립, 힌지결합, 도어결합, 기능부품결합, 최종마감, 품질검사)
+
+**2. 운영 매개변수 (Operational Parameters)**
+
+**처리 시간**:
+- Unit1: Blanking(10h) + Drawing(15h) + Piercing(5h) = 30h cycle time
+- Unit2: Door Assembly(25h) + Foam Filling(50h) = 75h cycle time
+- Unit3: Main Assembly(20h) + Hinge Installation(15h) + Door Installation(15h) + Functional Parts(20h) + Finishing(10h) + Inspection(20h) = 100h cycle time
+
+**용량 및 수량**:
+- 모든 제조 기계: capacity=1 (한 번에 하나씩 처리)
+- AGV: capacity=3~5, Conveyor: capacity=8~10
+- 팰릿 버퍼: capacity=50, 중간 버퍼: capacity=25
+
+**3. 워크플로우 및 운송**
+
+**파이프라인 워크플로우**:
+- 4개 독립 라인 (SidePanel, BackSheet, TopCover, TopSupport)
+- 각 라인: Unit1 → Unit2 → Unit3 순차 연결
+- 연속 주문 생성: 각 라인마다 10시간 간격
+
+**운송 시스템**:
+- 총 52개 TransportProcess (라인별 13개씩)
+- Unit간 이동: AGV 사용 (loading 1h + transport 3h + unloading 1h + cooldown 0.5h)
+- Unit 내부: Conveyor 사용 (transport 1.5~2h)
+
+**4. 자재 공급 및 관리**
+
+**MaterialSupplyManager**:
+- 4개 원자재별 보충 설정 (기본 보충량: 30, 최소 임계값: 10, 경고 임계값: 20)
+- 4개 SupplyRoute 정의 및 모니터링
+- 임계값 기반 자동 보충 시스템
+
+이 PRD는 온톨로지 기반 제조 시뮬레이션 자동 생성 시스템의 완전한 구현 계획을 제공하며, 각 단계별로 명확한 목표와 산출물을 정의하여 체계적인 개발 진행이 가능하도록 설계되었습니다.

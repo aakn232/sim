@@ -1,0 +1,11 @@
+# Task ID: 4
+# Title: Develop Ontology Populator from Parsed Input
+# Status: pending
+# Dependencies: 2, 3
+# Priority: high
+# Description: Create a module that takes the parsed JSON data and automatically populates the ontology with corresponding instances.
+# Details:
+Implement `ontology_populator.py`. This module will iterate through the parsed data structures and create instances of the classes defined in `manufacturing_ontology.py`, setting their properties accordingly.
+
+# Test Strategy:
+After running the populator, query the ontology to verify that all instances and their relationships from the input JSON have been created correctly. Check instance counts and property values against the source JSON.

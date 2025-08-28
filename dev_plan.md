@@ -1,11 +1,11 @@
 # 온톨로지 기반 제조 시뮬레이션 자동 생성 시스템 개발 계획서
 
-📊 **시스템 아키텍처**: [System_Architecture.md](./System_Architecture.md)
+📊 **시스템 파이프라인**: [System_Architecture.md](./system_pipeline.md)
 
 ## 📋 프로젝트 개요
 
 ### 목표
-기존의 하드코딩된 SimPy 시뮬레이션을 온톨로지와 SWRL 규칙을 활용하여 자동으로 생성하는 지능형 제조 시뮬레이션 프레임워크 구축
+기존의 하드코딩된 SimPy 시뮬레이션과 동일한 결과를 도출하는 온톨로지와 SWRL 규칙 기반 지능형 제조 시뮬레이션 실행 시스템 구축
 
 ### 핵심 기술 스택
 - **온톨로지**: OWL (Web Ontology Language) + Owlready2
@@ -13,46 +13,107 @@
 - **시뮬레이션**: SimPy (Discrete Event Simulation)
 - **입력 처리**: JSON/YAML 파싱
 
-### 역방향 설계
+#### 구현 모듈 구조 (역방향 설계 기반)
 ```
-입력 소스 (JSON/BOM) 
-    ↓
-온톨로지 인스턴스화
-    ↓  
-SWRL 규칙 + Pellet 추론기
-    ↓
-시뮬레이션 구성 정보 자동 추출
-    ↓
-SimPy 기반 제조 시뮬레이션 자동 생성 및 실행
+onto_scenario/
+├── ontology/
+│   ├── manufacturing_ontology.py    # 제조 도메인 일반화 온톨로지
+│   ├── swrl_rules.py               # 시뮬레이션 생성 전용 SWRL 규칙
+│   └── reasoning_engine.py         # Pellet 추론기 + SWRL 규칙 적용 + 추론 결과 추출
+├── input_handler/
+│   ├── json_parser.py              # 표준화된 JSON/YAML 입력 파싱
+│   ├── ontology_populator.py       # 온톨로지 인스턴스 자동 생성
+│   ├── data_validator.py           # 입력 데이터 무결성 검증
+│   └── bom_processor.py            # BOM 및 라우팅 정보 처리
+├── simulation_objects/
+│   ├── object_generator.py         # SimPy 시뮬레이션 객체 직접 생성
+│   ├── process_mapper.py           # 온톨로지 공정 → SimPy Process 매핑
+│   ├── resource_mapper.py          # 온톨로지 자원 → SimPy Resource 매핑
+│   └── workflow_mapper.py          # 온톨로지 워크플로우 → SimPy Flow 매핑
+├── integration/
+│   ├── framework_adapter.py        # 기존 src/ 프레임워크와의 호환성 보장
+│   ├── parameter_mapper.py         # 온톨로지 속성 → 시뮬레이션 파라미터 변환
+│   └── execution_engine.py         # 생성된 시뮬레이션 객체로 직접 실행
+└── validation/
+    ├── result_comparator.py        # 기존 scenario.py 결과 비교 검증
+    ├── consistency_checker.py      # 온톨로지 논리적 일관성 및 SWRL 규칙 검증
+    └── performance_analyzer.py     # 시뮬레이션 성능 분석
 ```
+### 온톨로지 기반 시뮬레이션 실행 파이프라인
+```
+1. Input Layer
+입력 소스 (JSON/YAML) → Input Handler
+
+2. Knowledge & Reasoning Layer  
+Input Handler → Manufacturing Ontology
+SWRL Rule Set + Manufacturing Ontology → SWRL Inference Engine
+
+3. Simulation Object Generation Layer
+SWRL Inference Engine → Simulation Object Generator
+    ├── Process Mapper → SimPy Process Instances
+    ├── Resource Mapper → SimPy Resource Instances  
+    └── Workflow Mapper → SimPy Flow Structure
+
+4. Direct Simulation Execution Layer
+SimPy Objects → SimPy Simulation Engine → Simulation Results & Logs
+
+5. Validation & Analysis Layer
+Simulation Results → Result Comparator + Performance Analyzer → Consistency Checker → Final Validation Report
+```
+
+#### 핵심 모듈별 역할 및 책임
+
+**1. ontology/ (지식 베이스 및 추론 엔진 계층)**
+- `manufacturing_ontology.py`: 제조 도메인 일반화 온톨로지 구조 정의
+- `swrl_rules.py`: 시뮬레이션 자동 생성을 위한 전용 SWRL 규칙 집합
+- `reasoning_engine.py`: Pellet 추론기 연동 + SWRL 규칙 적용 + 추론 결과 추출
+
+**2. input_handler/ (입력 처리 계층)**
+- `json_parser.py`: 표준화된 JSON/YAML 입력 형식 파싱
+- `ontology_populator.py`: 입력 데이터를 온톨로지 인스턴스로 자동 변환
+- `data_validator.py`: 입력 데이터의 완전성 및 일관성 검증
+
+**3. simulation_objects/ (시뮬레이션 객체 생성 계층)**
+- `object_generator.py`: 추론 결과를 바탕으로 SimPy 시뮬레이션 객체 직접 생성
+- `process_mapper.py`: 온톨로지 공정을 SimPy Process 객체로 변환
+- `resource_mapper.py`: 온톨로지 자원을 SimPy Resource 객체로 변환
+- `workflow_mapper.py`: 온톨로지 워크플로우를 SimPy Flow 구조로 변환
+
+**4. integration/ (통합 실행 계층)**
+- `framework_adapter.py`: 기존 src/ 프레임워크와의 호환성 보장
+- `execution_engine.py`: 생성된 시뮬레이션 객체로 직접 실행 및 모니터링
+
+**5. validation/ (검증 및 품질 보장 계층)**
+- `result_comparator.py`: 기존 scenario.py와의 결과 동등성 검증
+- `consistency_checker.py`: 온톨로지 논리적 일관성 및 SWRL 규칙 검증
 
 ---
 
 ## 🎯 개발 로드맵
 
-### Phase 1: 시뮬레이션 요구사항 분석 
+### Phase 1: 시뮬레이션 요구사항 분석 -> 완료
 **목표**: 기존 scenario 폴더의 코드 분석을 통해 시뮬레이션 구성에 필요한 핵심 정보 파악
 
 📄 **상세 분석 내용**: [simulation_requirements.md](./simulation_requirements.md)
 
 기존 냉장고 제조 시뮬레이션 코드를 체계적으로 분석하여 온톨로지 기반 자동 생성에 필요한 핵심 구성 요소들을 파악했습니다. 총 13종의 제품, 24개의 제조 공정, 82개의 자원, 52개의 운송 프로세스 등 시뮬레이션의 모든 요소를 상세하게 분석하여 정리했습니다.
 
-### Phase 2: SWRL 규칙 분석 및 매핑 
+### Phase 2: SWRL 규칙 분석 및 매핑 -> 완료
 **목표**: 119개 SWRL 규칙 중 시뮬레이션 자동 생성에 활용 가능한 규칙 선별 및 분류
 
 📄 **상세 분석 내용**: [SWRL_Rules_for_Simulation.md](./SWRL_Rules_for_Simulation.md)
 
 기존의 119개 SWRL 규칙을 분석하여 시뮬레이션 자동 생성에 필요한 20개의 핵심 규칙을 선별했습니다. 기존 8개 규칙과 시뮬레이션 특화 12개 신규 규칙으로 구성되어 있으며, 공정 순서 추론, 자원 할당, 운송 통합, 파이프라인 워크플로우 등 시뮬레이션의 모든 측면을 다룹니다.
 
-### Phase 3: 제조 온톨로지 설계 및 구현 
-**목표**: 시뮬레이션 자동 생성을 위한 포괄적인 제조 온톨로지 구조 설계
+### Phase 3: 제조 온톨로지 설계 및 구현
+**목표**: 시뮬레이션 자동 생성을 위해 Owlready2를 활용한 포괄적인 온톨로지 구현
 
 #### 온톨로지 클래스 계층구조
 ```
 ManufacturingEntity (최상위)
 ├── Process (공정)
 │   ├── ManufacturingProcess
-│   ├── AssemblyProcess  
+│   ├── AssemblyProcess
 │   ├── TransportProcess
 │   └── QualityControlProcess
 ├── Resource (자원)
@@ -77,8 +138,148 @@ ManufacturingEntity (최상위)
 - **processingTime**: 공정 시간 속성
 - **capacity**: 자원 용량 속성
 
-### Phase 4: JSON 입력 형식 및 Input Handler 설계 🔄 진행 중
+### Phase 4: SWRL 규칙 적용 및 추론
+**목표**: Owlready2를 활용한 Pellet 추론기를 통한 SWRL 규칙 적용으로 시뮬레이션 공정 정보를 자동 추출
+
+#### 역방향 설계 기반 SWRL 규칙 선별 및 적용
+기존 `scenario/` 폴더의 하드코딩된 시뮬레이션 코드를 역방향으로 분석하여 시뮬레이션 생성에 필요한 핵심 정보를 파악하고, 이를 추출하기 위한 SWRL 규칙을 선별/수정/추가합니다.
+
+**주요 작업 내용**:
+1. **Scenario 분석 및 요구사항 도출**
+   - `scenario/scenario.py`, `scenario/scenario_processes.py`, `scenario/scenario_resources.py` 분석
+   - 시뮬레이션 실행에 필요한 공정 순서, 자원 할당, 워크플로우 구조 파악
+   - 공정별 처리 시간, 자원 용량, 버퍼 관리 등 구체적 파라미터 요구사항 정의
+
+2. **SWRL 규칙 검토 및 적합성 평가**
+   - `SWRL_Rules_for_Simulation.md` 및 `swrl_rules.pdf` 참조
+   - 기존 119개 SWRL 규칙 중 시뮬레이션 자동 생성에 활용 가능한 규칙 선별
+   - 각 규칙의 기능이 SimPy 시뮬레이션 프레임워크와 호환되는지 리서치 및 검증
+
+3. **시뮬레이션 특화 SWRL 규칙 설계**
+   - 공정 순서 추론 규칙 (ProcessSequence)
+   - 자원 할당 및 용량 관리 규칙 (ResourceAllocation)
+   - 워크플로우 연결 규칙 (WorkflowConnection)
+   - 버퍼 및 재고 관리 규칙 (BufferManagement)
+   - 운송 및 이동 경로 규칙 (TransportRouting)
+
+**고려할 점**: 
+- 공정 구현에 필요한 규칙을 적용해야 함
+- SWRL 규칙은 반드시 시뮬레이션 결과의 정확성과 일관성을 보장해야 함
+- Pellet 추론기를 통한 규칙 적용 시 성능 및 정확성 검증 필요
+- 자체 구현된 추론 로직 사용 금지 (SWRL + Pellet 추론기만 사용)
+
+#### 세부 작업 분해
+- **Day 1-2**: Scenario 코드 분석 및 시뮬레이션 요구사항 명세서 작성
+- **Day 3-4**: SWRL 규칙 검토 및 시뮬레이션 적합성 평가 보고서 작성
+- **Day 5-6**: 시뮬레이션 특화 SWRL 규칙 설계 및 구현
+- **Day 7**: Pellet 추론기 통합 및 기본 추론 테스트
+- **Day 8-9**: 추론 결과 검증 및 시뮬레이션 정보 추출 로직 구현
+- **Day 10**: Phase 4 완료 및 Phase 5 연계 검증
+
+#### SWRL 규칙 적용 및 추론 구현 세부사항
+
+**1. Owlready2 기반 SWRL 규칙 적용**
+```python
+from owlready2 import *
+
+def apply_swrl_rules_to_simulation(ontology_instance, swrl_rules):
+    """
+    시뮬레이션 특화 SWRL 규칙을 온톨로지에 적용하고 Pellet 추론기 실행
+    """
+    with ontology_instance:
+        # 시뮬레이션 특화 SWRL 규칙 추가
+        for rule_name, rule_text in swrl_rules.items():
+            ontology_instance.add_swrl_rule(rule_text, rule_name)
+        
+        # Pellet 추론기 실행 (속성값 추론 포함)
+        sync_reasoner_pellet(infer_property_values=True, 
+                           infer_data_property_values=True)
+        
+        # 추론 결과 추출
+        simulation_info = extract_simulation_info_from_ontology(ontology_instance)
+    
+    return simulation_info
+```
+
+**2. 시뮬레이션 정보 추출 함수**
+```python
+def extract_simulation_info_from_ontology(onto):
+    """
+    Pellet 추론 결과를 바탕으로 시뮬레이션 구성 정보 추출
+    """
+    simulation_data = {
+        'processes': [],
+        'resources': [],
+        'workflows': [],
+        'buffers': []
+    }
+    
+    # 공정 정보 추출
+    for process in onto.Process.instances():
+        process_info = {
+            'id': process.id,
+            'name': process.name,
+            'processing_time': process.processingTime,
+            'inputs': [p.id for p in process.hasInput],
+            'outputs': [p.id for p in process.hasOutput],
+            'resources': [r.id for r in process.requiresResource]
+        }
+        simulation_data['processes'].append(process_info)
+    
+    # 자원 정보 추출
+    for resource in onto.Resource.instances():
+        resource_info = {
+            'id': resource.id,
+            'name': resource.name,
+            'capacity': resource.capacity,
+            'type': resource.resourceType
+        }
+        simulation_data['resources'].append(resource_info)
+    
+    # 워크플로우 정보 추출 (추론된 순서 기반)
+    workflow_chains = extract_workflow_chains(onto)
+    simulation_data['workflows'] = workflow_chains
+    
+    return simulation_data
+```
+
+**3. Pellet 추론기 실행 및 결과 검증**
+```python
+def run_pellet_reasoning_with_validation(onto):
+    """
+    Pellet 추론기 실행 및 결과의 시뮬레이션 적합성 검증
+    """
+    try:
+        # 추론 실행
+        sync_reasoner_pellet(onto, 
+                           infer_property_values=True,
+                           infer_data_property_values=True)
+        
+        # 추론 결과 검증
+        validation_result = validate_inference_results(onto)
+        
+        if not validation_result['is_valid']:
+            raise ValueError(f"추론 결과 검증 실패: {validation_result['errors']}")
+        
+        return True
+        
+    except Exception as e:
+        print(f"Pellet 추론기 실행 오류: {e}")
+        return False
+```
+
+**중요 제약사항**:
+- **SWRL 규칙만 사용**: 자체 구현된 추론 로직 사용 금지
+- **Pellet 추론기 필수**: Owlready2의 `sync_reasoner_pellet` 함수만 사용
+- **논리적 무결성 보장**: 추론 결과의 정확성과 완전성 검증 필수
+- **시뮬레이션 호환성**: 추론된 정보가 SimPy 프레임워크에서 직접 사용 가능해야 함
+
+
+
+
+### Phase 5: JSON 입력 형식 및 Input Handler 설계
 **목표**: 표준화된 입력 데이터 형식 정의 및 온톨로지 인스턴스화 모듈 개발
+**고려할 점**: 공정 구현을 위한 정보가 모두 있어야 함
 
 #### JSON 입력 형식 예시
 ```json
@@ -125,61 +326,26 @@ ManufacturingEntity (최상위)
 - 관계(프로퍼티) 자동 할당
 - 데이터 무결성 검사
 
-### Phase 5: 온톨로지 구현 및 SWRL 규칙 적용 (진행 예정)
-**목표**: Owlready2를 활용한 온톨로지 구현 및 Pellet 추론기를 통한 SWRL 규칙 적용
+### Phase 6: 기존 프레임워크와의 통합 어댑터 구현 
+**목표**: 추론된 지식을 바탕으로 기존 `src/` 시뮬레이션 프레임워크와 연동하는 어댑터 시스템 개발
 
-#### 구현 모듈 구조
-```
-onto_scenario/
-├── ontology/
-│   ├── manufacturing_ontology.py    # 기본 온톨로지 구조
-│   ├── swrl_rules.py               # SWRL 규칙 정의
-│   └── pellet_reasoner.py          # Pellet 추론기 인터페이스
-├── input_handler/
-│   ├── json_parser.py              # JSON 입력 파싱
-│   ├── ontology_populator.py       # 온톨로지 인스턴스화
-│   └── data_validator.py           # 데이터 검증
-└── inference/
-    ├── reasoning_engine.py         # 추론 엔진
-    ├── fact_extractor.py          # 추론 결과 추출
-    └── knowledge_base.py          # 지식베이스 관리
-```
+#### 통합 어댑터 구성 요소
+1. **프레임워크 어댑터**
+   - 온톨로지 인스턴스 → 기존 프레임워크 객체 변환
+   - 기존 `src/Processes/`, `src/Resource/`, `src/Flow/` 클래스 활용
+   - 시뮬레이션 환경 구성 및 설정
 
-#### 핵심 SWRL 규칙 예시
-```swrl
-// 공정 순서 추론
-Process(?p1) ^ Process(?p2) ^ hasOutput(?p1, ?product) ^ hasInput(?p2, ?product) 
-→ followedBy(?p1, ?p2)
+2. **파라미터 매핑 엔진**
+   - 온톨로지 속성값 → 시뮬레이션 파라미터 변환
+   - SWRL 추론 결과 → 실행 로직 매핑
+   - 관계 정보 → 워크플로우 연결 구조 생성
 
-// 자원 할당 추론  
-Process(?p) ^ requiresResource(?p, ?r) ^ hasCapacity(?r, ?cap) ^ lessThan(?load, ?cap)
-→ canAllocate(?r, ?p)
+3. **워크플로우 생성기**
+   - 온톨로지 공정 순서 → `ProcessChain` 변환
+   - 병렬 처리 및 파이프라인 워크플로우 구성
+   - 기존 프레임워크의 `SimulationEngine` 활용
 
-// 병목 공정 식별
-Process(?p) ^ hasProcessingTime(?p, ?time) ^ greaterThan(?time, 30)
-→ isBottleneck(?p)
-```
-
-### Phase 6: 시나리오 생성기 구현 (진행 예정)
-**목표**: 추론된 지식을 실행 가능한 SimPy 코드로 자동 변환하는 생성기 개발
-
-#### 생성기 구성 요소
-1. **코드 템플릿 엔진**
-   - SimPy 프로세스 클래스 생성 템플릿
-   - 자원 정의 템플릿  
-   - 워크플로우 구성 템플릿
-
-2. **추론 결과 매핑**
-   - 온톨로지 인스턴스 → Python 객체
-   - SWRL 추론 결과 → 실행 로직
-   - 관계 정보 → 코드 연결 구조
-
-3. **코드 생성 및 검증**
-   - 문법적 정확성 검사
-   - 실행 가능성 검증
-   - 기존 scenario.py와 동등성 확인
-
-### Phase 7: 시스템 통합 및 테스트 (진행 예정)
+### Phase 7: 시스템 통합 및 테스트 
 **목표**: 전체 파이프라인 통합 및 종합적인 시스템 검증
 
 #### 테스트 시나리오
@@ -231,8 +397,11 @@ with manufacturing:
 # Pellet 추론기를 통한 SWRL 규칙 실행
 def apply_swrl_rules(ontology_instance):
     with ontology_instance:
-        # 추론 실행
-        sync_reasoner_pellet(infer_property_values=True)
+        # SWRL 규칙을 온톨로지에 추가
+        add_swrl_rules_to_ontology()
+        
+        # Pellet 추론기 실행
+        sync_reasoner_pellet(infer_property_values=True, infer_data_property_values=True)
         
         # 추론 결과 추출
         inferred_facts = extract_inferred_relationships()
@@ -240,22 +409,67 @@ def apply_swrl_rules(ontology_instance):
     return inferred_facts
 ```
 
-### 3. SimPy 코드 자동 생성
+#### Pellet 추론기 구현 세부사항
+
+1. **Owlready2 Pellet 추론기 연동**
+   ```python
+   from owlready2 import sync_reasoner_pellet
+   
+   # Pellet 추론기 설정
+   self.reasoner = sync_reasoner_pellet
+   ```
+
+2. **SWRL 규칙 자동 적용**
+   ```python
+   def _apply_swrl_rules_to_ontology(self):
+       # 모든 SWRL 규칙을 온톨로지에 자동 추가
+       for rule_name, rule_info in self.swrl_rules.rules.items():
+           swrl_text = rule_info["swrl_text"]
+           self._add_swrl_rule(swrl_text, rule_name)
+   ```
+
+3. **Pellet 추론기 실행**
+   ```python
+   def _run_pellet_reasoning(self):
+       # Pellet 추론기 실행
+       self.reasoner(self.onto, 
+                     infer_property_values=True, 
+                     infer_data_property_values=True)
+   ```
+
+4. **추론 결과 자동 추출**
+   ```python
+   def _extract_inference_results(self):
+       # Pellet 추론 결과를 카테고리별로 자동 분류
+       self._extract_process_sequences(categorized)
+       self._extract_resource_allocations(categorized)
+       self._extract_buffer_mappings(categorized)
+   ```
+
+### 3. 기존 프레임워크 활용 및 어댑터 패턴
 ```python
-def generate_simpy_process(process_instance):
-    template = """
-def {process_name}_process(env, {input_params}):
-    with {resource_name}.request() as req:
-        yield req
-        yield env.timeout({processing_time})
-        return {output_products}
-    """
+class FrameworkAdapter:
+    """온톨로지와 기존 시뮬레이션 프레임워크 간의 어댑터"""
     
-    return template.format(
-        process_name=process_instance.name,
-        processing_time=process_instance.processingTime,
-        # ... 기타 매개변수
-    )
+    def create_process_from_ontology(self, process_instance):
+        """온톨로지 공정 인스턴스를 BaseProcess로 변환"""
+        if process_instance.type == "ManufacturingProcess":
+            return ManufacturingProcess(
+                env=self.env,
+                process_id=process_instance.id,
+                process_name=process_instance.name,
+                processing_time=process_instance.processingTime,
+                # ... 기타 속성들
+            )
+    
+    def create_workflow_from_ontology(self, workflow_instance):
+        """온톨로지 워크플로우를 ProcessChain으로 변환"""
+        processes = []
+        for process_info in workflow_instance.processSequence:
+            process = self.create_process_from_ontology(process_info)
+            processes.append(process)
+        
+        return ProcessChain(processes)
 ```
 
 ---
@@ -263,7 +477,7 @@ def {process_name}_process(env, {input_params}):
 ## 📊 예상 성과 및 기대 효과
 
 ### 1. 개발 생산성 향상
-- 하드코딩된 시뮬레이션 → 자동 생성으로 개발 시간 80% 단축
+- 하드코딩된 시뮬레이션 → 온톨로지 기반 실행으로 개발 시간 80% 단축
 - 제조 도메인 지식의 재사용성 극대화
 - 시뮬레이션 시나리오 변경 시 즉시 반영 가능
 
@@ -288,7 +502,7 @@ def {process_name}_process(env, {input_params}):
 ### 2. 설계 위험  
 - **온톨로지 설계 복잡도**: 점진적 확장 방식 채택
 - **추론 결과 정확성**: 기존 시나리오와 지속적 비교 검증
-- **코드 생성 품질**: 템플릿 기반 접근으로 일관성 확보
+- **시뮬레이션 실행 품질**: 온톨로지 기반 접근으로 일관성 확보
 
 ### 3. 프로젝트 위험
 - **일정 지연**: 각 Phase별 핵심 기능 우선 구현
@@ -300,21 +514,20 @@ def {process_name}_process(env, {input_params}):
 
 ### ⚠️ **최종 목표 및 검증 기준 (Critical Success Factor)**
 
-**절대적 요구사항**: 온톨로지 기반 자동 생성 시스템으로 생성된 시뮬레이션의 결과가 기존 `scenario/scenario.py` 실행 결과와 **완전히 동일**해야 함
+**절대적 요구사항**: 온톨로지 기반 시뮬레이션 실행 시스템이 기존 `scenario/scenario.py`와 **동일한 시뮬레이션 결과**를 도출해야 함
 
 - **시뮬레이션 결과 동등성**: 생산량, 처리 시간 등 모든 시뮬레이션 출력값이 기존 scenario와 정확히 일치
 - **논리적 동등성**: 공정 순서, 자원 할당, 워크플로우 실행 로직이 기존 scenario와 완전히 동일
-- **성능 동등성**: 시뮬레이션 실행 시간 및 메모리 사용량이 기존 대비 허용 가능한 범위 내
 - **결과 부족 또는 차이 발생 시 시스템 실패로 간주**: 일부라도 다른 결과가 나오면 전체 시스템을 재검토해야 함
 
 ### 기타 성공 기준
 
 1. **기능적 성공 기준**
    - 기존 scenario.py와 동일한 시뮬레이션 결과 생성 ✅ **최우선 목표**
-   - JSON 입력 → 실행 가능한 SimPy 코드 완전 자동 생성
+   - JSON 입력 → 온톨로지 기반 시뮬레이션 실행 및 결과 도출
 
 2. **성능적 성공 기준**  
-   - 추론 정확도 > 95%
+   - 추론 정확도 100%
 
 3. **확장성 기준**
    - 새로운 제조 공정 타입 추가 시 < 1일 소요
@@ -327,19 +540,19 @@ def {process_name}_process(env, {input_params}):
 ### 세부 구현 전략
 
 #### 1. Phase 4 상세 작업 분해
-- **Day 1**: JSON 스키마 정의 및 검증 로직 구현
-- **Day 2**: 온톨로지 인스턴스 생성 모듈 구현  
-- **Day 3**: 데이터 변환 및 매핑 알고리즘 구현
-
-#### 2. Phase 5 세부 작업 분해  
 - **Day 1-2**: Owlready2 기반 온톨로지 클래스 정의
 - **Day 3**: SWRL 규칙 구현 및 통합
 - **Day 4-5**: Pellet 추론기 인터페이스 및 추론 로직 구현
 
+#### 2. Phase 5 상세 작업 분해
+- **Day 1**: JSON 스키마 정의 및 검증 로직 구현
+- **Day 2**: 온톨로지 인스턴스 생성 모듈 구현
+- **Day 3**: 데이터 변환 및 매핑 알고리즘 구현
+
 #### 3. Phase 6 세부 작업 분해
-- **Day 1-2**: SimPy 코드 템플릿 라이브러리 구축
-- **Day 3-4**: 추론 결과 → Python 코드 변환기 구현
-- **Day 5-6**: 코드 검증 및 최적화 시스템 구현
+- **Day 1-2**: 기존 프레임워크와의 통합 어댑터 구축
+- **Day 3-4**: 온톨로지 → 시뮬레이션 파라미터 매핑 엔진 구현
+- **Day 5-6**: 워크플로우 생성기 및 통합 테스트 시스템 구현
 
 ### 검증 전략
 
@@ -355,6 +568,6 @@ def {process_name}_process(env, {input_params}):
   - 공정별 실행 순서 및 타이밍 정확성 검증
 - **결과 차이 발생 시 즉시 원인 분석 및 수정**: 
   - 어떤 부분에서든 차이가 발견되면 시스템 전체 재검토
-  - 온톨로지 규칙, 추론 로직, 코드 생성 과정 전면 점검
+  - 온톨로지 규칙, 추론 로직, 시뮬레이션 실행 과정 전면 점검
 
 ---

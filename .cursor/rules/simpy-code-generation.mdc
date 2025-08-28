@@ -1,0 +1,242 @@
+# SimPy 시뮬레이션 실행 및 결과 분석 가이드라인
+
+## 🎯 핵심 목표
+
+**절대적 요구사항**: 온톨로지 기반으로 실행되는 SimPy 시뮬레이션이 정상적으로 실행되어야 함
+
+## 🏗️ 시뮬레이션 실행 아키텍처
+
+### 1. 실행 엔진 구성 요소
+```
+SimulationEngine
+├── OntologyMapper         # 온톨로지 → Python 객체 매핑
+├── InferenceTranslator    # SWRL 추론 결과 → 실행 로직 변환
+├── ProcessExecutor        # 공정 실행 관리
+├── ResourceManager        # 자원 할당 및 관리
+└── ResultAnalyzer         # 시뮬레이션 결과 분석
+```
+
+### 2. 시뮬레이션 실행 파이프라인
+```
+온톨로지 인스턴스 + SWRL 추론 결과
+    ↓
+시뮬레이션 객체 구성 및 설정
+    ↓
+SimPy 시뮬레이션 실행
+    ↓
+실시간 모니터링 및 데이터 수집
+    ↓
+결과 분석 및 기존 scenario.py와 비교 검증
+```
+
+## 📝 코드 템플릿 패턴
+
+### 1. SimPy 프로세스 클래스 템플릿
+```python
+PROCESS_CLASS_TEMPLATE = '''
+class {process_name}Process:
+    def __init__(self, env, {resource_params}):
+        self.env = env
+        {resource_assignments}
+    
+    def execute(self, {input_params}):
+        with {resource_name}.request() as req:
+            yield req
+            yield self.env.timeout({processing_time})
+            return {output_products}
+'''
+```
+
+### 2. 자원 정의 템플릿
+```python
+RESOURCE_TEMPLATE = '''
+{resource_name} = simpy.Resource(env, capacity={capacity})
+{resource_name}.failure_rate = {failure_rate}
+{resource_name}.repair_time = {repair_time}
+'''
+```
+
+### 3. 워크플로우 구성 템플릿
+```python
+WORKFLOW_TEMPLATE = '''
+def {workflow_name}_workflow(env, {resource_params}):
+    {process_instances}
+    
+    for i in range({batch_size}):
+        {process_execution_sequence}
+        yield env.timeout({cycle_time})
+'''
+```
+
+## 🔄 온톨로지 매핑 패턴
+
+### 1. 클래스 인스턴스 → Python 객체 변환
+```python
+def map_ontology_to_python(self, ontology_instance):
+    """온톨로지 인스턴스를 Python 객체로 변환"""
+    try:
+        mapped_objects = {
+            'processes': self._map_processes(ontology_instance),
+            'resources': self._map_resources(ontology_instance),
+            'products': self._map_products(ontology_instance),
+            'workflows': self._map_workflows(ontology_instance)
+        }
+        return mapped_objects
+    except Exception as e:
+        print(f"온톨로지 매핑 실패: {e}")
+        return {}
+```
+
+### 2. 프로세스 매핑 예시
+```python
+def _map_processes(self, ontology_instance):
+    """프로세스 인스턴스를 Python 딕셔너리로 변환"""
+    processes = []
+    for process in ontology_instance.search(type=Process):
+        process_dict = {
+            'name': process.name,
+            'type': process.type,
+            'processing_time': process.processingTime,
+            'input_products': [p.name for p in process.hasInput],
+            'output_products': [p.name for p in process.hasOutput],
+            'required_resources': [r.name for r in process.requiresResource]
+        }
+        processes.append(process_dict)
+    return processes
+```
+
+## 🔧 추론 결과 변환 패턴
+
+### 1. SWRL 추론 결과 → 실행 로직 변환
+```python
+def translate_inference_to_logic(self, inference_results):
+    """추론 결과를 SimPy 실행 로직으로 변환"""
+    try:
+        execution_logic = {
+            'process_sequence': self._build_process_sequence(inference_results),
+            'resource_allocation': self._build_resource_allocation(inference_results),
+            'buffer_mapping': self._build_buffer_mapping(inference_results),
+            'workflow_configuration': self._build_workflow_config(inference_results)
+        }
+        return execution_logic
+    except Exception as e:
+        print(f"추론 결과 변환 실패: {e}")
+        return {}
+```
+
+### 2. 공정 순서 로직 생성
+```python
+def _build_process_sequence(self, inference_results):
+    """추론된 공정 순서를 실행 로직으로 변환"""
+    sequence_logic = []
+    
+    for process_pair in inference_results.get('process_sequences', []):
+        logic = f"""
+        # {process_pair['predecessor']} 완료 후 {process_pair['successor']} 실행
+        {process_pair['predecessor']}_result = yield env.process(
+            {process_pair['predecessor']}_process.execute(env, {process_pair['predecessor']}_result)
+        )
+        """
+        sequence_logic.append(logic)
+    
+    return sequence_logic
+```
+
+## ✅ 시뮬레이션 검증 시스템
+
+### 1. 온톨로지 데이터 무결성 검증
+```python
+def validate_ontology_integrity(self, ontology_instance):
+    """온톨로지 인스턴스의 데이터 무결성 검증"""
+    try:
+        # 필수 클래스 인스턴스 존재 확인
+        processes = list(ontology_instance.search(type=Process))
+        resources = list(ontology_instance.search(type=Resource))
+        products = list(ontology_instance.search(type=Product))
+        
+        if not processes:
+            return False, "프로세스 정보가 누락됨"
+        if not resources:
+            return False, "자원 정보가 누락됨"
+        if not products:
+            return False, "제품 정보가 누락됨"
+        
+        return True, "온톨로지 데이터 무결성 검증 통과"
+    except Exception as e:
+        return False, f"데이터 무결성 검증 실패: {e}"
+```
+
+### 2. 시뮬레이션 실행 가능성 검증
+```python
+def validate_simulation_setup(self, ontology_instance):
+    """시뮬레이션 실행을 위한 설정 검증"""
+    try:
+        # SimPy 모듈 가용성 확인
+        import simpy
+        import random
+        import time
+        
+        # 온톨로지에서 시뮬레이션 실행 가능 여부 확인
+        processes = list(ontology_instance.search(type=Process))
+        resources = list(ontology_instance.search(type=Resource))
+        
+        # 최소한의 시뮬레이션 구성 요소 확인
+        if len(processes) < 1:
+            return False, "최소 1개 이상의 프로세스가 필요함"
+        if len(resources) < 1:
+            return False, "최소 1개 이상의 자원이 필요함"
+        
+        return True, "시뮬레이션 실행 가능성 검증 통과"
+    except ImportError as e:
+        return False, f"필수 모듈 import 실패: {e}"
+    except Exception as e:
+        return False, f"실행 가능성 검증 실패: {e}"
+```
+
+
+
+## 🧪 테스트 시나리오
+
+### 1. 단위 테스트
+```python
+def test_simulation_execution(self):
+    """시뮬레이션 실행 기능 테스트"""
+    # 온톨로지 인스턴스 생성
+    test_ontology = self._create_test_ontology()
+    
+    # 시뮬레이션 실행
+    simulation_result = self.simulation_engine.run(test_ontology)
+    
+    # 검증
+    assert simulation_result is not None, "시뮬레이션 결과가 생성되지 않음"
+    assert 'production_volume' in simulation_result, "생산량 정보 누락"
+    assert 'processing_times' in simulation_result, "처리 시간 정보 누락"
+```
+
+### 2. 통합 테스트
+```python
+def test_end_to_end_simulation(self):
+    """전체 파이프라인 통합 테스트"""
+    # JSON 입력 → 온톨로지 → 시뮬레이션 실행 → 결과 검증
+    input_data = self._load_test_input()
+    
+    # 온톨로지 인스턴스화
+    ontology = self.ontology_populator.populate(input_data)
+    
+    # SWRL 규칙 적용
+    inference_results = self.reasoning_engine.run_reasoning(ontology)
+    
+    # SimPy 시뮬레이션 실행
+    simulation_result = self.simulation_engine.run(ontology, inference_results)
+    
+
+```
+
+
+
+## 🔗 관련 파일
+
+- [simulation_engine.py](mdc:onto_scenario/simulation/simulation_engine.py)
+- [manufacturing_ontology.py](mdc:onto_scenario/ontology/manufacturing_ontology.py)
+- [reasoning_engine.py](mdc:onto_scenario/reasoning/reasoning_engine.py)
+- [scenario.py](mdc:scenario/scenario.py) (원본 시나리오)

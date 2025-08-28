@@ -1,0 +1,11 @@
+# Task ID: 3
+# Title: Implement JSON Input Parser and Validator
+# Status: pending
+# Dependencies: 2
+# Priority: high
+# Description: Design a standardized JSON schema for defining simulation scenarios and implement a robust parser and validator.
+# Details:
+Develop `json_parser.py` to parse the input and `data_validator.py` to enforce data integrity against a defined JSON schema. The handler must process BOM, routing, resource, and process information.
+
+# Test Strategy:
+Test with valid and invalid JSON files. Ensure the parser correctly extracts all data and the validator catches errors like missing fields, incorrect data types, and logical inconsistencies in the input.

@@ -19,7 +19,9 @@
       "Read(visualizations/**)",
       "Read(docs/**)",
       "Read(자료/**)",
-      "Read(swrl_rules.pdf)"
+      "Read(swrl_rules.pdf)",
+      "Read(.github/**)",
+      "Read(.cursor/**)"
     ],
     "ask": [],
     "defaultMode": "plan"
