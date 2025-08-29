@@ -1,0 +1,443 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Complete Manufacturing Simulation Schema",
+  "description": "Complete schema for defining manufacturing processes, resources, and flows for automatic simulation generation",
+  "type": "object",
+  "definitions": {
+    "ProcessBase": {
+      "type": "object",
+      "properties": {
+        "process_id": {
+          "type": "string",
+          "description": "Unique identifier for the process",
+          "pattern": "^[A-Z0-9_]+$"
+        },
+        "process_name": {
+          "type": "string",
+          "description": "Human-readable name for the process"
+        },
+        "process_type": {
+          "type": "string",
+          "enum": ["manufacturing", "assembly", "transport", "quality_control", "supply"],
+          "description": "Type of manufacturing process"
+        },
+        "processing_time": {
+          "type": "number",
+          "minimum": 0,
+          "description": "Time required to complete one processing cycle"
+        },
+        "batch_size": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1,
+          "description": "Number of items processed per batch"
+        },
+        "required_machines": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "List of machine resource IDs required for this process"
+        },
+        "required_workers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "List of worker resource IDs required for this process"
+        },
+        "input_resources": {
+          "type": "object",
+          "patternProperties": {
+            "^[A-Z0-9_]+$": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "description": "Input resources with quantities (resource_id: quantity)"
+        },
+        "output_resources": {
+          "type": "object",
+          "patternProperties": {
+            "^[A-Z0-9_]+$": {
+              "type": "number",
+              "minimum": 0
+            }
+          },
+          "description": "Output resources with quantities (resource_id: quantity)"
+        }
+      },
+      "required": ["process_id", "process_name", "process_type", "processing_time"]
+    },
+    "ManufacturingProcess": {
+      "allOf": [
+        { "$ref": "#/definitions/ProcessBase" },
+        {
+          "type": "object",
+          "properties": {
+            "process_type": {
+              "const": "manufacturing"
+            },
+            "manufacturing_type": {
+              "type": "string",
+              "enum": ["blanking", "drawing", "piercing", "cutting", "forming", "machining"],
+              "description": "Specific type of manufacturing operation"
+            }
+          },
+          "required": ["manufacturing_type"]
+        }
+      ]
+    },
+    "AssemblyProcess": {
+      "allOf": [
+        { "$ref": "#/definitions/ProcessBase" },
+        {
+          "type": "object",
+          "properties": {
+            "process_type": {
+              "const": "assembly"
+            },
+            "assembly_type": {
+              "type": "string",
+              "enum": ["mechanical", "welding", "bolting", "gluing", "press_fit"],
+              "description": "Type of assembly operation"
+            },
+            "assembly_components": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "component_id": {
+                    "type": "string"
+                  },
+                  "quantity": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "required": ["component_id", "quantity"]
+              },
+              "description": "Components required for assembly"
+            }
+          },
+          "required": ["assembly_type", "assembly_components"]
+        }
+      ]
+    },
+    "TransportProcess": {
+      "allOf": [
+        { "$ref": "#/definitions/ProcessBase" },
+        {
+          "type": "object",
+          "properties": {
+            "process_type": {
+              "const": "transport"
+            },
+            "transport_type": {
+              "type": "string",
+              "enum": ["agv", "conveyor", "manual", "crane"],
+              "description": "Type of transport mechanism"
+            },
+            "from_location": {
+              "type": "string",
+              "description": "Source location or buffer ID"
+            },
+            "to_location": {
+              "type": "string",
+              "description": "Destination location or buffer ID"
+            },
+            "loading_time": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Time required to load items"
+            },
+            "transport_time": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Time required for actual transport"
+            },
+            "unloading_time": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Time required to unload items"
+            },
+            "capacity": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Maximum items that can be transported per trip"
+            }
+          },
+          "required": ["transport_type", "from_location", "to_location", "loading_time", "transport_time", "unloading_time", "capacity"]
+        }
+      ]
+    },
+    "QualityControlProcess": {
+      "allOf": [
+        { "$ref": "#/definitions/ProcessBase" },
+        {
+          "type": "object",
+          "properties": {
+            "process_type": {
+              "const": "quality_control"
+            },
+            "inspection_type": {
+              "type": "string",
+              "enum": ["visual", "dimensional", "functional", "material", "comprehensive"],
+              "description": "Type of quality inspection"
+            }
+          }
+        }
+      ]
+    },
+    "ResourceBase": {
+      "type": "object",
+      "properties": {
+        "resource_id": {
+          "type": "string",
+          "description": "Unique identifier for the resource",
+          "pattern": "^[A-Z0-9_]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Human-readable name for the resource"
+        },
+        "resource_type": {
+          "type": "string",
+          "enum": ["machine", "buffer", "worker", "transport", "product"],
+          "description": "Type of manufacturing resource"
+        }
+      },
+      "required": ["resource_id", "name", "resource_type"]
+    },
+    "Machine": {
+      "allOf": [
+        { "$ref": "#/definitions/ResourceBase" },
+        {
+          "type": "object",
+          "properties": {
+            "resource_type": {
+              "const": "machine"
+            },
+            "capacity": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Number of items the machine can process simultaneously"
+            },
+            "processing_time": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Default processing time for operations on this machine"
+            },
+            "machine_type": {
+              "type": "string",
+              "enum": ["press", "robot", "assembly", "filling", "inspection", "warehouse", "cutting"],
+              "description": "Specific type of machine"
+            }
+          },
+          "required": ["capacity", "processing_time", "machine_type"]
+        }
+      ]
+    },
+    "Buffer": {
+      "allOf": [
+        { "$ref": "#/definitions/ResourceBase" },
+        {
+          "type": "object",
+          "properties": {
+            "resource_type": {
+              "const": "buffer"
+            },
+            "capacity": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Maximum number of items the buffer can hold"
+            },
+            "buffer_type": {
+              "type": "string",
+              "enum": ["raw_material", "intermediate", "finished_product", "pallet"],
+              "description": "Type of buffer based on what it stores"
+            },
+            "initial_quantity": {
+              "type": "number",
+              "minimum": 0,
+              "default": 0,
+              "description": "Initial quantity of items in the buffer"
+            }
+          },
+          "required": ["capacity", "buffer_type"]
+        }
+      ]
+    },
+    "Transport": {
+      "allOf": [
+        { "$ref": "#/definitions/ResourceBase" },
+        {
+          "type": "object",
+          "properties": {
+            "resource_type": {
+              "const": "transport"
+            },
+            "capacity": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Maximum number of items that can be transported at once"
+            },
+            "transport_speed": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Speed of transport"
+            },
+            "transport_type": {
+              "type": "string",
+              "enum": ["agv", "conveyor", "crane", "forklift"],
+              "description": "Type of transport equipment"
+            }
+          },
+          "required": ["capacity", "transport_speed", "transport_type"]
+        }
+      ]
+    },
+    "Product": {
+      "allOf": [
+        { "$ref": "#/definitions/ResourceBase" },
+        {
+          "type": "object",
+          "properties": {
+            "resource_type": {
+              "const": "product"
+            },
+            "product_type": {
+              "type": "string",
+              "enum": ["raw_material", "semi_finished", "finished_product"],
+              "description": "Classification of the product in the manufacturing process"
+            }
+          },
+          "required": ["product_type"]
+        }
+      ]
+    },
+    "ProcessChain": {
+      "type": "object",
+      "properties": {
+        "flow_id": {
+          "type": "string",
+          "pattern": "^[A-Z0-9_]+$"
+        },
+        "flow_name": {
+          "type": "string"
+        },
+        "flow_type": {
+          "const": "process_chain"
+        },
+        "process_sequence": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 2,
+          "description": "Ordered list of process IDs that form the sequential chain"
+        }
+      },
+      "required": ["flow_id", "flow_name", "flow_type", "process_sequence"]
+    },
+    "Pipeline": {
+      "type": "object",
+      "properties": {
+        "flow_id": {
+          "type": "string",
+          "pattern": "^[A-Z0-9_]+$"
+        },
+        "flow_name": {
+          "type": "string"
+        },
+        "flow_type": {
+          "const": "pipeline"
+        },
+        "pipeline_stages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "stage_id": {
+                "type": "string"
+              },
+              "process_id": {
+                "type": "string"
+              },
+              "stage_order": {
+                "type": "integer",
+                "minimum": 1
+              }
+            },
+            "required": ["stage_id", "process_id", "stage_order"]
+          },
+          "minItems": 2
+        },
+        "continuous_generation": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "generation_interval": {
+              "type": "number",
+              "minimum": 0
+            }
+          }
+        }
+      },
+      "required": ["flow_id", "flow_name", "flow_type", "pipeline_stages"]
+    }
+  },
+  "properties": {
+    "simulation_info": {
+      "type": "object",
+      "properties": {
+        "simulation_name": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "simulation_time": {
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": ["simulation_name", "simulation_time"]
+    },
+    "processes": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "$ref": "#/definitions/ManufacturingProcess" },
+          { "$ref": "#/definitions/AssemblyProcess" },
+          { "$ref": "#/definitions/TransportProcess" },
+          { "$ref": "#/definitions/QualityControlProcess" }
+        ]
+      }
+    },
+    "resources": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "$ref": "#/definitions/Machine" },
+          { "$ref": "#/definitions/Buffer" },
+          { "$ref": "#/definitions/Transport" },
+          { "$ref": "#/definitions/Product" }
+        ]
+      }
+    },
+    "flows": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "$ref": "#/definitions/ProcessChain" },
+          { "$ref": "#/definitions/Pipeline" }
+        ]
+      }
+    }
+  },
+  "required": ["simulation_info", "processes", "resources", "flows"]
+}

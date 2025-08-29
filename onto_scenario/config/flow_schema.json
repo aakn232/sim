@@ -1,0 +1,435 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Manufacturing Flow Schema",
+  "description": "Schema for defining manufacturing workflows and process connections that will be automatically converted to simulation objects",
+  "type": "object",
+  "definitions": {
+    "FlowBase": {
+      "type": "object",
+      "properties": {
+        "flow_id": {
+          "type": "string",
+          "description": "Unique identifier for the flow",
+          "pattern": "^[A-Z0-9_]+$"
+        },
+        "flow_name": {
+          "type": "string",
+          "description": "Human-readable name for the flow"
+        },
+        "flow_type": {
+          "type": "string",
+          "enum": ["process_chain", "multi_group", "advanced_workflow", "pipeline"],
+          "description": "Type of manufacturing flow"
+        },
+        "description": {
+          "type": "string",
+          "description": "Detailed description of the flow purpose and behavior"
+        }
+      },
+      "required": ["flow_id", "flow_name", "flow_type"]
+    },
+    "ProcessChain": {
+      "allOf": [
+        { "$ref": "#/definitions/FlowBase" },
+        {
+          "type": "object",
+          "properties": {
+            "flow_type": {
+              "const": "process_chain"
+            },
+            "process_sequence": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "minItems": 2,
+              "description": "Ordered list of process IDs that form the sequential chain"
+            },
+            "chain_parameters": {
+              "type": "object",
+              "properties": {
+                "timeout": {
+                  "type": ["number", "null"],
+                  "minimum": 0,
+                  "description": "Maximum time allowed for the entire chain (null for no limit)"
+                },
+                "retry_count": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "default": 0,
+                  "description": "Number of retries if chain execution fails"
+                },
+                "failure_handling": {
+                  "type": "string",
+                  "enum": ["abort", "skip", "retry", "continue"],
+                  "default": "abort",
+                  "description": "How to handle failures in the chain"
+                }
+              }
+            },
+            "buffer_connections": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "from_process": {
+                    "type": "string",
+                    "description": "Process ID that outputs to buffer"
+                  },
+                  "to_process": {
+                    "type": "string",
+                    "description": "Process ID that inputs from buffer"
+                  },
+                  "buffer_id": {
+                    "type": "string",
+                    "description": "Buffer ID that connects the processes"
+                  }
+                },
+                "required": ["from_process", "to_process", "buffer_id"]
+              },
+              "description": "Buffer connections between processes in the chain"
+            }
+          },
+          "required": ["process_sequence"]
+        }
+      ]
+    },
+    "MultiGroup": {
+      "allOf": [
+        { "$ref": "#/definitions/FlowBase" },
+        {
+          "type": "object",
+          "properties": {
+            "flow_type": {
+              "const": "multi_group"
+            },
+            "parallel_groups": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "group_id": {
+                    "type": "string"
+                  },
+                  "group_name": {
+                    "type": "string"
+                  },
+                  "process_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    },
+                    "minItems": 1
+                  },
+                  "execution_mode": {
+                    "type": "string",
+                    "enum": ["parallel", "round_robin", "load_balance"],
+                    "default": "parallel",
+                    "description": "How processes in this group are executed"
+                  },
+                  "synchronization": {
+                    "type": "string",
+                    "enum": ["all_complete", "first_complete", "majority_complete", "no_sync"],
+                    "default": "all_complete",
+                    "description": "Synchronization requirement for group completion"
+                  }
+                },
+                "required": ["group_id", "group_name", "process_ids"]
+              },
+              "minItems": 2,
+              "description": "Groups of processes that can run in parallel"
+            },
+            "group_dependencies": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "from_group": {
+                    "type": "string",
+                    "description": "Group that must complete first"
+                  },
+                  "to_group": {
+                    "type": "string",
+                    "description": "Group that depends on the first group"
+                  },
+                  "dependency_type": {
+                    "type": "string",
+                    "enum": ["hard", "soft", "conditional"],
+                    "default": "hard",
+                    "description": "Type of dependency between groups"
+                  }
+                },
+                "required": ["from_group", "to_group"]
+              },
+              "description": "Dependencies between parallel groups"
+            }
+          },
+          "required": ["parallel_groups"]
+        }
+      ]
+    },
+    "AdvancedWorkflow": {
+      "allOf": [
+        { "$ref": "#/definitions/FlowBase" },
+        {
+          "type": "object",
+          "properties": {
+            "flow_type": {
+              "const": "advanced_workflow"
+            },
+            "workflow_nodes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "node_id": {
+                    "type": "string"
+                  },
+                  "node_type": {
+                    "type": "string",
+                    "enum": ["process", "decision", "merge", "split", "start", "end"]
+                  },
+                  "process_id": {
+                    "type": ["string", "null"],
+                    "description": "Process ID if node_type is 'process'"
+                  },
+                  "decision_criteria": {
+                    "type": ["object", "null"],
+                    "properties": {
+                      "condition": {
+                        "type": "string"
+                      },
+                      "true_path": {
+                        "type": "string"
+                      },
+                      "false_path": {
+                        "type": "string"
+                      }
+                    },
+                    "description": "Decision criteria if node_type is 'decision'"
+                  }
+                },
+                "required": ["node_id", "node_type"]
+              },
+              "description": "Nodes in the advanced workflow"
+            },
+            "workflow_edges": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "from_node": {
+                    "type": "string"
+                  },
+                  "to_node": {
+                    "type": "string"
+                  },
+                  "condition": {
+                    "type": ["string", "null"],
+                    "description": "Condition for this edge to be taken"
+                  },
+                  "probability": {
+                    "type": ["number", "null"],
+                    "minimum": 0,
+                    "maximum": 1,
+                    "description": "Probability of taking this edge (for stochastic workflows)"
+                  }
+                },
+                "required": ["from_node", "to_node"]
+              },
+              "description": "Edges connecting nodes in the workflow"
+            },
+            "workflow_parameters": {
+              "type": "object",
+              "properties": {
+                "max_iterations": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "Maximum number of workflow iterations"
+                },
+                "loop_detection": {
+                  "type": "boolean",
+                  "default": true,
+                  "description": "Whether to detect and handle loops"
+                }
+              }
+            }
+          },
+          "required": ["workflow_nodes", "workflow_edges"]
+        }
+      ]
+    },
+    "Pipeline": {
+      "allOf": [
+        { "$ref": "#/definitions/FlowBase" },
+        {
+          "type": "object",
+          "properties": {
+            "flow_type": {
+              "const": "pipeline"
+            },
+            "pipeline_stages": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "stage_id": {
+                    "type": "string"
+                  },
+                  "stage_name": {
+                    "type": "string"
+                  },
+                  "process_id": {
+                    "type": "string",
+                    "description": "Process ID for this pipeline stage"
+                  },
+                  "stage_order": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "description": "Order of this stage in the pipeline"
+                  },
+                  "parallel_instances": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "default": 1,
+                    "description": "Number of parallel instances of this stage"
+                  }
+                },
+                "required": ["stage_id", "stage_name", "process_id", "stage_order"]
+              },
+              "minItems": 2,
+              "description": "Stages in the pipeline"
+            },
+            "pipeline_parameters": {
+              "type": "object",
+              "properties": {
+                "cycle_time": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Target cycle time for pipeline (time between outputs)"
+                },
+                "throughput": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Target throughput (items per time unit)"
+                },
+                "buffer_sizes": {
+                  "type": "object",
+                  "patternProperties": {
+                    "^[A-Z0-9_]+$": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  },
+                  "description": "Buffer sizes between pipeline stages"
+                }
+              }
+            },
+            "continuous_generation": {
+              "type": "object",
+              "properties": {
+                "enabled": {
+                  "type": "boolean",
+                  "default": false,
+                  "description": "Whether to enable continuous order generation"
+                },
+                "generation_interval": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "Interval between order generations"
+                },
+                "max_orders": {
+                  "type": ["integer", "null"],
+                  "minimum": 1,
+                  "description": "Maximum number of orders to generate (null for unlimited)"
+                }
+              }
+            }
+          },
+          "required": ["pipeline_stages"]
+        }
+      ]
+    },
+    "ProcessDependency": {
+      "type": "object",
+      "properties": {
+        "from_process": {
+          "type": "string",
+          "description": "Process ID that must complete first"
+        },
+        "to_process": {
+          "type": "string",
+          "description": "Process ID that depends on the first process"
+        },
+        "dependency_type": {
+          "type": "string",
+          "enum": ["sequential", "resource", "data", "timing"],
+          "description": "Type of dependency relationship"
+        },
+        "delay": {
+          "type": "number",
+          "minimum": 0,
+          "default": 0,
+          "description": "Delay between processes (for timing dependencies)"
+        },
+        "quantity_ratio": {
+          "type": "number",
+          "minimum": 0,
+          "default": 1.0,
+          "description": "Quantity ratio between processes (output of first / input of second)"
+        }
+      },
+      "required": ["from_process", "to_process", "dependency_type"]
+    },
+    "ResourceAllocation": {
+      "type": "object",
+      "properties": {
+        "resource_id": {
+          "type": "string",
+          "description": "Resource ID to allocate"
+        },
+        "allocation_type": {
+          "type": "string",
+          "enum": ["exclusive", "shared", "pool"],
+          "description": "Type of resource allocation"
+        },
+        "priority": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1,
+          "description": "Priority for resource allocation (higher numbers = higher priority)"
+        },
+        "duration": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "description": "Duration of resource allocation (null for process duration)"
+        }
+      },
+      "required": ["resource_id", "allocation_type"]
+    }
+  },
+  "properties": {
+    "flows": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "$ref": "#/definitions/ProcessChain" },
+          { "$ref": "#/definitions/MultiGroup" },
+          { "$ref": "#/definitions/AdvancedWorkflow" },
+          { "$ref": "#/definitions/Pipeline" }
+        ]
+      }
+    },
+    "global_dependencies": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/ProcessDependency" },
+      "description": "Global process dependencies that apply across all flows"
+    },
+    "resource_allocations": {
+      "type": "array",
+      "items": { "$ref": "#/definitions/ResourceAllocation" },
+      "description": "Global resource allocation rules"
+    }
+  },
+  "required": ["flows"]
+}

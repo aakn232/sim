@@ -1,0 +1,521 @@
+# 제조 시뮬레이션 특화 패턴
+
+이 규칙은 제조 공정 시뮬레이션에서 자주 사용되는 패턴과 모범 사례를 다룹니다.
+
+## 제조 공정 모델링 패턴
+
+### 1. 공정 타입별 분류
+```python
+# ✅ DO: 공정 타입별로 명확한 클래스 분리
+class ManufacturingProcess(BaseProcess):
+    """제조 공정: 원자재를 가공하여 반제품/완제품 생산"""
+    def __init__(self, env, process_id, process_name, **kwargs):
+        super().__init__(env, process_id, process_name, **kwargs)
+        self.process_type = "manufacturing"
+        self.quality_standards = kwargs.get('quality_standards', {})
+
+class AssemblyProcess(BaseProcess):
+    """조립 공정: 여러 부품을 조립하여 완제품 생산"""
+    def __init__(self, env, process_id, process_name, **kwargs):
+        super().__init__(env, process_id, process_name, **kwargs)
+        self.process_type = "assembly"
+        self.assembly_sequence = kwargs.get('assembly_sequence', [])
+
+class QualityControlProcess(BaseProcess):
+    """품질 관리 공정: 제품 품질 검사 및 불량품 선별"""
+    def __init__(self, env, process_id, process_name, **kwargs):
+        super().__init__(env, process_id, process_name, **kwargs)
+        self.process_type = "quality_control"
+        self.inspection_criteria = kwargs.get('inspection_criteria', {})
+
+# ❌ DON'T: 모든 공정을 하나의 클래스로 처리
+class GenericProcess(BaseProcess):
+    def __init__(self, env, process_id, process_name, process_type, **kwargs):
+        # 공정 타입별 특수 로직을 if-else로 처리
+        if process_type == "manufacturing":
+            # 제조 공정 로직
+            pass
+        elif process_type == "assembly":
+            # 조립 공정 로직
+            pass
+```
+
+### 2. 자원 요구사항 정의
+```python
+# ✅ DO: 명확한 자원 요구사항 정의
+from src.Resource.resource_base import ResourceRequirement, ResourceType
+
+class ManufacturingProcess(BaseProcess):
+    def __init__(self, env, process_id, process_name, **kwargs):
+        # 자원 요구사항 정의
+        resource_requirements = [
+            ResourceRequirement(
+                resource_type=ResourceType.MACHINE,
+                quantity=1,
+                capacity_required=1,
+                skills_required=["절삭", "가공"]
+            ),
+            ResourceRequirement(
+                resource_type=ResourceType.WORKER,
+                quantity=1,
+                skills_required=["기계조작", "품질검사"]
+            ),
+            ResourceRequirement(
+                resource_type=ResourceType.TOOL,
+                quantity=1,
+                properties={"tool_type": "절삭공구", "durability": 100}
+            )
+        ]
+        
+        super().__init__(env, process_id, process_name, 
+                        resource_requirements=resource_requirements, **kwargs)
+
+# ❌ DON'T: 하드코딩된 자원 요구사항
+class ManufacturingProcess(BaseProcess):
+    def __init__(self, env, process_id, process_name, **kwargs):
+        # 자원 요구사항이 코드에 하드코딩됨
+        self.requires_machine = True
+        self.requires_worker = True
+        self.worker_skills = ["기계조작"]
+```
+
+## 생산 계획 및 스케줄링
+
+### 1. 배치 처리 최적화
+```python
+# ✅ DO: 배치 크기 기반 최적화
+class BatchOptimizedProcess(BaseProcess):
+    def __init__(self, env, process_id, process_name, **kwargs):
+        super().__init__(env, process_id, process_name, **kwargs)
+        
+        # 배치 처리 최적화 설정
+        self.optimal_batch_size = kwargs.get('optimal_batch_size', 10)
+        self.setup_time = kwargs.get('setup_time', 5.0)  # 배치별 설정 시간
+        self.batch_processing_time = kwargs.get('batch_processing_time', 2.0)  # 아이템당 처리 시간
+        
+    def execute(self, env: simpy.Environment):
+        while True:
+            # 배치 수집
+            batch = []
+            batch_start_time = env.now
+            
+            # 최적 배치 크기까지 수집
+            while len(batch) < self.optimal_batch_size:
+                if self.input_buffer.items:
+                    item = yield self.input_buffer.get()
+                    batch.append(item)
+                else:
+                    # 대기 시간이 너무 길면 현재 배치로 처리
+                    if env.now - batch_start_time > self.max_wait_time:
+                        break
+                    yield env.timeout(0.1)
+            
+            if not batch:
+                yield env.timeout(0.1)
+                continue
+            
+            # 배치 처리
+            with self.machine.request() as request:
+                yield request
+                
+                # 설정 시간 + 처리 시간
+                total_time = self.setup_time + (len(batch) * self.batch_processing_time)
+                yield env.timeout(total_time)
+                
+                # 결과 출력
+                for result in self.process_batch(batch):
+                    yield self.output_buffer.put(result)
+
+# ❌ DON'T: 고정된 배치 크기
+class FixedBatchProcess(BaseProcess):
+    def execute(self, env):
+        while True:
+            # 항상 고정된 크기로 처리
+            batch = []
+            for _ in range(self.batch_size):  # 고정 크기
+                item = yield self.input_buffer.get()
+                batch.append(item)
+            # 처리 로직...
+```
+
+### 2. 우선순위 기반 스케줄링
+```python
+# ✅ DO: 우선순위 기반 처리
+class PriorityBasedProcess(BaseProcess):
+    def __init__(self, env, process_id, process_name, **kwargs):
+        super().__init__(env, process_id, process_name, **kwargs)
+        self.priority_queue = simpy.PriorityStore(env)  # 우선순위 큐
+        
+    def add_item_with_priority(self, item, priority: int):
+        """우선순위와 함께 아이템 추가 (낮은 숫자가 높은 우선순위)"""
+        self.priority_queue.put((priority, item))
+        
+    def execute(self, env: simpy.Environment):
+        while True:
+            # 우선순위가 높은 아이템부터 처리
+            priority, item = yield self.priority_queue.get()
+            
+            with self.machine.request() as request:
+                yield request
+                yield env.timeout(self.processing_time)
+                
+                # 우선순위 정보를 결과에 포함
+                result = self.process_item(item)
+                result['priority'] = priority
+                result['processed_at'] = env.now
+                
+                yield self.output_buffer.put(result)
+
+# ❌ DON'T: FIFO 방식만 사용
+class FIFOProcess(BaseProcess):
+    def execute(self, env):
+        while True:
+            # 단순 FIFO 처리
+            item = yield self.input_buffer.get()
+            # 우선순위 고려 없음
+```
+
+## 품질 관리 및 불량품 처리
+
+### 1. 품질 검사 프로세스
+```python
+# ✅ DO: 체계적인 품질 검사
+class QualityControlProcess(BaseProcess):
+    def __init__(self, env, process_id, process_name, **kwargs):
+        super().__init__(env, process_id, process_name, **kwargs)
+        
+        # 품질 검사 기준
+        self.inspection_criteria = kwargs.get('inspection_criteria', {
+            'dimensional_tolerance': 0.1,
+            'surface_roughness': 1.6,
+            'material_strength': 500
+        })
+        
+        # 검사 시간 및 정확도
+        self.inspection_time = kwargs.get('inspection_time', 2.0)
+        self.inspector_accuracy = kwargs.get('inspector_accuracy', 0.95)
+        
+    def execute(self, env: simpy.Environment):
+        while True:
+            item = yield self.input_buffer.get()
+            
+            with self.worker.request() as request:
+                yield request
+                
+                # 품질 검사 수행
+                yield env.timeout(self.inspection_time)
+                
+                # 검사 결과 생성
+                inspection_result = self.perform_inspection(item)
+                
+                # 검사자 정확도 반영
+                if self.should_reject_item(inspection_result):
+                    # 불량품 처리
+                    yield self.defective_buffer.put(item)
+                    print(f"[{env.now}] 불량품 발견: {item['id']}")
+                else:
+                    # 합격품 처리
+                    yield self.output_buffer.put(item)
+                    
+    def perform_inspection(self, item):
+        """품질 검사 수행"""
+        result = {}
+        for criterion, threshold in self.inspection_criteria.items():
+            if criterion in item['properties']:
+                actual_value = item['properties'][criterion]
+                result[criterion] = {
+                    'actual': actual_value,
+                    'threshold': threshold,
+                    'passed': actual_value <= threshold
+                }
+        return result
+
+# ❌ DON'T: 단순한 통과/불통과만 처리
+class SimpleQCProcess(BaseProcess):
+    def execute(self, env):
+        while True:
+            item = yield self.input_buffer.get()
+            # 단순 랜덤 검사
+            if random.random() > 0.9:  # 10% 불량률
+                yield self.defective_buffer.put(item)
+            else:
+                yield self.output_buffer.put(item)
+```
+
+### 2. 불량품 재처리 및 폐기
+```python
+# ✅ DO: 불량품 처리 전략
+class DefectiveItemHandler(BaseProcess):
+    def __init__(self, env, process_id, process_name, **kwargs):
+        super().__init__(env, process_id, process_name, **kwargs)
+        
+        # 불량품 처리 전략
+        self.rework_strategies = kwargs.get('rework_strategies', {
+            'dimensional_error': 'rework',
+            'surface_defect': 'rework',
+            'material_failure': 'scrap'
+        })
+        
+        # 재처리 공정 연결
+        self.rework_processes = kwargs.get('rework_processes', {})
+        
+    def execute(self, env: simpy.Environment):
+        while True:
+            defective_item = yield self.defective_buffer.get()
+            
+            # 불량 유형 분석
+            defect_type = self.analyze_defect(defective_item)
+            
+            if defect_type in self.rework_strategies:
+                strategy = self.rework_strategies[defect_type]
+                
+                if strategy == 'rework' and defect_type in self.rework_processes:
+                    # 재처리 공정으로 전송
+                    rework_process = self.rework_processes[defect_type]
+                    yield rework_process.input_buffer.put(defective_item)
+                    print(f"[{env.now}] 재처리 전송: {defective_item['id']}")
+                    
+                elif strategy == 'scrap':
+                    # 폐기 처리
+                    yield self.scrap_buffer.put(defective_item)
+                    print(f"[{env.now}] 폐기 처리: {defective_item['id']}")
+                    
+                else:
+                    # 알 수 없는 불량 유형
+                    yield self.unknown_defect_buffer.put(defective_item)
+
+# ❌ DON'T: 모든 불량품을 동일하게 처리
+class SimpleDefectiveHandler(BaseProcess):
+    def execute(self, env):
+        while True:
+            item = yield self.defective_buffer.get()
+            # 모든 불량품을 폐기
+            yield self.scrap_buffer.put(item)
+```
+
+## 자원 최적화 및 병목 해결
+
+### 1. 병목 공정 식별
+```python
+# ✅ DO: 병목 공정 모니터링
+class BottleneckMonitor:
+    def __init__(self, env: simpy.Environment, processes: List[BaseProcess]):
+        self.env = env
+        self.processes = processes
+        self.bottleneck_metrics = {}
+        
+    def start_monitoring(self):
+        """병목 모니터링 시작"""
+        self.env.process(self.monitor_bottlenecks())
+        
+    def monitor_bottlenecks(self):
+        """병목 공정 모니터링"""
+        while True:
+            current_time = self.env.now
+            
+            for process in self.processes:
+                # 대기 시간 계산
+                wait_time = self.calculate_wait_time(process)
+                utilization = self.calculate_utilization(process)
+                
+                self.bottleneck_metrics[process.process_id] = {
+                    'wait_time': wait_time,
+                    'utilization': utilization,
+                    'timestamp': current_time
+                }
+                
+                # 병목 임계값 체크
+                if wait_time > self.max_wait_time or utilization > self.max_utilization:
+                    print(f"[{current_time}] 병목 공정 감지: {process.process_name}")
+                    print(f"  대기시간: {wait_time:.2f}, 사용률: {utilization:.2%}")
+            
+            yield self.env.timeout(10)  # 10 시간마다 체크
+            
+    def calculate_wait_time(self, process):
+        """공정의 평균 대기 시간 계산"""
+        if hasattr(process, 'input_buffer') and process.input_buffer.items:
+            return len(process.input_buffer.items) * process.processing_time
+        return 0
+        
+    def calculate_utilization(self, process):
+        """공정의 사용률 계산"""
+        if hasattr(process, 'machine') and hasattr(process.machine, 'simpy_resource'):
+            return process.machine.simpy_resource.count / process.machine.simpy_resource.capacity
+        return 0
+
+# ❌ DON'T: 병목 모니터링 없음
+class NoMonitoringProcess(BaseProcess):
+    def execute(self, env):
+        # 병목 상황을 인식하지 못함
+        while True:
+            item = yield self.input_buffer.get()
+            yield env.timeout(self.processing_time)
+```
+
+### 2. 동적 자원 할당
+```python
+# ✅ DO: 동적 자원 할당
+class DynamicResourceAllocator:
+    def __init__(self, env: simpy.Environment, processes: List[BaseProcess]):
+        self.env = env
+        self.processes = processes
+        self.available_resources = {}
+        
+    def allocate_resources_dynamically(self):
+        """동적 자원 할당"""
+        while True:
+            current_time = self.env.now
+            
+            # 각 공정의 부하 분석
+            process_loads = self.analyze_process_loads()
+            
+            # 부하가 높은 공정에 추가 자원 할당
+            for process_id, load in process_loads.items():
+                if load > self.high_load_threshold:
+                    self.allocate_additional_resource(process_id)
+                    
+            # 부하가 낮은 공정에서 자원 회수
+            for process_id, load in process_loads.items():
+                if load < self.low_load_threshold:
+                    self.deallocate_resource(process_id)
+                    
+            yield self.env.timeout(20)  # 20 시간마다 재할당
+            
+    def analyze_process_loads(self):
+        """공정별 부하 분석"""
+        loads = {}
+        for process in self.processes:
+            if hasattr(process, 'input_buffer'):
+                queue_length = len(process.input_buffer.items)
+                processing_time = getattr(process, 'processing_time', 1.0)
+                loads[process.process_id] = queue_length * processing_time
+        return loads
+
+# ❌ DON'T: 정적 자원 할당
+class StaticResourceProcess(BaseProcess):
+    def __init__(self, env, process_id, process_name, **kwargs):
+        super().__init__(env, process_id, process_name, **kwargs)
+        # 자원 수량이 고정됨
+        self.machines = [Machine(env, f"machine_{i}", f"기계{i}") for i in range(3)]
+        # 부하에 따라 자원 수량 조정 불가
+```
+
+## 데이터 수집 및 분석
+
+### 1. KPI 모니터링
+```python
+# ✅ DO: 체계적인 KPI 수집
+class KPIMonitor:
+    def __init__(self, env: simpy.Environment):
+        self.env = env
+        self.kpi_data = {
+            'throughput': [],
+            'cycle_time': [],
+            'work_in_process': [],
+            'resource_utilization': [],
+            'quality_metrics': []
+        }
+        
+    def start_monitoring(self):
+        """KPI 모니터링 시작"""
+        self.env.process(self.collect_throughput())
+        self.env.process(self.collect_cycle_time())
+        self.env.process(self.collect_work_in_process())
+        
+    def collect_throughput(self):
+        """생산량 수집"""
+        while True:
+            current_time = self.env.now
+            
+            # 생산량 계산 (시간당)
+            throughput = self.calculate_throughput()
+            self.kpi_data['throughput'].append({
+                'timestamp': current_time,
+                'value': throughput
+            })
+            
+            yield self.env.timeout(1)  # 1 시간마다 수집
+            
+    def calculate_throughput(self):
+        """생산량 계산"""
+        # 실제 구현에서는 생산 완료된 제품 수를 추적
+        return 0  # 예시
+        
+    def get_kpi_summary(self):
+        """KPI 요약 반환"""
+        summary = {}
+        for metric, data in self.kpi_data.items():
+            if data:
+                values = [entry['value'] for entry in data]
+                summary[metric] = {
+                    'current': values[-1] if values else 0,
+                    'average': sum(values) / len(values) if values else 0,
+                    'min': min(values) if values else 0,
+                    'max': max(values) if values else 0
+                }
+        return summary
+
+# ❌ DON'T: KPI 수집 없음
+class NoKPIMonitoring:
+    def execute(self, env):
+        # 성능 지표를 수집하지 않음
+        while True:
+            # 처리 로직만 수행
+            pass
+```
+
+### 2. 실시간 대시보드
+```python
+# ✅ DO: 실시간 모니터링
+class RealTimeDashboard:
+    def __init__(self, env: simpy.Environment, processes: List[BaseProcess]):
+        self.env = env
+        self.processes = processes
+        
+    def start_dashboard(self):
+        """대시보드 시작"""
+        self.env.process(self.update_dashboard())
+        
+    def update_dashboard(self):
+        """대시보드 업데이트"""
+        while True:
+            current_time = self.env.now
+            
+            # 현재 상태 정보 수집
+            status_info = self.collect_status_info()
+            
+            # 대시보드 출력
+            self.display_dashboard(status_info, current_time)
+            
+            yield self.env.timeout(5)  # 5 시간마다 업데이트
+            
+    def collect_status_info(self):
+        """상태 정보 수집"""
+        status = {}
+        for process in self.processes:
+            status[process.process_name] = {
+                'queue_length': len(process.input_buffer.items) if hasattr(process, 'input_buffer') else 0,
+                'status': 'active' if process.is_active else 'idle',
+                'current_batch_size': len(process.current_batch) if hasattr(process, 'current_batch') else 0
+            }
+        return status
+        
+    def display_dashboard(self, status_info, current_time):
+        """대시보드 출력"""
+        print(f"\n=== 시뮬레이션 대시보드 (시간: {current_time}) ===")
+        for process_name, info in status_info.items():
+            print(f"{process_name}: 대기열 {info['queue_length']}, 상태 {info['status']}, 배치 {info['current_batch_size']}")
+        print("=" * 50)
+
+# ❌ DON'T: 상태 정보 출력 없음
+class SilentProcess(BaseProcess):
+    def execute(self, env):
+        # 진행 상황을 알 수 없음
+        while True:
+            item = yield self.input_buffer.get()
+            yield env.timeout(self.processing_time)
+```
+description:
+globs:
+alwaysApply: true
+---

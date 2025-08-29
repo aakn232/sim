@@ -1,0 +1,169 @@
+# SWRL 규칙 및 Pellet 추론기 구현 가이드라인
+
+## 🚨 핵심 원칙
+
+**절대 금지**: 파이썬으로 추론 로직을 직접 구현하는 것
+**필수 요구사항**: 모든 추론은 SWRL 규칙과 Pellet 추론기를 통해 수행
+
+## 🏗️ SWRL 규칙 구현 패턴
+
+### 1. 기본 SWRL 규칙 구조
+```python
+# 올바른 구현 방식
+def _add_swrl_rule(self, swrl_text, rule_name):
+    """SWRL 규칙을 온톨로지에 추가"""
+    try:
+        # SWRL 규칙을 온톨로지에 직접 추가
+        swrl_rule = Imp()
+        swrl_rule.set_as_rule(swrl_text)
+        self.onto.get_namespace("").swrl_rules.append(swrl_rule)
+        return True
+    except Exception as e:
+        print(f"SWRL 규칙 추가 실패: {rule_name} - {e}")
+        return False
+```
+
+### 2. 핵심 SWRL 규칙 예시
+```python
+# 공정 순서 추론 규칙
+PROCESS_SEQUENCE_RULE = """
+Process(?p1) ^ Process(?p2) ^ hasOutput(?p1, ?product) ^ hasInput(?p2, ?product) 
+→ followedBy(?p1, ?p2)
+"""
+
+# 자원 할당 추론 규칙
+RESOURCE_ALLOCATION_RULE = """
+Process(?p) ^ requiresResource(?p, ?r) ^ hasCapacity(?r, ?cap) ^ lessThan(?load, ?cap)
+→ canAllocate(?r, ?p)
+"""
+
+# 병목 공정 식별 규칙
+BOTTLENECK_IDENTIFICATION_RULE = """
+Process(?p) ^ hasProcessingTime(?p, ?time) ^ greaterThan(?time, 30)
+→ isBottleneck(?p)
+"""
+```
+
+## 🔧 Pellet 추론기 구현 패턴
+
+### 1. Pellet 추론기 설정
+```python
+from owlready2 import sync_reasoner_pellet
+
+class PelletReasoner:
+    def __init__(self, ontology):
+        self.onto = ontology
+        self.reasoner = sync_reasoner_pellet
+    
+    def run_reasoning(self):
+        """Pellet 추론기 실행"""
+        try:
+            # Pellet 추론기 실행
+            self.reasoner(self.onto, 
+                         infer_property_values=True, 
+                         infer_data_property_values=True)
+            return True
+        except Exception as e:
+            print(f"Pellet 추론기 실행 실패: {e}")
+            return False
+```
+
+### 2. 추론 결과 추출 패턴
+```python
+def _extract_inference_results(self):
+    """Pellet 추론 결과를 카테고리별로 자동 분류"""
+    try:
+        # 추론 결과를 카테고리별로 분류
+        categorized = {
+            'process_sequences': [],
+            'resource_allocations': [],
+            'buffer_mappings': [],
+            'workflow_configurations': []
+        }
+        
+        # 공정 순서 추출
+        self._extract_process_sequences(categorized)
+        
+        # 자원 할당 추출
+        self._extract_resource_allocations(categorized)
+        
+        # 버퍼 매핑 추출
+        self._extract_buffer_mappings(categorized)
+        
+        return categorized
+    except Exception as e:
+        print(f"추론 결과 추출 실패: {e}")
+        return {}
+```
+
+## 📋 구현 체크리스트
+
+### SWRL 규칙 구현
+- [ ] 모든 추론 로직이 SWRL 규칙으로 정의되었는가?
+- [ ] SWRL 규칙이 온톨로지에 올바르게 추가되었는가?
+- [ ] 규칙 이름과 설명이 명확하게 정의되었는가?
+
+### Pellet 추론기 구현
+- [ ] `sync_reasoner_pellet` 함수를 사용하고 있는가?
+- [ ] 추론기 실행 시 적절한 옵션이 설정되었는가?
+- [ ] 추론 실패 시 예외 처리가 구현되었는가?
+
+### 추론 결과 처리
+- [ ] 추론 결과가 카테고리별로 분류되었는가?
+- [ ] 추출된 결과가 검증 가능한 형태로 저장되었는가?
+- [ ] 추론 결과와 원본 데이터 간의 일관성이 검증되었는가?
+
+## 🧪 테스트 및 검증
+
+### 1. SWRL 규칙 검증
+```python
+def test_swrl_rules(self):
+    """SWRL 규칙이 올바르게 적용되었는지 검증"""
+    # 규칙 개수 확인
+    rule_count = len(self.onto.get_namespace("").swrl_rules)
+    assert rule_count > 0, "SWRL 규칙이 추가되지 않음"
+    
+    # 규칙 내용 검증
+    for rule in self.onto.get_namespace("").swrl_rules:
+        assert rule.rule is not None, "SWRL 규칙이 올바르게 설정되지 않음"
+```
+
+### 2. Pellet 추론기 검증
+```python
+def test_pellet_reasoning(self):
+    """Pellet 추론기가 올바르게 작동하는지 검증"""
+    # 추론 전후 인스턴스 수 비교
+    before_count = len(list(self.onto.instances()))
+    
+    # 추론 실행
+    self.reasoner.run_reasoning()
+    
+    # 추론 후 인스턴스 수 확인
+    after_count = len(list(self.onto.instances()))
+    
+    # 추론이 새로운 인스턴스를 생성했는지 확인
+    assert after_count >= before_count, "추론이 실행되지 않음"
+```
+
+## ⚠️ 주의사항
+
+### 1. 호환성 이슈
+- Owlready2 버전과 Pellet 추론기 호환성 확인
+- SWRL 규칙 문법 오류 시 전체 추론 실패 가능성
+- 규칙 추가 순서에 따른 의존성 고려
+
+### 2. 디버깅 전략
+- 각 SWRL 규칙을 개별적으로 테스트
+- 추론 결과를 단계별로 검증
+- 로그를 통한 추론 과정 추적
+
+## 🔗 관련 파일
+
+- [manufacturing_ontology.py](mdc:onto_scenario/ontology/manufacturing_ontology.py)
+- [swrl_rules.py](mdc:onto_scenario/ontology/swrl_rules.py)
+- [pellet_reasoner.py](mdc:onto_scenario/ontology/pellet_reasoner.py)
+- [reasoning_engine.py](mdc:onto_scenario/reasoning/reasoning_engine.py)
+description:
+globs:
+alwaysApply: true
+---

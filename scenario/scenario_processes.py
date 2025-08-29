@@ -25,7 +25,7 @@ project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, project_root)
 
 # 표준화된 import 그룹: core, Processes, Resource
-from src.core.material_supply_manager import (
+from src.Processes.supply import (
     MaterialSupplyManager,
     SupplyRoute,
     SupplyStrategy,
@@ -73,7 +73,11 @@ def create_material_supply_system(env, all_resources):
     agv_warehouse_lower = transports['warehouse_agvs']['agv_warehouse_lower']
 
     
-    material_supply_manager = MaterialSupplyManager(env)
+    material_supply_manager = MaterialSupplyManager(
+        env=env,
+        process_id="supply_manager",
+        process_name="자재보충관리자"
+    )
     material_resources = [side_panel_sheet, back_sheet, top_cover_sheet, top_support_sheet]
     for resource in material_resources:
         material_supply_manager.configure_material_resource(resource, {

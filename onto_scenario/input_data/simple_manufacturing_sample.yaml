@@ -1,0 +1,126 @@
+simulation_info:
+  simulation_name: "간단한 제조공정 시뮬레이션"
+  description: "기본적인 제조공정 워크플로우 데모"
+  simulation_time: 500
+
+processes:
+  - process_id: "CUTTING_P1"
+    process_name: "절단공정"
+    process_type: "manufacturing"
+    manufacturing_type: "cutting"
+    processing_time: 5.0
+    batch_size: 1
+    required_machines: ["CUTTING_M1"]
+    input_resources:
+      RAW_MATERIAL_1: 1.0
+    output_resources:
+      CUT_PART_1: 1.0
+
+  - process_id: "ASSEMBLY_P1"
+    process_name: "조립공정"
+    process_type: "assembly"
+    assembly_type: "mechanical"
+    processing_time: 10.0
+    batch_size: 1
+    required_machines: ["ASSEMBLY_R1"]
+    assembly_components:
+      - component_id: "CUT_PART_1"
+        quantity: 2
+      - component_id: "CONNECTOR_1"
+        quantity: 1
+    input_resources:
+      CUT_PART_1: 2.0
+      CONNECTOR_1: 1.0
+    output_resources:
+      ASSEMBLED_PRODUCT: 1.0
+
+  - process_id: "TRANSPORT_P1"
+    process_name: "운송공정"
+    process_type: "transport"
+    transport_type: "agv"
+    from_location: "CUTTING_STATION"
+    to_location: "ASSEMBLY_STATION"
+    loading_time: 1.0
+    transport_time: 3.0
+    unloading_time: 1.0
+    capacity: 5
+    processing_time: 5.0
+
+resources:
+  - resource_id: "CUTTING_M1"
+    name: "절단기계1"
+    resource_type: "machine"
+    capacity: 1
+    processing_time: 5.0
+    machine_type: "cutting"
+
+  - resource_id: "ASSEMBLY_R1"
+    name: "조립로봇1"
+    resource_type: "machine"
+    capacity: 1
+    processing_time: 10.0
+    machine_type: "robot"
+
+  - resource_id: "INPUT_BUFFER"
+    name: "입력버퍼"
+    resource_type: "buffer"
+    capacity: 20
+    buffer_type: "raw_material"
+    initial_quantity: 10
+
+  - resource_id: "OUTPUT_BUFFER"
+    name: "출력버퍼"
+    resource_type: "buffer"
+    capacity: 15
+    buffer_type: "finished_product"
+    initial_quantity: 0
+
+  - resource_id: "AGV_1"
+    name: "AGV1"
+    resource_type: "transport"
+    capacity: 5
+    transport_speed: 2.0
+    transport_type: "agv"
+
+  - resource_id: "RAW_MATERIAL_1"
+    name: "원자재1"
+    resource_type: "product"
+    product_type: "raw_material"
+
+  - resource_id: "CUT_PART_1"
+    name: "절단부품1"
+    resource_type: "product"
+    product_type: "semi_finished"
+
+  - resource_id: "CONNECTOR_1"
+    name: "연결부품1"
+    resource_type: "product"
+    product_type: "raw_material"
+
+  - resource_id: "ASSEMBLED_PRODUCT"
+    name: "조립완성품"
+    resource_type: "product"
+    product_type: "finished_product"
+
+flows:
+  - flow_id: "SIMPLE_CHAIN"
+    flow_name: "간단한 순차공정"
+    flow_type: "process_chain"
+    process_sequence:
+      - "CUTTING_P1"
+      - "TRANSPORT_P1"
+      - "ASSEMBLY_P1"
+
+  - flow_id: "SIMPLE_PIPELINE"
+    flow_name: "간단한 파이프라인"
+    flow_type: "pipeline"
+    pipeline_stages:
+      - stage_id: "STAGE1"
+        process_id: "CUTTING_P1"
+        stage_order: 1
+      - stage_id: "STAGE2"
+        process_id: "ASSEMBLY_P1"
+        stage_order: 2
+    continuous_generation:
+      enabled: true
+      generation_interval: 15.0

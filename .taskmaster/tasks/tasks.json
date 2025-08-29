@@ -1,0 +1,334 @@
+{
+  "simulation-autogen": {
+    "tasks": [
+      {
+        "id": 1,
+        "title": "Analyze Existing Scenarios and Framework",
+        "description": "Analyze the existing hardcoded scenarios in the 'scenario' folder and the framework in the 'src' folder to understand the required simulation objects and their interactions.",
+        "details": "Review the implementation of Process, Resource, and Flow objects in the existing scenarios. Identify all parameters and configurations needed to replicate them. This corresponds to Phase 1: 'scenario 폴더 시나리오 분석을 통한 객체 요구사항 파악'.",
+        "testStrategy": "Produce a document outlining the required objects, their parameters, and their relationships, which will serve as the basis for the schema design.",
+        "priority": "high",
+        "dependencies": [],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 2,
+        "title": "Design Process Information Schema (JSON/YAML)",
+        "description": "Define a structured schema for the process information input file (JSON or YAML) that will be used to auto-generate simulations.",
+        "details": "The schema must define elements for processes (ID, type, parameters), resources (ID, capacity), and flows (connections, dependencies). This corresponds to '공정 정보 스키마 정의'.",
+        "testStrategy": "The schema is validated against the requirements gathered in Task 1. A sample schema file (e.g., schema.json) should be created.",
+        "priority": "high",
+        "dependencies": [
+          1
+        ],
+        "status": "done",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Design Process Schema Section",
+            "description": "Define schema for process information including ID, type, parameters, and process-specific attributes",
+            "details": "Design JSON/YAML schema structure for ManufacturingProcess, AssemblyProcess, TransportProcess, QualityControlProcess with their respective parameters and validation rules",
+            "status": "done",
+            "dependencies": [],
+            "parentTaskId": 2
+          },
+          {
+            "id": 2,
+            "title": "Design Resource Schema Section",
+            "description": "Define schema for resource information including ID, type, capacity, and resource-specific attributes",
+            "details": "Design JSON/YAML schema structure for Machine, Buffer, Worker, Transport resources with their respective parameters and validation rules",
+            "status": "done",
+            "dependencies": [],
+            "parentTaskId": 2
+          },
+          {
+            "id": 3,
+            "title": "Design Flow Schema Section",
+            "description": "Define schema for flow information including connections, dependencies, and workflow patterns",
+            "details": "Design JSON/YAML schema structure for ProcessChain, MultiGroupFlow, AdvancedWorkflow with their respective parameters and validation rules",
+            "status": "done",
+            "dependencies": [],
+            "parentTaskId": 2
+          },
+          {
+            "id": 4,
+            "title": "Create JSON Schema Definition and Sample Files",
+            "description": "Write formal JSON Schema definition and create sample input files demonstrating the schema usage",
+            "details": "Create schema.json file with complete validation rules, and create sample_process_info.json and sample_process_info.yaml files showing proper usage of the defined schema",
+            "status": "done",
+            "dependencies": [],
+            "parentTaskId": 2
+          }
+        ]
+      },
+      {
+        "id": 3,
+        "title": "Develop Process Information Parser",
+        "description": "Create a Python module to parse the process information file (JSON/YAML) according to the defined schema.",
+        "details": "The parser will read the input file and convert it into structured Python data objects (e.g., dictionaries or data classes) that the object generator can use. This is the '정보 파싱' step in the architecture.",
+        "testStrategy": "Write unit tests that feed valid and invalid JSON/YAML files to the parser and verify that it produces the correct data structures or raises appropriate errors.",
+        "priority": "high",
+        "dependencies": [
+          2
+        ],
+        "status": "done",
+        "subtasks": []
+      },
+      {
+        "id": 4,
+        "title": "Implement Simulation Resource Object Generator",
+        "description": "Develop a component that automatically creates simulation resource objects based on the parsed process information.",
+        "status": "done",
+        "dependencies": [
+          3
+        ],
+        "priority": "high",
+        "details": "This generator will instantiate resource objects from the existing framework, such as Machine, Buffer, Worker, and Transport, using the data provided by the parser (Task 3).",
+        "testStrategy": "Verify that for a given input, the correct number and type of resource objects are created with the specified properties (e.g., capacity, name).",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Design Resource Generator Interface and Factory",
+            "description": "Define the core structure and factory logic for the resource generator, which will map parsed data to resource object classes.",
+            "status": "done",
+            "dependencies": [],
+            "details": "Design a factory pattern that takes parsed resource definitions from Task 3. The factory will be responsible for identifying the resource type (Machine, Buffer, Worker, Transport) and delegating the instantiation to the appropriate builder function or class.",
+            "testStrategy": "Write unit tests for the factory mapping logic to ensure it correctly identifies and selects the right constructor/builder for each resource type string (e.g., 'machine', 'buffer')."
+          },
+          {
+            "id": 2,
+            "title": "Implement Instantiation for Machine and Buffer Objects",
+            "description": "Write the implementation logic to create instances of `Machine` and `Buffer` objects from the parsed data.",
+            "status": "done",
+            "dependencies": [
+              1
+            ],
+            "details": "Using the factory designed in the previous subtask, implement the specific logic to read properties like 'name', 'capacity' (for Buffer), and other parameters from the parsed data and instantiate the `Machine` and `Buffer` classes from the simulation framework.",
+            "testStrategy": "Create unit tests using mock parsed data for various machines and buffers. Verify that the returned objects are of the correct class and that all their properties (e.g., `machine.name`, `buffer.capacity`) are initialized with the correct values."
+          },
+          {
+            "id": 3,
+            "title": "Implement Instantiation for Worker and Transport Objects",
+            "description": "Write the implementation logic to create instances of `Worker` and `Transport` objects from the parsed data.",
+            "status": "done",
+            "dependencies": [
+              1
+            ],
+            "details": "Extend the generator to handle the creation of mobile resources. Implement the logic to read properties specific to `Worker` and `Transport` entities (e.g., 'speed', 'quantity') and instantiate them accordingly.",
+            "testStrategy": "Write unit tests with mock parsed data for workers and transport units. Assert that the correct number of objects are created and that their attributes are set correctly based on the input data."
+          }
+        ]
+      },
+      {
+        "id": 5,
+        "title": "Implement Simulation Process and Flow Object Generator",
+        "description": "Develop a component that automatically creates simulation process and flow objects.",
+        "details": "This generator will instantiate process objects (Manufacturing, Assembly, etc.) and flow objects (ProcessChain, Workflow) and connect them according to the parsed process information. It will link processes to the resources created in Task 4.",
+        "testStrategy": "Verify that process and flow objects are created correctly and that their internal dependencies (e.g., a process using a specific machine) are properly established.",
+        "priority": "high",
+        "dependencies": [
+          4
+        ],
+        "status": "done",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Develop Process Object Generation Logic",
+            "description": "Create logic to instantiate Process objects (ManufacturingProcess, AssemblyProcess, TransportProcess, QualityControlProcess) from parsed process information",
+            "details": "Implement factory methods for different process types, handle process parameters, and validate process configurations",
+            "status": "done",
+            "dependencies": [],
+            "parentTaskId": 5
+          },
+          {
+            "id": 2,
+            "title": "Develop Flow Object Generation Logic",
+            "description": "Create logic to instantiate Flow objects (ProcessChain, MultiGroupFlow, AdvancedWorkflow) from parsed flow information",
+            "details": "Implement factory methods for different flow types, handle flow parameters, and establish process sequencing logic",
+            "status": "done",
+            "dependencies": [],
+            "parentTaskId": 5
+          },
+          {
+            "id": 3,
+            "title": "Implement Process-Flow Integration and Resource Assignment",
+            "description": "Connect Process and Flow objects together and assign appropriate resources to processes",
+            "details": "Implement logic to link processes with flows, assign resources created in Task 4 to processes, and validate the complete simulation object structure",
+            "status": "done",
+            "dependencies": [],
+            "parentTaskId": 5
+          }
+        ]
+      },
+      {
+        "id": 6,
+        "title": "Develop Simulation Execution Engine",
+        "description": "Create the main engine that takes the generated objects, initializes the SimPy environment, and runs the simulation.",
+        "status": "done",
+        "dependencies": [
+          5
+        ],
+        "priority": "high",
+        "details": "This engine will orchestrate the entire simulation run, from setup to execution and result collection, using the objects generated in Tasks 4 and 5. This corresponds to '시뮬레이션 실행 엔진'.",
+        "testStrategy": "Run a simple, auto-generated simulation and confirm that the SimPy environment executes without errors and produces output logs.",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Initialize and Configure SimPy Environment",
+            "description": "Create the core function to set up a new SimPy environment for each simulation run.",
+            "status": "done",
+            "dependencies": [],
+            "details": "This involves creating a `simpy.Environment()` instance and configuring any global simulation parameters, such as the simulation's end time.",
+            "testStrategy": "Write a unit test to ensure a SimPy environment object is created successfully and can be configured with a specific end time."
+          },
+          {
+            "id": 2,
+            "title": "Integrate Simulation Objects into SimPy Environment",
+            "description": "Develop the logic to take the generated process and resource objects and register them with the SimPy environment.",
+            "status": "done",
+            "dependencies": [
+              1
+            ],
+            "details": "This subtask will iterate through the objects created in Task 5 (processes, flows) and add their corresponding SimPy processes to the environment using `env.process()`.",
+            "testStrategy": "Using a mock set of simulation objects, verify that they are correctly registered as processes within a test SimPy environment."
+          },
+          {
+            "id": 3,
+            "title": "Implement Simulation Execution and Result Collection",
+            "description": "Implement the mechanism to run the simulation until completion and collect the results.",
+            "status": "done",
+            "dependencies": [
+              2
+            ],
+            "details": "This involves calling `env.run()` to start the simulation. It should also include logic to capture logs, metrics, or any other output generated during the run, storing them in a structured format.",
+            "testStrategy": "Run a simple, complete simulation. Verify that the `env.run()` command executes and that predefined output (e.g., log messages, completion time) is captured correctly."
+          }
+        ]
+      },
+      {
+        "id": 7,
+        "title": "Convert Existing Scenarios to New Schema Format",
+        "description": "Manually convert the hardcoded scenarios from the 'scenario' folder into the new JSON/YAML process information format.",
+        "details": "This task is a prerequisite for the verification system. Each existing scenario will have a corresponding process information file. This is the '기존 scenario 시나리오를 공정 정보로 변환' step.",
+        "testStrategy": "The created files must conform to the schema defined in Task 2 and represent the logic of the original hardcoded scenarios.",
+        "priority": "medium",
+        "dependencies": [
+          2
+        ],
+        "status": "in-progress",
+        "subtasks": []
+      },
+      {
+        "id": 8,
+        "title": "Implement Verification System",
+        "description": "Build a system to compare the results of the auto-generated simulation with the results of the original hardcoded scenarios.",
+        "details": "The system will run both the original scenario and the auto-generated version (using the file from Task 7) and compare key output metrics to ensure they are identical. This is a key success metric.",
+        "testStrategy": "The verification test passes if the output logs and key performance indicators from both simulation runs match exactly.",
+        "priority": "high",
+        "dependencies": [
+          6,
+          7
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Design and Implement User Database Schema",
+            "description": "Create the necessary database table(s) to store user information, including credentials and profile data, to support authentication.",
+            "dependencies": [],
+            "details": "Using a database migration tool, create a 'users' table. The table should include columns such as 'id' (primary key), 'email' (unique, indexed), 'username' (unique), 'password_hash' (string), 'created_at', and 'updated_at'. Ensure constraints and data types are appropriate for security and performance.",
+            "status": "pending",
+            "testStrategy": "Run the migration and verify the schema in a test database. Write a unit test to confirm the 'users' table and its columns are created correctly. Test rollback functionality of the migration."
+          },
+          {
+            "id": 2,
+            "title": "Implement User Registration API Endpoint",
+            "description": "Develop a public API endpoint for new users to create an account. This includes input validation, password hashing, and storing the new user record in the database.",
+            "dependencies": [],
+            "details": "Create a `POST /api/auth/register` endpoint. It must accept 'email', 'username', and 'password'. Implement validation for email format and password strength. Use a strong hashing algorithm like bcrypt to hash the password before saving the new user record. On success, return a 201 status code and the created user's public data (excluding the password hash).",
+            "status": "pending",
+            "testStrategy": "Write integration tests to cover successful registration, registration with a duplicate email/username, and registration with invalid data (e.g., weak password, malformed email). Verify that the password stored in the database is properly hashed."
+          },
+          {
+            "id": 3,
+            "title": "Implement User Login API Endpoint with JWT Generation",
+            "description": "Develop an API endpoint for users to log in. Upon successful authentication by verifying credentials, generate and return a JSON Web Token (JWT).",
+            "dependencies": [],
+            "details": "Create a `POST /api/auth/login` endpoint that accepts 'email' and 'password'. Retrieve the user by email and use the hashing library's compare function to verify the password. If credentials are valid, generate a signed JWT containing the user's ID and an expiration date. Return the JWT in the response body.",
+            "status": "pending",
+            "testStrategy": "Write integration tests for successful login with correct credentials, failed login with an incorrect password, and failed login for a non-existent user. Verify that a valid, signed JWT with the correct payload and expiration is returned on success."
+          },
+          {
+            "id": 4,
+            "title": "Create Authentication Middleware for Protected Routes",
+            "description": "Implement middleware to secure specific API routes, ensuring only authenticated users with a valid JWT can access them.",
+            "dependencies": [],
+            "details": "Create a middleware function that extracts the JWT from the 'Authorization: Bearer <token>' header. It must verify the token's signature and check for expiration. If the token is valid, decode its payload, attach the user's identity to the request object, and pass control to the next handler. If the token is missing or invalid, the middleware must return a 401 Unauthorized error.",
+            "status": "pending",
+            "testStrategy": "Create a sample protected endpoint (e.g., `GET /api/me`). Write integration tests to access this endpoint without a token (expect 401), with an invalid/expired token (expect 401), and with a valid token obtained from the login endpoint (expect 200 and user data)."
+          }
+        ]
+      },
+      {
+        "id": 9,
+        "title": "Performance Optimization and Bug Fixing",
+        "description": "Analyze the performance of the auto-generation and simulation process, and fix any bugs identified during verification.",
+        "details": "Based on the results from the verification system (Task 8), identify and resolve any discrepancies or performance bottlenecks in the generation or execution process.",
+        "testStrategy": "All verification tests from Task 8 must pass consistently. Performance improvements can be measured by profiling the simulation setup and run time.",
+        "priority": "medium",
+        "dependencies": [
+          8
+        ],
+        "status": "pending",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Develop User Authentication API Endpoints",
+            "description": "Create the backend infrastructure for user registration and login, including database schema and API endpoints.",
+            "dependencies": [],
+            "details": "Define a 'users' table with fields for id, email, and hashed_password. Implement a '/register' endpoint (POST) to create a new user, ensuring password hashing (e.g., using bcrypt). Implement a '/login' endpoint (POST) that validates credentials and returns a JWT (JSON Web Token) upon success.",
+            "status": "pending",
+            "testStrategy": "Use an API testing tool like Postman to send requests to the /register and /login endpoints. Write unit tests for the password hashing and token generation logic. Write integration tests to verify the full registration and login flow."
+          },
+          {
+            "id": 2,
+            "title": "Build Frontend Registration and Login Forms",
+            "description": "Create the user interface components for the registration and login pages, including input fields and basic client-side validation.",
+            "dependencies": [],
+            "details": "Using a frontend framework (e.g., React, Vue), create two new pages/routes: '/login' and '/register'. The registration form should include fields for email, password, and password confirmation. The login form should have fields for email and password. Implement basic client-side validation for email format and password presence.",
+            "status": "pending",
+            "testStrategy": "Perform component testing using a library like Jest or Vitest to verify that the forms render correctly and that client-side validation logic works as expected. Conduct manual UI testing across different browsers to check for layout and responsiveness issues."
+          },
+          {
+            "id": 3,
+            "title": "Integrate Frontend with Authentication API and Manage State",
+            "description": "Connect the frontend forms to the backend API endpoints and manage the user's authentication state globally within the application.",
+            "dependencies": [],
+            "details": "Wire up the 'onSubmit' handlers for the login and registration forms to make API calls to the backend. Upon successful login, store the received JWT in a secure manner (e.g., HttpOnly cookie). Implement a global state management solution (e.g., Context API, Redux) to track the user's authentication status. Implement protected routes that redirect unauthenticated users to the login page.",
+            "status": "pending",
+            "testStrategy": "Conduct end-to-end (E2E) testing using a framework like Cypress or Playwright. Test the full user journey: registration, logout, login, accessing a protected route, and being redirected from a protected route when logged out. Manually test the flow to ensure a smooth user experience."
+          }
+        ]
+      },
+      {
+        "id": 10,
+        "title": "Finalize Documentation and User Guide",
+        "description": "Create comprehensive documentation for the auto-generation system.",
+        "details": "Documentation should include a detailed explanation of the process information schema, a user guide on how to create new simulation files, and an overview of the system architecture.",
+        "testStrategy": "A team member unfamiliar with the project can successfully create and run a new simulation using only the documentation.",
+        "priority": "medium",
+        "dependencies": [
+          9
+        ],
+        "status": "pending",
+        "subtasks": []
+      }
+    ],
+    "metadata": {
+      "created": "2025-08-29T20:18:34.660Z",
+      "updated": "2025-08-29T21:20:32.206Z",
+      "description": "Tasks for simulation-autogen context"
+    }
+  }
+}

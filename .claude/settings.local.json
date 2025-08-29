@@ -18,7 +18,11 @@
       "Read(**/__pycache__/**)",
       "Read(visualizations/**)",
       "Read(docs/**)",
-      "Read(자료/**)"
+      "Read(자료/**)",
+      "Read(swrl_rules.pdf)",
+      "Read(.github/**)",
+      "Read(.cursor/**)",
+      "Read(.vscode/**)"
     ],
     "ask": [],
     "defaultMode": "plan"

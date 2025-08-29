@@ -1,0 +1,339 @@
+{
+  "simulation_info": {
+    "simulation_name": "냉장고 제조공정 시뮬레이션",
+    "description": "4개 라인 파이프라인 기반 냉장고 제조공정 자동 생성 시뮬레이션",
+    "simulation_time": 1000
+  },
+  "processes": [
+    {
+      "process_id": "BLANKING_P1",
+      "process_name": "블랭킹공정_라인1",
+      "process_type": "manufacturing",
+      "manufacturing_type": "blanking",
+      "processing_time": 10.0,
+      "batch_size": 1,
+      "required_machines": ["PRESS_M1"],
+      "input_resources": {
+        "R_SIDE_S": 1.0
+      },
+      "output_resources": {
+        "R_SIDE_P": 1.0
+      }
+    },
+    {
+      "process_id": "DRAWING_P1", 
+      "process_name": "드로잉공정_라인1",
+      "process_type": "manufacturing",
+      "manufacturing_type": "drawing",
+      "processing_time": 15.0,
+      "batch_size": 1,
+      "required_machines": ["PRESS_M1"],
+      "input_resources": {
+        "R_SIDE_P": 1.0
+      },
+      "output_resources": {
+        "R_SIDE_P": 1.0
+      }
+    },
+    {
+      "process_id": "PIERCING_P1",
+      "process_name": "피어싱공정_라인1",
+      "process_type": "manufacturing", 
+      "manufacturing_type": "piercing",
+      "processing_time": 12.0,
+      "batch_size": 1,
+      "required_machines": ["PRESS_M1"],
+      "input_resources": {
+        "R_SIDE_P": 1.0
+      },
+      "output_resources": {
+        "R_SIDE_P": 1.0
+      }
+    },
+    {
+      "process_id": "DOOR_ASSEMBLY_P1",
+      "process_name": "도어조립공정_라인1",
+      "process_type": "assembly",
+      "assembly_type": "mechanical",
+      "processing_time": 25.0,
+      "batch_size": 1,
+      "required_machines": ["ASSEMBLY_R1"],
+      "assembly_components": [
+        {
+          "component_id": "R_SIDE_P",
+          "quantity": 2
+        },
+        {
+          "component_id": "R_BACK_P",
+          "quantity": 1
+        }
+      ],
+      "input_resources": {
+        "R_SIDE_P": 2.0,
+        "R_BACK_P": 1.0
+      },
+      "output_resources": {
+        "R_DOOR_SHELL": 1.0
+      }
+    },
+    {
+      "process_id": "FILLING_P1",
+      "process_name": "발포충진공정_라인1",
+      "process_type": "manufacturing",
+      "manufacturing_type": "forming",
+      "processing_time": 50.0,
+      "batch_size": 1,
+      "required_machines": ["FILLING_M1"],
+      "input_resources": {
+        "R_DOOR_SHELL": 1.0
+      },
+      "output_resources": {
+        "R_MAIN_BODY": 1.0
+      }
+    },
+    {
+      "process_id": "FINAL_ASSEMBLY_P1",
+      "process_name": "최종조립공정_라인1",
+      "process_type": "assembly",
+      "assembly_type": "mechanical",
+      "processing_time": 20.0,
+      "batch_size": 1,
+      "required_machines": ["FINAL_R1"],
+      "assembly_components": [
+        {
+          "component_id": "R_MAIN_BODY",
+          "quantity": 1
+        },
+        {
+          "component_id": "R_HINGE",
+          "quantity": 2
+        },
+        {
+          "component_id": "R_FUNC_PART",
+          "quantity": 1
+        }
+      ],
+      "input_resources": {
+        "R_MAIN_BODY": 1.0,
+        "R_HINGE": 2.0,
+        "R_FUNC_PART": 1.0
+      },
+      "output_resources": {
+        "R_FINAL": 1.0
+      }
+    },
+    {
+      "process_id": "INSPECTION_P1",
+      "process_name": "품질검사공정_라인1",
+      "process_type": "quality_control",
+      "processing_time": 15.0,
+      "batch_size": 1,
+      "required_machines": ["INSPECT_M1"],
+      "input_resources": {
+        "R_FINAL": 1.0
+      },
+      "output_resources": {
+        "R_FINAL": 1.0
+      }
+    },
+    {
+      "process_id": "T_PALLET_TO_UNIT1_SIDE",
+      "process_name": "사이드팰릿→Unit1 운송",
+      "process_type": "transport",
+      "transport_type": "conveyor",
+      "from_location": "PALLET_SIDE",
+      "to_location": "UNIT1_INPUT",
+      "loading_time": 1.0,
+      "transport_time": 2.0,
+      "unloading_time": 1.0,
+      "capacity": 10,
+      "processing_time": 4.0
+    }
+  ],
+  "resources": [
+    {
+      "resource_id": "PRESS_M1",
+      "name": "프레스기계1",
+      "resource_type": "machine",
+      "capacity": 1,
+      "processing_time": 1.0,
+      "machine_type": "press"
+    },
+    {
+      "resource_id": "ASSEMBLY_R1", 
+      "name": "도어조립로봇1",
+      "resource_type": "machine",
+      "capacity": 1,
+      "processing_time": 25.0,
+      "machine_type": "assembly"
+    },
+    {
+      "resource_id": "FILLING_M1",
+      "name": "발포충진기1",
+      "resource_type": "machine",
+      "capacity": 1,
+      "processing_time": 50.0,
+      "machine_type": "filling"
+    },
+    {
+      "resource_id": "FINAL_R1",
+      "name": "최종조립로봇1",
+      "resource_type": "machine",
+      "capacity": 1,
+      "processing_time": 20.0,
+      "machine_type": "assembly"
+    },
+    {
+      "resource_id": "INSPECT_M1",
+      "name": "품질검사기1",
+      "resource_type": "machine",
+      "capacity": 1,
+      "processing_time": 15.0,
+      "machine_type": "inspection"
+    },
+    {
+      "resource_id": "PALLET_SIDE",
+      "name": "사이드패널 팰릿 버퍼",
+      "resource_type": "buffer",
+      "capacity": 50,
+      "buffer_type": "raw_material",
+      "initial_quantity": 30
+    },
+    {
+      "resource_id": "BUFFER1_L1",
+      "name": "Unit1→Unit2 버퍼 라인1",
+      "resource_type": "buffer",
+      "capacity": 25,
+      "buffer_type": "intermediate",
+      "initial_quantity": 0
+    },
+    {
+      "resource_id": "BUFFER2_L1",
+      "name": "Unit2 버퍼 라인1",
+      "resource_type": "buffer", 
+      "capacity": 25,
+      "buffer_type": "intermediate",
+      "initial_quantity": 0
+    },
+    {
+      "resource_id": "CONV_PALLET_SIDE",
+      "name": "사이드팰릿→Unit1 컨베이어",
+      "resource_type": "transport",
+      "capacity": 10,
+      "transport_speed": 1.5,
+      "transport_type": "conveyor"
+    },
+    {
+      "resource_id": "AGV_U1_B1_L1",
+      "name": "Unit1→Buffer1 라인1 AGV",
+      "resource_type": "transport",
+      "capacity": 3,
+      "transport_speed": 2.0,
+      "transport_type": "agv"
+    },
+    {
+      "resource_id": "R_SIDE_S",
+      "name": "사이드패널시트",
+      "resource_type": "product",
+      "product_type": "raw_material"
+    },
+    {
+      "resource_id": "R_SIDE_P",
+      "name": "사이드패널",
+      "resource_type": "product",
+      "product_type": "semi_finished"
+    },
+    {
+      "resource_id": "R_BACK_P",
+      "name": "백패널",
+      "resource_type": "product",
+      "product_type": "semi_finished"
+    },
+    {
+      "resource_id": "R_DOOR_SHELL",
+      "name": "도어쉘조립체",
+      "resource_type": "product",
+      "product_type": "semi_finished"
+    },
+    {
+      "resource_id": "R_MAIN_BODY",
+      "name": "냉장고본체",
+      "resource_type": "product", 
+      "product_type": "semi_finished"
+    },
+    {
+      "resource_id": "R_HINGE",
+      "name": "힌지",
+      "resource_type": "product",
+      "product_type": "semi_finished"
+    },
+    {
+      "resource_id": "R_FUNC_PART",
+      "name": "기능부품",
+      "resource_type": "product",
+      "product_type": "semi_finished"
+    },
+    {
+      "resource_id": "R_FINAL",
+      "name": "완성냉장고",
+      "resource_type": "product",
+      "product_type": "finished_product"
+    }
+  ],
+  "flows": [
+    {
+      "flow_id": "UNIT1_CHAIN_L1",
+      "flow_name": "Unit1 공정체인 라인1",
+      "flow_type": "process_chain",
+      "process_sequence": [
+        "BLANKING_P1",
+        "DRAWING_P1", 
+        "PIERCING_P1"
+      ]
+    },
+    {
+      "flow_id": "UNIT2_CHAIN_L1",
+      "flow_name": "Unit2 공정체인 라인1",
+      "flow_type": "process_chain",
+      "process_sequence": [
+        "DOOR_ASSEMBLY_P1",
+        "FILLING_P1"
+      ]
+    },
+    {
+      "flow_id": "UNIT3_CHAIN_L1",
+      "flow_name": "Unit3 공정체인 라인1",
+      "flow_type": "process_chain",
+      "process_sequence": [
+        "FINAL_ASSEMBLY_P1",
+        "INSPECTION_P1"
+      ]
+    },
+    {
+      "flow_id": "PIPELINE_L1",
+      "flow_name": "냉장고 제조 파이프라인 라인1",
+      "flow_type": "pipeline",
+      "pipeline_stages": [
+        {
+          "stage_id": "STAGE1_L1",
+          "process_id": "UNIT1_CHAIN_L1",
+          "stage_order": 1
+        },
+        {
+          "stage_id": "STAGE2_L1", 
+          "process_id": "UNIT2_CHAIN_L1",
+          "stage_order": 2
+        },
+        {
+          "stage_id": "STAGE3_L1",
+          "process_id": "UNIT3_CHAIN_L1", 
+          "stage_order": 3
+        }
+      ],
+      "continuous_generation": {
+        "enabled": true,
+        "generation_interval": 10.0
+      }
+    }
+  ]
+}

@@ -1,0 +1,425 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Manufacturing Resource Schema",
+  "description": "Schema for defining manufacturing resources that will be automatically converted to simulation objects",
+  "type": "object",
+  "definitions": {
+    "ResourceBase": {
+      "type": "object",
+      "properties": {
+        "resource_id": {
+          "type": "string",
+          "description": "Unique identifier for the resource",
+          "pattern": "^[A-Z0-9_]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Human-readable name for the resource"
+        },
+        "resource_type": {
+          "type": "string",
+          "enum": ["machine", "buffer", "worker", "transport", "product"],
+          "description": "Type of manufacturing resource"
+        },
+        "is_available": {
+          "type": "boolean",
+          "default": true,
+          "description": "Whether the resource is available for use"
+        },
+        "properties": {
+          "type": "object",
+          "description": "Additional properties specific to the resource"
+        }
+      },
+      "required": ["resource_id", "name", "resource_type"]
+    },
+    "Machine": {
+      "allOf": [
+        { "$ref": "#/definitions/ResourceBase" },
+        {
+          "type": "object",
+          "properties": {
+            "resource_type": {
+              "const": "machine"
+            },
+            "capacity": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Number of items the machine can process simultaneously"
+            },
+            "processing_time": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Default processing time for operations on this machine"
+            },
+            "failure_probability": {
+              "type": ["number", "null"],
+              "minimum": 0,
+              "maximum": 1,
+              "description": "Probability of machine failure per operation (null to disable)"
+            },
+            "mean_time_to_failure": {
+              "type": ["number", "null"],
+              "minimum": 0,
+              "description": "Average time between failures (null to disable)"
+            },
+            "mean_time_to_repair": {
+              "type": ["number", "null"],
+              "minimum": 0,
+              "description": "Average time required for repairs (null to disable)"
+            },
+            "setup_time": {
+              "type": "number",
+              "minimum": 0,
+              "default": 0,
+              "description": "Time required for machine setup between different operations"
+            },
+            "machine_type": {
+              "type": "string",
+              "enum": ["press", "robot", "assembly", "filling", "inspection", "warehouse", "cutting", "drilling"],
+              "description": "Specific type of machine"
+            },
+            "skill_requirements": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Skills required to operate this machine"
+            }
+          },
+          "required": ["capacity", "processing_time", "machine_type"]
+        }
+      ]
+    },
+    "Buffer": {
+      "allOf": [
+        { "$ref": "#/definitions/ResourceBase" },
+        {
+          "type": "object",
+          "properties": {
+            "resource_type": {
+              "const": "buffer"
+            },
+            "capacity": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Maximum number of items the buffer can hold"
+            },
+            "buffer_type": {
+              "type": "string",
+              "enum": ["raw_material", "intermediate", "finished_product", "pallet", "temporary"],
+              "description": "Type of buffer based on what it stores"
+            },
+            "policy": {
+              "type": "string",
+              "enum": ["FIFO", "LIFO", "PRIORITY"],
+              "default": "FIFO",
+              "description": "Buffer retrieval policy"
+            },
+            "initial_quantity": {
+              "type": "number",
+              "minimum": 0,
+              "default": 0,
+              "description": "Initial quantity of items in the buffer"
+            },
+            "min_threshold": {
+              "type": "number",
+              "minimum": 0,
+              "default": 0,
+              "description": "Minimum threshold that triggers replenishment"
+            },
+            "max_threshold": {
+              "type": ["number", "null"],
+              "minimum": 0,
+              "description": "Maximum threshold for overflow prevention (null means no limit)"
+            },
+            "location": {
+              "type": "string",
+              "description": "Physical location of the buffer"
+            },
+            "connected_processes": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Process IDs that are connected to this buffer"
+            }
+          },
+          "required": ["capacity", "buffer_type"]
+        }
+      ]
+    },
+    "Worker": {
+      "allOf": [
+        { "$ref": "#/definitions/ResourceBase" },
+        {
+          "type": "object",
+          "properties": {
+            "resource_type": {
+              "const": "worker"
+            },
+            "capacity": {
+              "type": "integer",
+              "minimum": 1,
+              "default": 1,
+              "description": "Number of simultaneous tasks the worker can handle"
+            },
+            "skills": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "skill_name": {
+                    "type": "string"
+                  },
+                  "skill_level": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10
+                  }
+                },
+                "required": ["skill_name", "skill_level"]
+              },
+              "description": "Skills and proficiency levels of the worker"
+            },
+            "shift_schedule": {
+              "type": "object",
+              "properties": {
+                "start_time": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "end_time": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "break_duration": {
+                  "type": "number",
+                  "minimum": 0,
+                  "default": 0
+                }
+              },
+              "required": ["start_time", "end_time"]
+            },
+            "productivity_factor": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 2,
+              "default": 1.0,
+              "description": "Worker productivity multiplier (1.0 = normal, >1.0 = faster, <1.0 = slower)"
+            },
+            "error_rate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1,
+              "default": 0.01,
+              "description": "Probability of making an error per operation"
+            }
+          },
+          "required": ["skills"]
+        }
+      ]
+    },
+    "Transport": {
+      "allOf": [
+        { "$ref": "#/definitions/ResourceBase" },
+        {
+          "type": "object",
+          "properties": {
+            "resource_type": {
+              "const": "transport"
+            },
+            "capacity": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "Maximum number of items that can be transported at once"
+            },
+            "transport_speed": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Speed of transport (distance units per time unit)"
+            },
+            "transport_type": {
+              "type": "string",
+              "enum": ["agv", "conveyor", "crane", "forklift", "manual"],
+              "description": "Type of transport equipment"
+            },
+            "loading_time": {
+              "type": "number",
+              "minimum": 0,
+              "default": 1.0,
+              "description": "Time required to load items onto transport"
+            },
+            "unloading_time": {
+              "type": "number",
+              "minimum": 0,
+              "default": 1.0,
+              "description": "Time required to unload items from transport"
+            },
+            "routes": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "from_location": {
+                    "type": "string"
+                  },
+                  "to_location": {
+                    "type": "string"
+                  },
+                  "distance": {
+                    "type": "number",
+                    "minimum": 0
+                  },
+                  "travel_time": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "required": ["from_location", "to_location"]
+              },
+              "description": "Available transport routes"
+            },
+            "maintenance_schedule": {
+              "type": "object",
+              "properties": {
+                "frequency": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "duration": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "required": ["capacity", "transport_speed", "transport_type"]
+        }
+      ]
+    },
+    "Product": {
+      "allOf": [
+        { "$ref": "#/definitions/ResourceBase" },
+        {
+          "type": "object",
+          "properties": {
+            "resource_type": {
+              "const": "product"
+            },
+            "product_type": {
+              "type": "string",
+              "enum": ["raw_material", "semi_finished", "finished_product"],
+              "description": "Classification of the product in the manufacturing process"
+            },
+            "unit_cost": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Cost per unit of the product"
+            },
+            "unit_weight": {
+              "type": "number",
+              "minimum": 0,
+              "description": "Weight per unit of the product"
+            },
+            "dimensions": {
+              "type": "object",
+              "properties": {
+                "length": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "width": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "height": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            },
+            "material_properties": {
+              "type": "object",
+              "properties": {
+                "material_type": {
+                  "type": "string"
+                },
+                "strength": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "durability": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "temperature_resistance": {
+                  "type": "object",
+                  "properties": {
+                    "min_temp": {
+                      "type": "number"
+                    },
+                    "max_temp": {
+                      "type": "number"
+                    }
+                  }
+                }
+              }
+            },
+            "quality_specifications": {
+              "type": "object",
+              "properties": {
+                "tolerance": {
+                  "type": "number",
+                  "minimum": 0
+                },
+                "surface_finish": {
+                  "type": "string"
+                },
+                "inspection_criteria": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "bom_components": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "component_id": {
+                    "type": "string"
+                  },
+                  "quantity": {
+                    "type": "number",
+                    "minimum": 0
+                  }
+                },
+                "required": ["component_id", "quantity"]
+              },
+              "description": "Bill of Materials - components required to make this product"
+            }
+          },
+          "required": ["product_type"]
+        }
+      ]
+    }
+  },
+  "properties": {
+    "resources": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "$ref": "#/definitions/Machine" },
+          { "$ref": "#/definitions/Buffer" },
+          { "$ref": "#/definitions/Worker" },
+          { "$ref": "#/definitions/Transport" },
+          { "$ref": "#/definitions/Product" }
+        ]
+      }
+    }
+  },
+  "required": ["resources"]
+}

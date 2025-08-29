@@ -1,7 +1,6 @@
 ---
 name: simulation-validator
 description: Use this agent when you need to validate manufacturing simulation scenarios by executing them and analyzing their logs to verify proper process flow and identify issues. Examples: <example>Context: User has modified a manufacturing process in their SimPy simulation and wants to verify it works correctly. user: 'I just updated the drilling process parameters in my scenario. Can you check if it's working properly?' assistant: 'I'll use the simulation-validator agent to execute your scenario and analyze the results.' <commentary>Since the user wants to validate their simulation changes, use the simulation-validator agent to run the scenario and check for proper execution.</commentary></example> <example>Context: User is developing a new manufacturing scenario and wants comprehensive validation. user: 'I created a new assembly line scenario but I'm not sure if all the processes are connecting properly' assistant: 'Let me use the simulation-validator agent to run your scenario and verify the process flow.' <commentary>The user needs validation of their new scenario, so use the simulation-validator agent to execute and analyze it.</commentary></example>
-tools: Bash, Glob, Grep, LS, Read, WebFetch, TodoWrite, WebSearch, BashOutput, KillBash, mcp__ide__getDiagnostics, mcp__ide__executeCode, mcp__smithery-ai-server-sequential-thinking__sequentialthinking, mcp__upstash-context-7-mcp__resolve-library-id, mcp__upstash-context-7-mcp__get-library-docs, Write
 model: sonnet
 color: cyan
 ---

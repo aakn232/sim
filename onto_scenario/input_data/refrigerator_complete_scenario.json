@@ -1,0 +1,1511 @@
+{
+  "simulation_info": {
+    "simulation_name": "완전한 냉장고 제조공정 시뮬레이션",
+    "description": "4개 라인 파이프라인 기반 냉장고 제조공정 완전 변환 - 기존 scenario.py 동등 구현",
+    "simulation_time": 1000
+  },
+  "processes": [
+    {
+      "process_id": "P_BLANK_0",
+      "process_name": "SidePanel-Blanking",
+      "process_type": "manufacturing",
+      "manufacturing_type": "blanking",
+      "processing_time": 10.0,
+      "batch_size": 1,
+      "required_machines": ["PRESS_M1"],
+      "input_resources": {
+        "SIDEPANEL_SHEET": 1.0
+      },
+      "output_resources": {
+        "SIDE_PANEL": 1.0
+      }
+    },
+    {
+      "process_id": "P_DRAW_0",
+      "process_name": "SidePanel-Drawing",
+      "process_type": "manufacturing",
+      "manufacturing_type": "drawing",
+      "processing_time": 15.0,
+      "batch_size": 1,
+      "required_machines": ["PRESS_M1"],
+      "input_resources": {
+        "SIDE_PANEL": 1.0
+      },
+      "output_resources": {
+        "SIDE_PANEL": 1.0
+      }
+    },
+    {
+      "process_id": "P_PIERCE_0",
+      "process_name": "SidePanel-Piercing",
+      "process_type": "manufacturing",
+      "manufacturing_type": "piercing",
+      "processing_time": 5.0,
+      "batch_size": 1,
+      "required_machines": ["PRESS_M1"],
+      "input_resources": {
+        "SIDE_PANEL": 1.0
+      },
+      "output_resources": {
+        "SIDE_PANEL": 1.0
+      }
+    },
+    {
+      "process_id": "P_BLANK_1",
+      "process_name": "BackSheet-Blanking",
+      "process_type": "manufacturing",
+      "manufacturing_type": "blanking",
+      "processing_time": 10.0,
+      "batch_size": 1,
+      "required_machines": ["PRESS_M2"],
+      "input_resources": {
+        "BACK_SHEET": 1.0
+      },
+      "output_resources": {
+        "BACK_PANEL": 1.0
+      }
+    },
+    {
+      "process_id": "P_DRAW_1",
+      "process_name": "BackSheet-Drawing", 
+      "process_type": "manufacturing",
+      "manufacturing_type": "drawing",
+      "processing_time": 15.0,
+      "batch_size": 1,
+      "required_machines": ["PRESS_M2"],
+      "input_resources": {
+        "BACK_PANEL": 1.0
+      },
+      "output_resources": {
+        "BACK_PANEL": 1.0
+      }
+    },
+    {
+      "process_id": "P_PIERCE_1",
+      "process_name": "BackSheet-Piercing",
+      "process_type": "manufacturing",
+      "manufacturing_type": "piercing",
+      "processing_time": 5.0,
+      "batch_size": 1,
+      "required_machines": ["PRESS_M2"],
+      "input_resources": {
+        "BACK_PANEL": 1.0
+      },
+      "output_resources": {
+        "BACK_PANEL": 1.0
+      }
+    },
+    {
+      "process_id": "P_BLANK_2",
+      "process_name": "TopCover-Blanking",
+      "process_type": "manufacturing",
+      "manufacturing_type": "blanking",
+      "processing_time": 10.0,
+      "batch_size": 1,
+      "required_machines": ["PRESS_M3"],
+      "input_resources": {
+        "TOP_COVER_SHEET": 1.0
+      },
+      "output_resources": {
+        "TOP_COVER": 1.0
+      }
+    },
+    {
+      "process_id": "P_DRAW_2",
+      "process_name": "TopCover-Drawing",
+      "process_type": "manufacturing",
+      "manufacturing_type": "drawing",
+      "processing_time": 15.0,
+      "batch_size": 1,
+      "required_machines": ["PRESS_M3"],
+      "input_resources": {
+        "TOP_COVER": 1.0
+      },
+      "output_resources": {
+        "TOP_COVER": 1.0
+      }
+    },
+    {
+      "process_id": "P_PIERCE_2",
+      "process_name": "TopCover-Piercing",
+      "process_type": "manufacturing",
+      "manufacturing_type": "piercing",
+      "processing_time": 5.0,
+      "batch_size": 1,
+      "required_machines": ["PRESS_M3"],
+      "input_resources": {
+        "TOP_COVER": 1.0
+      },
+      "output_resources": {
+        "TOP_COVER": 1.0
+      }
+    },
+    {
+      "process_id": "P_BLANK_3",
+      "process_name": "TopSupport-Blanking",
+      "process_type": "manufacturing",
+      "manufacturing_type": "blanking",
+      "processing_time": 10.0,
+      "batch_size": 1,
+      "required_machines": ["PRESS_M4"],
+      "input_resources": {
+        "TOP_SUPPORT_SHEET": 1.0
+      },
+      "output_resources": {
+        "TOP_SUPPORT": 1.0
+      }
+    },
+    {
+      "process_id": "P_DRAW_3",
+      "process_name": "TopSupport-Drawing",
+      "process_type": "manufacturing",
+      "manufacturing_type": "drawing",
+      "processing_time": 15.0,
+      "batch_size": 1,
+      "required_machines": ["PRESS_M4"],
+      "input_resources": {
+        "TOP_SUPPORT": 1.0
+      },
+      "output_resources": {
+        "TOP_SUPPORT": 1.0
+      }
+    },
+    {
+      "process_id": "P_PIERCE_3",
+      "process_name": "TopSupport-Piercing",
+      "process_type": "manufacturing",
+      "manufacturing_type": "piercing",
+      "processing_time": 5.0,
+      "batch_size": 1,
+      "required_machines": ["PRESS_M4"],
+      "input_resources": {
+        "TOP_SUPPORT": 1.0
+      },
+      "output_resources": {
+        "TOP_SUPPORT": 1.0
+      }
+    },
+    {
+      "process_id": "P_DOOR_ASSY_0",
+      "process_name": "도어쉘조립0",
+      "process_type": "assembly",
+      "assembly_type": "mechanical",
+      "processing_time": 25.0,
+      "batch_size": 1,
+      "required_machines": ["ASSEMBLY_R1"],
+      "assembly_components": [
+        {
+          "component_id": "SIDE_PANEL",
+          "quantity": 1
+        },
+        {
+          "component_id": "BACK_PANEL",
+          "quantity": 1
+        },
+        {
+          "component_id": "TOP_COVER",
+          "quantity": 1
+        },
+        {
+          "component_id": "TOP_SUPPORT",
+          "quantity": 1
+        }
+      ],
+      "input_resources": {
+        "SIDE_PANEL": 1.0,
+        "BACK_PANEL": 1.0,
+        "TOP_COVER": 1.0,
+        "TOP_SUPPORT": 1.0
+      },
+      "output_resources": {
+        "DOOR_SHELL": 1.0
+      }
+    },
+    {
+      "process_id": "P_DOOR_ASSY_1",
+      "process_name": "도어쉘조립1",
+      "process_type": "assembly",
+      "assembly_type": "mechanical",
+      "processing_time": 25.0,
+      "batch_size": 1,
+      "required_machines": ["ASSEMBLY_R2"],
+      "assembly_components": [
+        {
+          "component_id": "SIDE_PANEL",
+          "quantity": 1
+        },
+        {
+          "component_id": "BACK_PANEL",
+          "quantity": 1
+        },
+        {
+          "component_id": "TOP_COVER",
+          "quantity": 1
+        },
+        {
+          "component_id": "TOP_SUPPORT",
+          "quantity": 1
+        }
+      ],
+      "input_resources": {
+        "SIDE_PANEL": 1.0,
+        "BACK_PANEL": 1.0,
+        "TOP_COVER": 1.0,
+        "TOP_SUPPORT": 1.0
+      },
+      "output_resources": {
+        "DOOR_SHELL": 1.0
+      }
+    },
+    {
+      "process_id": "P_DOOR_ASSY_2",
+      "process_name": "도어쉘조립2",
+      "process_type": "assembly",
+      "assembly_type": "mechanical",
+      "processing_time": 25.0,
+      "batch_size": 1,
+      "required_machines": ["ASSEMBLY_R3"],
+      "assembly_components": [
+        {
+          "component_id": "SIDE_PANEL",
+          "quantity": 1
+        },
+        {
+          "component_id": "BACK_PANEL",
+          "quantity": 1
+        },
+        {
+          "component_id": "TOP_COVER",
+          "quantity": 1
+        },
+        {
+          "component_id": "TOP_SUPPORT",
+          "quantity": 1
+        }
+      ],
+      "input_resources": {
+        "SIDE_PANEL": 1.0,
+        "BACK_PANEL": 1.0,
+        "TOP_COVER": 1.0,
+        "TOP_SUPPORT": 1.0
+      },
+      "output_resources": {
+        "DOOR_SHELL": 1.0
+      }
+    },
+    {
+      "process_id": "P_DOOR_ASSY_3",
+      "process_name": "도어쉘조립3",
+      "process_type": "assembly",
+      "assembly_type": "mechanical",
+      "processing_time": 25.0,
+      "batch_size": 1,
+      "required_machines": ["ASSEMBLY_R4"],
+      "assembly_components": [
+        {
+          "component_id": "SIDE_PANEL",
+          "quantity": 1
+        },
+        {
+          "component_id": "BACK_PANEL",
+          "quantity": 1
+        },
+        {
+          "component_id": "TOP_COVER",
+          "quantity": 1
+        },
+        {
+          "component_id": "TOP_SUPPORT",
+          "quantity": 1
+        }
+      ],
+      "input_resources": {
+        "SIDE_PANEL": 1.0,
+        "BACK_PANEL": 1.0,
+        "TOP_COVER": 1.0,
+        "TOP_SUPPORT": 1.0
+      },
+      "output_resources": {
+        "DOOR_SHELL": 1.0
+      }
+    },
+    {
+      "process_id": "P_FOAM_0",
+      "process_name": "발포충진0",
+      "process_type": "manufacturing",
+      "manufacturing_type": "forming",
+      "processing_time": 50.0,
+      "batch_size": 1,
+      "required_machines": ["FILLING_M1"],
+      "input_resources": {
+        "DOOR_SHELL": 1.0
+      },
+      "output_resources": {
+        "DOOR_SHELL": 1.0
+      }
+    },
+    {
+      "process_id": "P_FOAM_1",
+      "process_name": "발포충진1",
+      "process_type": "manufacturing",
+      "manufacturing_type": "forming",
+      "processing_time": 50.0,
+      "batch_size": 1,
+      "required_machines": ["FILLING_M2"],
+      "input_resources": {
+        "DOOR_SHELL": 1.0
+      },
+      "output_resources": {
+        "DOOR_SHELL": 1.0
+      }
+    },
+    {
+      "process_id": "P_FOAM_2",
+      "process_name": "발포충진2",
+      "process_type": "manufacturing",
+      "manufacturing_type": "forming",
+      "processing_time": 50.0,
+      "batch_size": 1,
+      "required_machines": ["FILLING_M3"],
+      "input_resources": {
+        "DOOR_SHELL": 1.0
+      },
+      "output_resources": {
+        "DOOR_SHELL": 1.0
+      }
+    },
+    {
+      "process_id": "P_FOAM_3",
+      "process_name": "발포충진3",
+      "process_type": "manufacturing",
+      "manufacturing_type": "forming",
+      "processing_time": 50.0,
+      "batch_size": 1,
+      "required_machines": ["FILLING_M4"],
+      "input_resources": {
+        "DOOR_SHELL": 1.0
+      },
+      "output_resources": {
+        "DOOR_SHELL": 1.0
+      }
+    },
+    {
+      "process_id": "P_MAIN_ASSY_0",
+      "process_name": "본체조립0",
+      "process_type": "assembly",
+      "assembly_type": "mechanical",
+      "processing_time": 20.0,
+      "batch_size": 1,
+      "required_machines": ["FINAL_R1"],
+      "assembly_components": [
+        {
+          "component_id": "DOOR_SHELL",
+          "quantity": 1
+        },
+        {
+          "component_id": "MAIN_BODY",
+          "quantity": 1
+        }
+      ],
+      "input_resources": {
+        "DOOR_SHELL": 1.0,
+        "MAIN_BODY": 1.0
+      },
+      "output_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      }
+    },
+    {
+      "process_id": "P_MAIN_ASSY_1",
+      "process_name": "본체조립1",
+      "process_type": "assembly",
+      "assembly_type": "mechanical",
+      "processing_time": 20.0,
+      "batch_size": 1,
+      "required_machines": ["FINAL_R2"],
+      "assembly_components": [
+        {
+          "component_id": "DOOR_SHELL",
+          "quantity": 1
+        },
+        {
+          "component_id": "MAIN_BODY",
+          "quantity": 1
+        }
+      ],
+      "input_resources": {
+        "DOOR_SHELL": 1.0,
+        "MAIN_BODY": 1.0
+      },
+      "output_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      }
+    },
+    {
+      "process_id": "P_MAIN_ASSY_2",
+      "process_name": "본체조립2",
+      "process_type": "assembly",
+      "assembly_type": "mechanical",
+      "processing_time": 20.0,
+      "batch_size": 1,
+      "required_machines": ["FINAL_R3"],
+      "assembly_components": [
+        {
+          "component_id": "DOOR_SHELL",
+          "quantity": 1
+        },
+        {
+          "component_id": "MAIN_BODY",
+          "quantity": 1
+        }
+      ],
+      "input_resources": {
+        "DOOR_SHELL": 1.0,
+        "MAIN_BODY": 1.0
+      },
+      "output_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      }
+    },
+    {
+      "process_id": "P_MAIN_ASSY_3",
+      "process_name": "본체조립3",
+      "process_type": "assembly",
+      "assembly_type": "mechanical",
+      "processing_time": 20.0,
+      "batch_size": 1,
+      "required_machines": ["FINAL_R4"],
+      "assembly_components": [
+        {
+          "component_id": "DOOR_SHELL",
+          "quantity": 1
+        },
+        {
+          "component_id": "MAIN_BODY",
+          "quantity": 1
+        }
+      ],
+      "input_resources": {
+        "DOOR_SHELL": 1.0,
+        "MAIN_BODY": 1.0
+      },
+      "output_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      }
+    },
+    {
+      "process_id": "P_HINGE_0",
+      "process_name": "힌지결합0",
+      "process_type": "manufacturing",
+      "manufacturing_type": "machining",
+      "processing_time": 15.0,
+      "batch_size": 1,
+      "required_machines": ["FINAL_R1"],
+      "input_resources": {
+        "FINAL_REFRIGERATOR": 1.0,
+        "HINGE": 1.0
+      },
+      "output_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      }
+    },
+    {
+      "process_id": "P_HINGE_1",
+      "process_name": "힌지결합1",
+      "process_type": "manufacturing",
+      "manufacturing_type": "machining",
+      "processing_time": 15.0,
+      "batch_size": 1,
+      "required_machines": ["FINAL_R2"],
+      "input_resources": {
+        "FINAL_REFRIGERATOR": 1.0,
+        "HINGE": 1.0
+      },
+      "output_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      }
+    },
+    {
+      "process_id": "P_HINGE_2",
+      "process_name": "힌지결합2",
+      "process_type": "manufacturing",
+      "manufacturing_type": "machining",
+      "processing_time": 15.0,
+      "batch_size": 1,
+      "required_machines": ["FINAL_R3"],
+      "input_resources": {
+        "FINAL_REFRIGERATOR": 1.0,
+        "HINGE": 1.0
+      },
+      "output_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      }
+    },
+    {
+      "process_id": "P_HINGE_3",
+      "process_name": "힌지결합3",
+      "process_type": "manufacturing",
+      "manufacturing_type": "machining",
+      "processing_time": 15.0,
+      "batch_size": 1,
+      "required_machines": ["FINAL_R4"],
+      "input_resources": {
+        "FINAL_REFRIGERATOR": 1.0,
+        "HINGE": 1.0
+      },
+      "output_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      }
+    },
+    {
+      "process_id": "P_DOOR_INST_0",
+      "process_name": "도어결합0",
+      "process_type": "manufacturing",
+      "manufacturing_type": "machining",
+      "processing_time": 15.0,
+      "batch_size": 1,
+      "required_machines": ["FINAL_R1"],
+      "input_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      },
+      "output_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      }
+    },
+    {
+      "process_id": "P_DOOR_INST_1",
+      "process_name": "도어결합1",
+      "process_type": "manufacturing",
+      "manufacturing_type": "machining",
+      "processing_time": 15.0,
+      "batch_size": 1,
+      "required_machines": ["FINAL_R2"],
+      "input_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      },
+      "output_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      }
+    },
+    {
+      "process_id": "P_DOOR_INST_2",
+      "process_name": "도어결합2",
+      "process_type": "manufacturing",
+      "manufacturing_type": "machining",
+      "processing_time": 15.0,
+      "batch_size": 1,
+      "required_machines": ["FINAL_R3"],
+      "input_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      },
+      "output_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      }
+    },
+    {
+      "process_id": "P_DOOR_INST_3",
+      "process_name": "도어결합3",
+      "process_type": "manufacturing",
+      "manufacturing_type": "machining",
+      "processing_time": 15.0,
+      "batch_size": 1,
+      "required_machines": ["FINAL_R4"],
+      "input_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      },
+      "output_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      }
+    },
+    {
+      "process_id": "P_FUNC_0",
+      "process_name": "기능부품결합0",
+      "process_type": "manufacturing",
+      "manufacturing_type": "machining",
+      "processing_time": 20.0,
+      "batch_size": 1,
+      "required_machines": ["FINAL_R1"],
+      "input_resources": {
+        "FINAL_REFRIGERATOR": 1.0,
+        "FUNC_PART": 1.0
+      },
+      "output_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      }
+    },
+    {
+      "process_id": "P_FUNC_1",
+      "process_name": "기능부품결합1",
+      "process_type": "manufacturing",
+      "manufacturing_type": "machining",
+      "processing_time": 20.0,
+      "batch_size": 1,
+      "required_machines": ["FINAL_R2"],
+      "input_resources": {
+        "FINAL_REFRIGERATOR": 1.0,
+        "FUNC_PART": 1.0
+      },
+      "output_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      }
+    },
+    {
+      "process_id": "P_FUNC_2",
+      "process_name": "기능부품결합2",
+      "process_type": "manufacturing",
+      "manufacturing_type": "machining",
+      "processing_time": 20.0,
+      "batch_size": 1,
+      "required_machines": ["FINAL_R3"],
+      "input_resources": {
+        "FINAL_REFRIGERATOR": 1.0,
+        "FUNC_PART": 1.0
+      },
+      "output_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      }
+    },
+    {
+      "process_id": "P_FUNC_3",
+      "process_name": "기능부품결합3",
+      "process_type": "manufacturing",
+      "manufacturing_type": "machining",
+      "processing_time": 20.0,
+      "batch_size": 1,
+      "required_machines": ["FINAL_R4"],
+      "input_resources": {
+        "FINAL_REFRIGERATOR": 1.0,
+        "FUNC_PART": 1.0
+      },
+      "output_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      }
+    },
+    {
+      "process_id": "P_FINISH_0",
+      "process_name": "최종마감0",
+      "process_type": "manufacturing",
+      "manufacturing_type": "machining",
+      "processing_time": 10.0,
+      "batch_size": 1,
+      "required_machines": ["FINAL_R1"],
+      "input_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      },
+      "output_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      }
+    },
+    {
+      "process_id": "P_FINISH_1",
+      "process_name": "최종마감1",
+      "process_type": "manufacturing",
+      "manufacturing_type": "machining",
+      "processing_time": 10.0,
+      "batch_size": 1,
+      "required_machines": ["FINAL_R2"],
+      "input_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      },
+      "output_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      }
+    },
+    {
+      "process_id": "P_FINISH_2",
+      "process_name": "최종마감2",
+      "process_type": "manufacturing",
+      "manufacturing_type": "machining",
+      "processing_time": 10.0,
+      "batch_size": 1,
+      "required_machines": ["FINAL_R3"],
+      "input_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      },
+      "output_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      }
+    },
+    {
+      "process_id": "P_FINISH_3",
+      "process_name": "최종마감3",
+      "process_type": "manufacturing",
+      "manufacturing_type": "machining",
+      "processing_time": 10.0,
+      "batch_size": 1,
+      "required_machines": ["FINAL_R4"],
+      "input_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      },
+      "output_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      }
+    },
+    {
+      "process_id": "P_INSPECT_0",
+      "process_name": "품질검사0",
+      "process_type": "quality_control",
+      "inspection_type": "comprehensive",
+      "processing_time": 20.0,
+      "batch_size": 1,
+      "required_machines": ["INSPECT_M1"],
+      "input_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      },
+      "output_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      }
+    },
+    {
+      "process_id": "P_INSPECT_1",
+      "process_name": "품질검사1",
+      "process_type": "quality_control",
+      "inspection_type": "comprehensive",
+      "processing_time": 20.0,
+      "batch_size": 1,
+      "required_machines": ["INSPECT_M2"],
+      "input_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      },
+      "output_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      }
+    },
+    {
+      "process_id": "P_INSPECT_2",
+      "process_name": "품질검사2",
+      "process_type": "quality_control",
+      "inspection_type": "comprehensive",
+      "processing_time": 20.0,
+      "batch_size": 1,
+      "required_machines": ["INSPECT_M3"],
+      "input_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      },
+      "output_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      }
+    },
+    {
+      "process_id": "P_INSPECT_3",
+      "process_name": "품질검사3",
+      "process_type": "quality_control",
+      "inspection_type": "comprehensive",
+      "processing_time": 20.0,
+      "batch_size": 1,
+      "required_machines": ["INSPECT_M4"],
+      "input_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      },
+      "output_resources": {
+        "FINAL_REFRIGERATOR": 1.0
+      }
+    }
+  ],
+  "resources": [
+    {
+      "resource_id": "PRESS_M1",
+      "name": "프레스기계1",
+      "resource_type": "machine",
+      "capacity": 1,
+      "processing_time": 1.0,
+      "machine_type": "press"
+    },
+    {
+      "resource_id": "PRESS_M2",
+      "name": "프레스기계2",
+      "resource_type": "machine",
+      "capacity": 1,
+      "processing_time": 1.0,
+      "machine_type": "press"
+    },
+    {
+      "resource_id": "PRESS_M3",
+      "name": "프레스기계3",
+      "resource_type": "machine",
+      "capacity": 1,
+      "processing_time": 1.0,
+      "machine_type": "press"
+    },
+    {
+      "resource_id": "PRESS_M4",
+      "name": "프레스기계4",
+      "resource_type": "machine",
+      "capacity": 1,
+      "processing_time": 1.0,
+      "machine_type": "press"
+    },
+    {
+      "resource_id": "ASSEMBLY_R1",
+      "name": "도어조립로봇1",
+      "resource_type": "machine",
+      "capacity": 1,
+      "processing_time": 25.0,
+      "machine_type": "assembly"
+    },
+    {
+      "resource_id": "ASSEMBLY_R2",
+      "name": "도어조립로봇2",
+      "resource_type": "machine",
+      "capacity": 1,
+      "processing_time": 25.0,
+      "machine_type": "assembly"
+    },
+    {
+      "resource_id": "ASSEMBLY_R3",
+      "name": "도어조립로봇3",
+      "resource_type": "machine",
+      "capacity": 1,
+      "processing_time": 25.0,
+      "machine_type": "assembly"
+    },
+    {
+      "resource_id": "ASSEMBLY_R4",
+      "name": "도어조립로봇4",
+      "resource_type": "machine",
+      "capacity": 1,
+      "processing_time": 25.0,
+      "machine_type": "assembly"
+    },
+    {
+      "resource_id": "FILLING_M1",
+      "name": "발포충진기1",
+      "resource_type": "machine",
+      "capacity": 1,
+      "processing_time": 50.0,
+      "machine_type": "filling"
+    },
+    {
+      "resource_id": "FILLING_M2",
+      "name": "발포충진기2",
+      "resource_type": "machine",
+      "capacity": 1,
+      "processing_time": 50.0,
+      "machine_type": "filling"
+    },
+    {
+      "resource_id": "FILLING_M3",
+      "name": "발포충진기3",
+      "resource_type": "machine",
+      "capacity": 1,
+      "processing_time": 50.0,
+      "machine_type": "filling"
+    },
+    {
+      "resource_id": "FILLING_M4",
+      "name": "발포충진기4",
+      "resource_type": "machine",
+      "capacity": 1,
+      "processing_time": 50.0,
+      "machine_type": "filling"
+    },
+    {
+      "resource_id": "FINAL_R1",
+      "name": "최종조립로봇1",
+      "resource_type": "machine",
+      "capacity": 1,
+      "processing_time": 20.0,
+      "machine_type": "assembly"
+    },
+    {
+      "resource_id": "FINAL_R2",
+      "name": "최종조립로봇2",
+      "resource_type": "machine",
+      "capacity": 1,
+      "processing_time": 20.0,
+      "machine_type": "assembly"
+    },
+    {
+      "resource_id": "FINAL_R3",
+      "name": "최종조립로봇3",
+      "resource_type": "machine",
+      "capacity": 1,
+      "processing_time": 20.0,
+      "machine_type": "assembly"
+    },
+    {
+      "resource_id": "FINAL_R4",
+      "name": "최종조립로봇4",
+      "resource_type": "machine",
+      "capacity": 1,
+      "processing_time": 20.0,
+      "machine_type": "assembly"
+    },
+    {
+      "resource_id": "INSPECT_M1",
+      "name": "품질검사기1",
+      "resource_type": "machine",
+      "capacity": 1,
+      "processing_time": 15.0,
+      "machine_type": "inspection"
+    },
+    {
+      "resource_id": "INSPECT_M2",
+      "name": "품질검사기2",
+      "resource_type": "machine",
+      "capacity": 1,
+      "processing_time": 15.0,
+      "machine_type": "inspection"
+    },
+    {
+      "resource_id": "INSPECT_M3",
+      "name": "품질검사기3",
+      "resource_type": "machine",
+      "capacity": 1,
+      "processing_time": 15.0,
+      "machine_type": "inspection"
+    },
+    {
+      "resource_id": "INSPECT_M4",
+      "name": "품질검사기4",
+      "resource_type": "machine",
+      "capacity": 1,
+      "processing_time": 15.0,
+      "machine_type": "inspection"
+    },
+    {
+      "resource_id": "WAREHOUSE_M1",
+      "name": "자재창고장비",
+      "resource_type": "machine",
+      "capacity": 1,
+      "processing_time": 2.0,
+      "machine_type": "warehouse"
+    },
+    {
+      "resource_id": "PALLET_SIDE",
+      "name": "사이드패널 팰릿 버퍼",
+      "resource_type": "buffer",
+      "capacity": 50,
+      "buffer_type": "raw_material",
+      "initial_quantity": 30
+    },
+    {
+      "resource_id": "PALLET_BACK",
+      "name": "백시트 팰릿 버퍼",
+      "resource_type": "buffer",
+      "capacity": 50,
+      "buffer_type": "raw_material",
+      "initial_quantity": 30
+    },
+    {
+      "resource_id": "PALLET_TOP",
+      "name": "탑커버 팰릿 버퍼",
+      "resource_type": "buffer",
+      "capacity": 50,
+      "buffer_type": "raw_material",
+      "initial_quantity": 30
+    },
+    {
+      "resource_id": "PALLET_LOWER",
+      "name": "로워커버 팰릿 버퍼",
+      "resource_type": "buffer",
+      "capacity": 50,
+      "buffer_type": "raw_material",
+      "initial_quantity": 30
+    },
+    {
+      "resource_id": "BUFFER1_L1",
+      "name": "Unit1→Unit2 버퍼 라인1",
+      "resource_type": "buffer",
+      "capacity": 25,
+      "buffer_type": "intermediate",
+      "initial_quantity": 0
+    },
+    {
+      "resource_id": "BUFFER1_L2",
+      "name": "Unit1→Unit2 버퍼 라인2",
+      "resource_type": "buffer",
+      "capacity": 25,
+      "buffer_type": "intermediate",
+      "initial_quantity": 0
+    },
+    {
+      "resource_id": "BUFFER1_L3",
+      "name": "Unit1→Unit2 버퍼 라인3",
+      "resource_type": "buffer",
+      "capacity": 25,
+      "buffer_type": "intermediate",
+      "initial_quantity": 0
+    },
+    {
+      "resource_id": "BUFFER1_L4",
+      "name": "Unit1→Unit2 버퍼 라인4",
+      "resource_type": "buffer",
+      "capacity": 25,
+      "buffer_type": "intermediate",
+      "initial_quantity": 0
+    },
+    {
+      "resource_id": "BUFFER2_L1",
+      "name": "Unit2 버퍼 라인1",
+      "resource_type": "buffer",
+      "capacity": 25,
+      "buffer_type": "intermediate",
+      "initial_quantity": 0
+    },
+    {
+      "resource_id": "BUFFER2_L2",
+      "name": "Unit2 버퍼 라인2",
+      "resource_type": "buffer",
+      "capacity": 25,
+      "buffer_type": "intermediate",
+      "initial_quantity": 0
+    },
+    {
+      "resource_id": "BUFFER2_L3",
+      "name": "Unit2 버퍼 라인3",
+      "resource_type": "buffer",
+      "capacity": 25,
+      "buffer_type": "intermediate",
+      "initial_quantity": 0
+    },
+    {
+      "resource_id": "BUFFER2_L4",
+      "name": "Unit2 버퍼 라인4",
+      "resource_type": "buffer",
+      "capacity": 25,
+      "buffer_type": "intermediate",
+      "initial_quantity": 0
+    },
+    {
+      "resource_id": "BUFFER3_L1",
+      "name": "Unit2→Unit3 버퍼 라인1",
+      "resource_type": "buffer",
+      "capacity": 25,
+      "buffer_type": "intermediate",
+      "initial_quantity": 0
+    },
+    {
+      "resource_id": "BUFFER3_L2",
+      "name": "Unit2→Unit3 버퍼 라인2",
+      "resource_type": "buffer",
+      "capacity": 25,
+      "buffer_type": "intermediate",
+      "initial_quantity": 0
+    },
+    {
+      "resource_id": "BUFFER3_L3",
+      "name": "Unit2→Unit3 버퍼 라인3",
+      "resource_type": "buffer",
+      "capacity": 25,
+      "buffer_type": "intermediate",
+      "initial_quantity": 0
+    },
+    {
+      "resource_id": "BUFFER3_L4",
+      "name": "Unit2→Unit3 버퍼 라인4",
+      "resource_type": "buffer",
+      "capacity": 25,
+      "buffer_type": "intermediate",
+      "initial_quantity": 0
+    },
+    {
+      "resource_id": "AGV_WH_SIDE",
+      "name": "창고→사이드팰릿 AGV",
+      "resource_type": "transport",
+      "capacity": 5,
+      "transport_speed": 2.0,
+      "transport_type": "agv"
+    },
+    {
+      "resource_id": "AGV_WH_BACK",
+      "name": "창고→백시트팰릿 AGV",
+      "resource_type": "transport",
+      "capacity": 5,
+      "transport_speed": 2.0,
+      "transport_type": "agv"
+    },
+    {
+      "resource_id": "AGV_WH_TOP",
+      "name": "창고→탑커버팰릿 AGV",
+      "resource_type": "transport",
+      "capacity": 5,
+      "transport_speed": 2.0,
+      "transport_type": "agv"
+    },
+    {
+      "resource_id": "AGV_WH_LOWER",
+      "name": "창고→로워커버팰릿 AGV",
+      "resource_type": "transport",
+      "capacity": 5,
+      "transport_speed": 2.0,
+      "transport_type": "agv"
+    },
+    {
+      "resource_id": "CONV_PALLET_SIDE",
+      "name": "사이드팰릿→Unit1 컨베이어",
+      "resource_type": "transport",
+      "capacity": 10,
+      "transport_speed": 1.5,
+      "transport_type": "conveyor"
+    },
+    {
+      "resource_id": "CONV_PALLET_BACK",
+      "name": "백시트팰릿→Unit1 컨베이어",
+      "resource_type": "transport",
+      "capacity": 10,
+      "transport_speed": 1.5,
+      "transport_type": "conveyor"
+    },
+    {
+      "resource_id": "CONV_PALLET_TOP",
+      "name": "탑커버팰릿→Unit1 컨베이어",
+      "resource_type": "transport",
+      "capacity": 10,
+      "transport_speed": 1.5,
+      "transport_type": "conveyor"
+    },
+    {
+      "resource_id": "CONV_PALLET_LOWER",
+      "name": "로워커버팰릿→Unit1 컨베이어",
+      "resource_type": "transport",
+      "capacity": 10,
+      "transport_speed": 1.5,
+      "transport_type": "conveyor"
+    },
+    {
+      "resource_id": "AGV_U1_B1_L1",
+      "name": "Unit1→Buffer1 라인1 AGV",
+      "resource_type": "transport",
+      "capacity": 3,
+      "transport_speed": 2.0,
+      "transport_type": "agv"
+    },
+    {
+      "resource_id": "AGV_U1_B1_L2",
+      "name": "Unit1→Buffer1 라인2 AGV",
+      "resource_type": "transport",
+      "capacity": 3,
+      "transport_speed": 2.0,
+      "transport_type": "agv"
+    },
+    {
+      "resource_id": "AGV_U1_B1_L3",
+      "name": "Unit1→Buffer1 라인3 AGV",
+      "resource_type": "transport",
+      "capacity": 3,
+      "transport_speed": 2.0,
+      "transport_type": "agv"
+    },
+    {
+      "resource_id": "AGV_U1_B1_L4",
+      "name": "Unit1→Buffer1 라인4 AGV",
+      "resource_type": "transport",
+      "capacity": 3,
+      "transport_speed": 2.0,
+      "transport_type": "agv"
+    },
+    {
+      "resource_id": "SIDEPANEL_SHEET",
+      "name": "사이드패널시트",
+      "resource_type": "product",
+      "product_type": "raw_material"
+    },
+    {
+      "resource_id": "BACK_SHEET",
+      "name": "백시트",
+      "resource_type": "product",
+      "product_type": "raw_material"
+    },
+    {
+      "resource_id": "TOP_COVER_SHEET",
+      "name": "탑커버시트",
+      "resource_type": "product",
+      "product_type": "raw_material"
+    },
+    {
+      "resource_id": "TOP_SUPPORT_SHEET",
+      "name": "탑패널서포트시트",
+      "resource_type": "product",
+      "product_type": "raw_material"
+    },
+    {
+      "resource_id": "SIDE_PANEL",
+      "name": "사이드패널",
+      "resource_type": "product",
+      "product_type": "semi_finished"
+    },
+    {
+      "resource_id": "BACK_PANEL",
+      "name": "백패널",
+      "resource_type": "product",
+      "product_type": "semi_finished"
+    },
+    {
+      "resource_id": "TOP_COVER",
+      "name": "탑커버",
+      "resource_type": "product",
+      "product_type": "semi_finished"
+    },
+    {
+      "resource_id": "TOP_SUPPORT",
+      "name": "탑패널서포트",
+      "resource_type": "product",
+      "product_type": "semi_finished"
+    },
+    {
+      "resource_id": "DOOR_SHELL",
+      "name": "도어쉘조립체",
+      "resource_type": "product",
+      "product_type": "semi_finished"
+    },
+    {
+      "resource_id": "MAIN_BODY",
+      "name": "냉장고본체",
+      "resource_type": "product",
+      "product_type": "semi_finished"
+    },
+    {
+      "resource_id": "HINGE",
+      "name": "힌지",
+      "resource_type": "product",
+      "product_type": "semi_finished"
+    },
+    {
+      "resource_id": "FUNC_PART",
+      "name": "기능부품",
+      "resource_type": "product",
+      "product_type": "semi_finished"
+    },
+    {
+      "resource_id": "FINAL_REFRIGERATOR",
+      "name": "완성냉장고",
+      "resource_type": "product",
+      "product_type": "finished_product"
+    }
+  ],
+  "flows": [
+    {
+      "flow_id": "UNIT1_CHAIN_L1",
+      "flow_name": "Unit1 프레스 공정체인 라인1",
+      "flow_type": "process_chain",
+      "process_sequence": [
+        "P_BLANK_0",
+        "P_DRAW_0",
+        "P_PIERCE_0"
+      ]
+    },
+    {
+      "flow_id": "UNIT1_CHAIN_L2",
+      "flow_name": "Unit1 프레스 공정체인 라인2",
+      "flow_type": "process_chain",
+      "process_sequence": [
+        "P_BLANK_1",
+        "P_DRAW_1",
+        "P_PIERCE_1"
+      ]
+    },
+    {
+      "flow_id": "UNIT1_CHAIN_L3",
+      "flow_name": "Unit1 프레스 공정체인 라인3",
+      "flow_type": "process_chain",
+      "process_sequence": [
+        "P_BLANK_2",
+        "P_DRAW_2",
+        "P_PIERCE_2"
+      ]
+    },
+    {
+      "flow_id": "UNIT1_CHAIN_L4",
+      "flow_name": "Unit1 프레스 공정체인 라인4",
+      "flow_type": "process_chain",
+      "process_sequence": [
+        "P_BLANK_3",
+        "P_DRAW_3",
+        "P_PIERCE_3"
+      ]
+    },
+    {
+      "flow_id": "UNIT2_CHAIN_L1",
+      "flow_name": "Unit2 조립충진 공정체인 라인1",
+      "flow_type": "process_chain",
+      "process_sequence": [
+        "P_DOOR_ASSY_0",
+        "P_FOAM_0"
+      ]
+    },
+    {
+      "flow_id": "UNIT2_CHAIN_L2",
+      "flow_name": "Unit2 조립충진 공정체인 라인2",
+      "flow_type": "process_chain",
+      "process_sequence": [
+        "P_DOOR_ASSY_1",
+        "P_FOAM_1"
+      ]
+    },
+    {
+      "flow_id": "UNIT2_CHAIN_L3",
+      "flow_name": "Unit2 조립충진 공정체인 라인3",
+      "flow_type": "process_chain",
+      "process_sequence": [
+        "P_DOOR_ASSY_2",
+        "P_FOAM_2"
+      ]
+    },
+    {
+      "flow_id": "UNIT2_CHAIN_L4",
+      "flow_name": "Unit2 조립충진 공정체인 라인4",
+      "flow_type": "process_chain",
+      "process_sequence": [
+        "P_DOOR_ASSY_3",
+        "P_FOAM_3"
+      ]
+    },
+    {
+      "flow_id": "UNIT3_CHAIN_L1",
+      "flow_name": "Unit3 최종조립 공정체인 라인1",
+      "flow_type": "process_chain",
+      "process_sequence": [
+        "P_MAIN_ASSY_0",
+        "P_HINGE_0",
+        "P_DOOR_INST_0",
+        "P_FUNC_0",
+        "P_FINISH_0",
+        "P_INSPECT_0"
+      ]
+    },
+    {
+      "flow_id": "UNIT3_CHAIN_L2",
+      "flow_name": "Unit3 최종조립 공정체인 라인2",
+      "flow_type": "process_chain",
+      "process_sequence": [
+        "P_MAIN_ASSY_1",
+        "P_HINGE_1",
+        "P_DOOR_INST_1",
+        "P_FUNC_1",
+        "P_FINISH_1",
+        "P_INSPECT_1"
+      ]
+    },
+    {
+      "flow_id": "UNIT3_CHAIN_L3",
+      "flow_name": "Unit3 최종조립 공정체인 라인3",
+      "flow_type": "process_chain",
+      "process_sequence": [
+        "P_MAIN_ASSY_2",
+        "P_HINGE_2",
+        "P_DOOR_INST_2",
+        "P_FUNC_2",
+        "P_FINISH_2",
+        "P_INSPECT_2"
+      ]
+    },
+    {
+      "flow_id": "UNIT3_CHAIN_L4",
+      "flow_name": "Unit3 최종조립 공정체인 라인4",
+      "flow_type": "process_chain",
+      "process_sequence": [
+        "P_MAIN_ASSY_3",
+        "P_HINGE_3",
+        "P_DOOR_INST_3",
+        "P_FUNC_3",
+        "P_FINISH_3",
+        "P_INSPECT_3"
+      ]
+    },
+    {
+      "flow_id": "PIPELINE_L1",
+      "flow_name": "냉장고 제조 파이프라인 라인1",
+      "flow_type": "pipeline",
+      "pipeline_stages": [
+        {
+          "stage_id": "STAGE1_L1",
+          "process_id": "UNIT1_CHAIN_L1",
+          "stage_order": 1
+        },
+        {
+          "stage_id": "STAGE2_L1",
+          "process_id": "UNIT2_CHAIN_L1",
+          "stage_order": 2
+        },
+        {
+          "stage_id": "STAGE3_L1",
+          "process_id": "UNIT3_CHAIN_L1",
+          "stage_order": 3
+        }
+      ],
+      "continuous_generation": {
+        "enabled": true,
+        "generation_interval": 10.0
+      }
+    },
+    {
+      "flow_id": "PIPELINE_L2",
+      "flow_name": "냉장고 제조 파이프라인 라인2",
+      "flow_type": "pipeline",
+      "pipeline_stages": [
+        {
+          "stage_id": "STAGE1_L2",
+          "process_id": "UNIT1_CHAIN_L2",
+          "stage_order": 1
+        },
+        {
+          "stage_id": "STAGE2_L2",
+          "process_id": "UNIT2_CHAIN_L2",
+          "stage_order": 2
+        },
+        {
+          "stage_id": "STAGE3_L2",
+          "process_id": "UNIT3_CHAIN_L2",
+          "stage_order": 3
+        }
+      ],
+      "continuous_generation": {
+        "enabled": true,
+        "generation_interval": 10.0
+      }
+    },
+    {
+      "flow_id": "PIPELINE_L3",
+      "flow_name": "냉장고 제조 파이프라인 라인3",
+      "flow_type": "pipeline",
+      "pipeline_stages": [
+        {
+          "stage_id": "STAGE1_L3",
+          "process_id": "UNIT1_CHAIN_L3",
+          "stage_order": 1
+        },
+        {
+          "stage_id": "STAGE2_L3",
+          "process_id": "UNIT2_CHAIN_L3",
+          "stage_order": 2
+        },
+        {
+          "stage_id": "STAGE3_L3",
+          "process_id": "UNIT3_CHAIN_L3",
+          "stage_order": 3
+        }
+      ],
+      "continuous_generation": {
+        "enabled": true,
+        "generation_interval": 10.0
+      }
+    },
+    {
+      "flow_id": "PIPELINE_L4",
+      "flow_name": "냉장고 제조 파이프라인 라인4",
+      "flow_type": "pipeline",
+      "pipeline_stages": [
+        {
+          "stage_id": "STAGE1_L4",
+          "process_id": "UNIT1_CHAIN_L4",
+          "stage_order": 1
+        },
+        {
+          "stage_id": "STAGE2_L4",
+          "process_id": "UNIT2_CHAIN_L4",
+          "stage_order": 2
+        },
+        {
+          "stage_id": "STAGE3_L4",
+          "process_id": "UNIT3_CHAIN_L4",
+          "stage_order": 3
+        }
+      ],
+      "continuous_generation": {
+        "enabled": true,
+        "generation_interval": 10.0
+      }
+    }
+  ]
+}

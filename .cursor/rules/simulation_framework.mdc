@@ -1,0 +1,165 @@
+# 제조 시뮬레이션 프레임워크 가이드
+
+이 프레임워크는 SimPy 기반의 제조 공정 시뮬레이션을 위한 모듈화된 구조를 제공합니다.
+
+## 핵심 아키텍처
+
+### 1. 시뮬레이션 엔진 ([simulation_engine.py](mdc:src/core/simulation_engine.py))
+- **SimPy 환경 관리**: `SimulationEngine` 클래스가 SimPy 환경을 관리하고 프로세스와 리소스를 통합
+- **프로세스 등록**: `add_process()` 메서드로 SimPy 프로세스 함수를 등록
+- **리소스 관리**: `add_resource()` 메서드로 SimPy 리소스를 등록하고 관리
+- **실행 제어**: `run()` 메서드로 시뮬레이션 실행, `reset()` 메서드로 초기화
+
+### 2. 공정 시스템 ([base_process.py](mdc:src/Processes/base_process.py))
+- **BaseProcess 추상 클래스**: 모든 제조 공정의 기본이 되는 추상 클래스
+- **SimPy 통합**: SimPy 환경과 완전히 통합되어 이벤트 기반 시뮬레이션 지원
+- **배치 처리**: `batch_size`와 `products_per_cycle`로 배치 처리 지원
+- **자원 관리**: `input_resources`, `output_resources`로 자원 입출력 관리
+- **고장률 모델링**: `failure_weight_machine`, `failure_weight_worker`로 고장률 가중치 설정
+
+### 3. 리소스 시스템 ([resource_base.py](mdc:src/Resource/resource_base.py))
+- **ResourceType 열거형**: 원자재, 반제품, 완제품, 기계, 작업자, 도구, 운송, 버퍼, 에너지, 시간 등
+- **Resource 클래스**: 모든 시뮬레이션 자원의 기본 클래스
+- **동적 속성**: `properties` 딕셔너리로 자원별 커스텀 속성 정의
+- **안전 모드**: `strict_mode`로 속성 충돌 방지
+
+### 4. 플로우 관리 ([process_chain.py](mdc:src/Flow/process_chain.py))
+- **ProcessChain**: 여러 공정을 순차적으로 연결하는 체인 관리
+- **연산자 오버로딩**: `>>` 연산자로 공정들을 연결
+- **SimPy 호환성**: BaseProcess와 완전히 호환되는 SimPy generator 방식
+
+## 주요 모듈 구조
+
+### Core 모듈
+- [simulation_engine.py](mdc:src/core/simulation_engine.py) - 시뮬레이션 실행 엔진
+- [resource_manager.py](mdc:src/core/resource_manager.py) - 리소스 생명주기 관리
+- [report_manager.py](mdc:src/core/report_manager.py) - 시뮬레이션 결과 보고서 생성
+
+### Processes 모듈
+- [base_process.py](mdc:src/Processes/base_process.py) - 모든 공정의 기본 클래스
+- [manufacturing_process.py](mdc:src/Processes/manufacturing_process.py) - 제조 공정 구현
+- [assembly_process.py](mdc:src/Processes/assembly_process.py) - 조립 공정 구현
+- [quality_control_process.py](mdc:src/Processes/quality_control_process.py) - 품질 관리 공정
+- [transport_process.py](mdc:src/Processes/transport_process.py) - 운송 공정 구현
+- [material_supply_manager.py](mdc:src/Processes/material_supply_manager.py) - 원자재 공급 관리
+
+### Resource 모듈
+- [resource_base.py](mdc:src/Resource/resource_base.py) - 리소스 기본 클래스
+- [machine.py](mdc:src/Resource/machine.py) - 기계 리소스 구현
+- [worker.py](mdc:src/Resource/worker.py) - 작업자 리소스 구현
+- [buffer.py](mdc:src/Resource/buffer.py) - 버퍼/중간저장소 구현
+- [transport.py](mdc:src/Resource/transport.py) - 운송 리소스 구현
+- [product.py](mdc:src/Resource/product.py) - 제품 리소스 구현
+
+### Flow 모듈
+- [process_chain.py](mdc:src/Flow/process_chain.py) - 순차 공정 체인
+- [multi_group_flow.py](mdc:src/Flow/multi_group_flow.py) - 다중 그룹 플로우
+- [advanced_workflow.py](mdc:src/Flow/advanced_workflow.py) - 고급 워크플로우
+- [operators.py](mdc:src/Flow/operators.py) - 플로우 연산자들
+
+### Utils 모듈
+- [log_util.py](mdc:src/utils/log_util.py) - 로깅 유틸리티
+- [statistics.py](mdc:src/utils/statistics.py) - 통계 계산 유틸리티
+- [visualization.py](mdc:src/utils/visualization.py) - 시각화 도구
+
+### Config 모듈
+- [settings.py](mdc:src/config/settings.py) - 시뮬레이션 기본 설정
+
+## 사용 패턴
+
+### 1. 시뮬레이션 엔진 초기화
+```python
+from src.core.simulation_engine import SimulationEngine
+import simpy
+
+env = simpy.Environment()
+engine = SimulationEngine(env, random_seed=42)
+```
+
+### 2. 공정 생성 및 등록
+```python
+from src.Processes.manufacturing_process import ManufacturingProcess
+from src.Resource.machine import Machine
+
+# 기계 리소스 생성
+machine = Machine(env, "machine_001", "절삭기", capacity=1)
+
+# 제조 공정 생성
+process = ManufacturingProcess(
+    env=env,
+    process_id="process_001",
+    process_name="절삭 공정",
+    machines=[machine],
+    processing_time=5.0,
+    batch_size=10
+)
+
+# 엔진에 등록
+engine.add_process(process.execute)
+engine.add_resource("machine_001", machine)
+```
+
+### 3. 공정 체인 구성
+```python
+from src.Flow.process_chain import ProcessChain
+
+# 공정들을 체인으로 연결
+chain = ProcessChain([process1, process2, process3])
+# 또는 연산자 사용
+chain = process1 >> process2 >> process3
+
+# 체인 실행
+engine.add_process(chain.execute)
+```
+
+### 4. 시뮬레이션 실행
+```python
+# 시뮬레이션 실행
+engine.run(until=1000)  # 1000 시간 단위까지 실행
+```
+
+## 설계 원칙
+
+### 1. SimPy 통합
+- 모든 공정은 SimPy generator 함수로 구현
+- 이벤트 기반 시뮬레이션으로 정확한 시간 모델링
+- 비동기 프로세스 처리 지원
+
+### 2. 모듈화
+- 각 기능별로 독립적인 모듈로 분리
+- 인터페이스 기반 설계로 확장성 보장
+- 의존성 최소화
+
+### 3. 타입 안전성
+- Python typing 모듈 활용
+- 명시적인 타입 힌트로 개발 시 오류 방지
+- 런타임 타입 검증
+
+### 4. 설정 기반
+- [settings.py](mdc:src/config/settings.py)를 통한 중앙 집중식 설정 관리
+- 환경별 설정 분리 가능
+- 동적 설정 변경 지원
+
+## 확장 가이드
+
+### 새로운 공정 타입 추가
+1. `BaseProcess`를 상속받는 새 클래스 생성
+2. `execute()` 메서드 구현 (SimPy generator 함수)
+3. 필요한 리소스 타입 정의
+4. 공정별 특수 로직 구현
+
+### 새로운 리소스 타입 추가
+1. `Resource` 클래스 상속 또는 조합
+2. `ResourceType` 열거형에 새 타입 추가
+3. 리소스별 특수 동작 구현
+4. 시뮬레이션 엔진에 등록
+
+### 새로운 플로우 패턴 추가
+1. `ProcessChain`을 확장하거나 새로운 플로우 클래스 생성
+2. SimPy 이벤트 기반 플로우 제어 구현
+3. BaseProcess와의 호환성 유지
+4. 연산자 오버로딩으로 직관적인 사용법 제공
+description:
+globs:
+alwaysApply: true
+---
