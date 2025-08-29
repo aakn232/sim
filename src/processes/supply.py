@@ -3,6 +3,7 @@ MaterialSupplyManager: 자재 보충 시스템을 위한 프레임워크 컴포�
 
 이 모듈은 제조 시뮬레이션에서 자재 보충을 자동화하고 관리하는 기능을 제공합니다.
 ReportManager와 통합하여 임계값 기반 자동 보충 시스템을 구현합니다.
+BaseProcess를 상속받아 표준 공정 인터페이스를 따릅니다.
 """
 
 import simpy
@@ -10,9 +11,12 @@ from typing import Dict, List, Optional, Callable, Any, Generator
 from dataclasses import dataclass
 from enum import Enum
 
+from src.Resource.worker import Worker
+from src.Resource.resource_base import ResourceType
 from src.Resource.product import Product
 from src.core.report_manager import ReportManager
 from .transport_process import TransportProcess
+from .base_process import BaseProcess
 
 
 class SupplyStrategy(Enum):
@@ -31,23 +35,52 @@ class SupplyRoute:
     material_resource: Any  # Resource 객체 직접 사용
     
 
-class MaterialSupplyManager:
+class MaterialSupplyManager(BaseProcess):
     """
     자재 보충을 관리하는 프레임워크 컴포넌트
     
     ReportManager와 통합하여 버퍼 상태를 모니터링하고
     임계값에 따라 자동으로 자재를 보충하는 시스템을 제공합니다.
+    BaseProcess를 상속받아 표준 공정 인터페이스를 따릅니다.
     """
     
-    def __init__(self, env: simpy.Environment, report_manager: Optional[ReportManager] = None):
+    def __init__(self, env: simpy.Environment, process_id: str = "supply_manager", 
+                 process_name: str = "자재보충관리자", report_manager: Optional[ReportManager] = None,
+                 machines=None, workers=None, processing_time: float = 1.0):
         """
-        MaterialSupplyManager 초기화
+        MaterialSupplyManager 초기화 (BaseProcess 상속)
         
         Args:
             env: SimPy 환경
+            process_id: 공정 고유 ID
+            process_name: 공정 이름
             report_manager: ReportManager 인스턴스 (None인 경우 새로 생성)
+            machines: 사용할 기계 리스트
+            workers: 사용할 작업자 리스트
+            processing_time: 처리 시간
         """
-        self.env = env
+        # BaseProcess 초기화 전에 더미 worker 생성 (관리자 프로세스이므로 실제 worker 불필요)
+        dummy_worker = Worker(
+            env=env,
+            resource_id=f"{process_id}_worker",
+            name=f"{process_name} 작업자",
+            skills=["supply_management"],
+            work_speed=1.0
+        )
+        
+        # BaseProcess 초기화
+        super().__init__(
+            env=env,
+            process_id=process_id,
+            process_name=process_name,
+            machines=None,
+            workers=[dummy_worker],  # 더미 worker 전달
+            processing_time=processing_time,
+            batch_size=1,  # 공급은 배치 처리하지 않음
+            products_per_cycle=1
+        )
+        
+        # MaterialSupplyManager 고유 속성들
         self.report_manager = report_manager or ReportManager(env)
         
         # 공급 경로 관리 (Resource 클래스 활용)
@@ -134,6 +167,79 @@ class MaterialSupplyManager:
         print(f"[MaterialSupplyManager] {material_name} {actual_quantity}개 생성 완료 (총 공급: {self.total_supplies[material_name]}개)")
         return materials
         
+    def process_logic(self, input_data: Any = None) -> Generator[simpy.Event, None, Any]:
+        """
+        자재 공급 프로세스 로직 (BaseProcess 추상 메서드 구현)
+        
+        공급 경로를 확인하고 필요한 자재를 생성하여 공급합니다.
+        
+        Args:
+            input_data: 입력 데이터 (공급할 경로 ID 또는 None)
+            
+        Yields:
+            simpy.Event: SimPy 이벤트들
+            
+        Returns:
+            Any: 처리 결과
+        """
+        print(f"[{self.process_name}] 자재 공급 프로세스 시작")
+        
+        # 입력 데이터가 공급 경로 ID인 경우 해당 경로만 처리
+        if input_data and isinstance(input_data, str):
+            target_routes = [input_data] if input_data in self.supply_routes else []
+        else:
+            # 입력 데이터가 없거나 유효하지 않은 경우 모든 경로 처리
+            target_routes = list(self.supply_routes.keys())
+        
+        if not target_routes:
+            print(f"[{self.process_name}] 처리할 공급 경로가 없습니다")
+            return {"status": "no_routes", "processed_routes": 0}
+        
+        processed_routes = 0
+        total_supplied = 0
+        
+        for route_id in target_routes:
+            try:
+                route = self.supply_routes[route_id]
+                buffer = route.target_buffer
+                material_resource = route.material_resource
+                
+                # 버퍼의 현재 레벨 확인
+                current_level = buffer.get_current_level()
+                warning_threshold = material_resource.get_property('warning_threshold', 20)
+                
+                # 보충이 필요한 경우에만 처리
+                if current_level <= warning_threshold:
+                    print(f"[{self.process_name}] {route.target_buffer.name} 재고 부족 감지 - 보충 시작")
+                    
+                    # 자재 생성
+                    materials = yield from self.create_materials(material_resource)
+                    
+                    # 운송 및 버퍼에 투입
+                    for material in materials:
+                        yield from route.transport_process.execute(material)
+                        yield from route.target_buffer.put(material)
+                        total_supplied += 1
+                    
+                    processed_routes += 1
+                    print(f"[{self.process_name}] {route.target_buffer.name} 보충 완료")
+                else:
+                    print(f"[{self.process_name}] {route.target_buffer.name} 재고 충분 ({current_level}개)")
+                    
+            except Exception as e:
+                print(f"[{self.process_name}] 공급 경로 {route_id} 처리 중 오류: {e}")
+                continue
+        
+        result = {
+            "status": "completed",
+            "processed_routes": processed_routes,
+            "total_supplied": total_supplied,
+            "current_time": self.env.now
+        }
+        
+        print(f"[{self.process_name}] 자재 공급 프로세스 완료 - {processed_routes}개 경로 처리, {total_supplied}개 공급")
+        return result
+        
     def auto_replenish(self, route_id: str, quantity: Optional[int] = None):
         """
         자동 보충 프로세스 (SimPy 제너레이터)
@@ -143,7 +249,7 @@ class MaterialSupplyManager:
             quantity: 보충할 수량 (None인 경우 기본값 사용)
         """
         if route_id not in self.supply_routes:
-            print(f"[MaterialSupplyManager] 경고: 등록되지 않은 공급 경로 {route_id}")
+            print(f"[{self.process_name}] 경고: 등록되지 않은 공급 경로 {route_id}")
             return
             
         route = self.supply_routes[route_id]
@@ -162,7 +268,7 @@ class MaterialSupplyManager:
             print(f"[MaterialSupplyManager] {route.target_buffer.name} 자동 보충 완료")
             
         except Exception as e:
-            print(f"[MaterialSupplyManager] 자동 보충 실패 ({route_id}): {e}")
+            print(f"[{self.process_name}] 자동 보충 실패 ({route_id}): {e}")
             
     def handle_buffer_alert(self, alert: Dict[str, Any]):
         """
@@ -187,10 +293,10 @@ class MaterialSupplyManager:
                 break
                 
         if matching_route:
-            print(f"[MaterialSupplyManager] {matching_route.target_buffer.name} 재고부족 알림 - 자동보충 시작")
+            print(f"[{self.process_name}] {matching_route.target_buffer.name} 재고부족 알림 - 자동보충 시작")
             self.env.process(self.auto_replenish(route_id))
         else:
-            print(f"[MaterialSupplyManager] 경고: 버퍼 {buffer_id}에 대한 공급 경로를 찾을 수 없음")
+            print(f"[{self.process_name}] 경고: 버퍼 {buffer_id}에 대한 공급 경로를 찾을 수 없음")
             
     def start_supply_monitoring(self, strategy: SupplyStrategy = SupplyStrategy.THRESHOLD_BASED):
         """
@@ -200,7 +306,7 @@ class MaterialSupplyManager:
             strategy: 보충 전략
         """
         if self._monitoring_process is not None:
-            print("[MaterialSupplyManager] 이미 자재 보충 모니터링이 실행 중입니다")
+            print(f"[{self.process_name}] 이미 자재 보충 모니터링이 실행 중입니다")
             return
             
         # ReportManager의 AlertSystem을 통한 알림 콜백 등록
@@ -211,9 +317,9 @@ class MaterialSupplyManager:
             self._monitoring_process = self.env.process(self._scheduled_monitoring_loop())
         else:
             # 임계값 기반 모니터링은 ReportManager의 AlertSystem이 처리
-            print("[MaterialSupplyManager] 임계값 기반 모니터링 - ReportManager AlertSystem 활용")
+            print(f"[{self.process_name}] 임계값 기반 모니터링 - ReportManager AlertSystem 활용")
             
-        print(f"[MaterialSupplyManager] 자재 보충 모니터링 시작 (전략: {strategy.value})")
+        print(f"[{self.process_name}] 자재 보충 모니터링 시작 (전략: {strategy.value})")
         
     def _scheduled_monitoring_loop(self):
         """
@@ -231,7 +337,7 @@ class MaterialSupplyManager:
                 yield self.env.timeout(5.0)  # 5초마다 모니터링
                 
             except Exception as e:
-                print(f"[MaterialSupplyManager] 스케줄 모니터링 오류: {e}")
+                print(f"[{self.process_name}] 스케줄 모니터링 오류: {e}")
                 yield self.env.timeout(10.0)
                 
     def _scheduled_replenishment(self):
@@ -263,7 +369,7 @@ class MaterialSupplyManager:
             self._monitoring_process.interrupt()
             self._monitoring_process = None
             
-        print("[MaterialSupplyManager] 자재 보충 모니터링 중지")
+        print(f"[{self.process_name}] 자재 보충 모니터링 중지")
         
     def get_supply_statistics(self) -> Dict[str, Any]:
         """
@@ -284,7 +390,7 @@ class MaterialSupplyManager:
         """
         모든 등록된 경로에 대해 강제 보충을 실행합니다
         """
-        print("[MaterialSupplyManager] 모든 버퍼에 대한 강제 보충 시작")
+        print(f"[{self.process_name}] 모든 버퍼에 대한 강제 보충 시작")
         
         for route_id in self.supply_routes.keys():
             self.env.process(self.auto_replenish(route_id))
@@ -317,7 +423,7 @@ class MaterialSupplyManager:
             material_quantities: 자재별 초기 수량 딕셔너리 
                                (None인 경우 각 자재의 default_quantity 사용)
         """
-        print("[MaterialSupplyManager] 초기 재고 설정 시작")
+        print(f"[{self.process_name}] 초기 재고 설정 시작")
         
         for route_id, route in self.supply_routes.items():
             material_resource = route.material_resource
@@ -345,4 +451,4 @@ class MaterialSupplyManager:
             
             print(f"[초기화] {route.target_buffer.name} 재고 {initial_quantity}개 설정 완료")
         
-        print("[MaterialSupplyManager] 초기 재고 설정 완료")
+        print(f"[{self.process_name}] 초기 재고 설정 완료")

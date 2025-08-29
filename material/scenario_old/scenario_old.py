@@ -25,7 +25,7 @@ import simpy
 from src.core.simulation_engine import SimulationEngine
 from src.core.resource_manager import AdvancedResourceManager
 from src.core.report_manager import ReportManager
-from src.Processes.material_supply_manager import MaterialSupplyManager, SupplyRoute, SupplyStrategy
+from src.Processes.supply import MaterialSupplyManager, SupplyRoute, SupplyStrategy
 from src.Resource.machine import Machine
 from src.Resource.transport import Transport
 from src.Resource.buffer import Buffer

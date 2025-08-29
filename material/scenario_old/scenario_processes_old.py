@@ -13,7 +13,7 @@ import sys
 project_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, project_root)
 
-from src.Processes.material_supply_manager import MaterialSupplyManager, SupplyRoute, SupplyStrategy
+from src.Processes.supply import MaterialSupplyManager, SupplyRoute, SupplyStrategy
 from src.Processes.manufacturing_process import ManufacturingProcess
 from src.Processes.assembly_process import AssemblyProcess
 from src.Processes.quality_control_process import QualityControlProcess
@@ -56,7 +56,11 @@ def create_material_supply_system(env, all_resources):
     agv_warehouse_lower = transports['warehouse_agvs']['agv_warehouse_lower']
     
     # MaterialSupplyManager 생성
-    material_supply_manager = MaterialSupplyManager(env)
+    material_supply_manager = MaterialSupplyManager(
+        env=env,
+        process_id="supply_manager",
+        process_name="자재보충관리자"
+    )
     
     # Resource 객체에 자재 보충 설정 추가
     material_resources = [side_panel_sheet, back_sheet, top_cover_sheet, top_support_sheet]

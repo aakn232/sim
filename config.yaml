@@ -1,0 +1,2858 @@
+# 냉장고 제조공정 정보 (샘플)
+# 이 파일은 시뮬레이션 자동생성 시스템의 입력으로 사용됩니다.
+
+process_info:
+  metadata:
+    name: "냉장고 제조공정"
+    version: "1.0"
+    description: "4라인 파이프라인 기반 냉장고 제조 시뮬레이션"
+    author: "시뮬레이션 자동생성 시스템"
+    created_at: "2025-01-30"
+
+  global_config:
+    simulation_time: 1000
+    random_seed: 42
+    log_level: "INFO"
+
+  # 모든 자원 정의
+  resources:
+    # 제품 자원 정의
+    products:
+      raw_materials:
+        - id: "R_SIDE_S"
+          name: "SidePanelSheet"
+          display_name: "사이드패널시트"
+          resource_type: "RAW_MATERIAL"
+          initial_quantity: 30
+          unit: "sheet"
+
+        - id: "R_BACK_S"
+          name: "BackSheet"
+          display_name: "백시트"
+          resource_type: "RAW_MATERIAL"
+          initial_quantity: 30
+          unit: "sheet"
+
+        - id: "R_TOP_S"
+          name: "TopCoverSheet"
+          display_name: "탑커버시트"
+          resource_type: "RAW_MATERIAL"
+          initial_quantity: 30
+          unit: "sheet"
+
+        - id: "R_SUPPORT_S"
+          name: "TopPanelSupportSheet"
+          display_name: "탑패널서포트시트"
+          resource_type: "RAW_MATERIAL"
+          initial_quantity: 30
+          unit: "sheet"
+
+      semi_finished:
+        - id: "R_SIDE_P"
+          name: "SidePanel"
+          display_name: "사이드패널"
+          resource_type: "SEMI_FINISHED"
+          initial_quantity: 0
+          unit: "panel"
+
+        - id: "R_BACK_P"
+          name: "BackPanel"
+          display_name: "백패널"
+          resource_type: "SEMI_FINISHED"
+          initial_quantity: 0
+          unit: "panel"
+
+        - id: "R_TOP_P"
+          name: "TopCover"
+          display_name: "탑커버"
+          resource_type: "SEMI_FINISHED"
+          initial_quantity: 0
+          unit: "panel"
+
+        - id: "R_SUPPORT_P"
+          name: "TopPanelSupport"
+          display_name: "탑패널서포트"
+          resource_type: "SEMI_FINISHED"
+          initial_quantity: 0
+          unit: "panel"
+
+        - id: "R_DOOR_SHELL"
+          name: "DoorShellAssembly"
+          display_name: "도어쉘조립체"
+          resource_type: "SEMI_FINISHED"
+          initial_quantity: 0
+          unit: "assembly"
+
+        - id: "R_MAIN_BODY"
+          name: "RefrigeratorMainBody"
+          display_name: "냉장고본체"
+          resource_type: "SEMI_FINISHED"
+          initial_quantity: 0
+          unit: "body"
+
+        - id: "R_HINGE"
+          name: "Hinge"
+          display_name: "힌지"
+          resource_type: "SEMI_FINISHED"
+          initial_quantity: 0
+          unit: "piece"
+
+        - id: "R_FUNC_PART"
+          name: "FunctionalPart"
+          display_name: "기능부품"
+          resource_type: "SEMI_FINISHED"
+          initial_quantity: 0
+          unit: "part"
+
+      finished_products:
+        - id: "R_FINAL"
+          name: "FinishedRefrigerator"
+          display_name: "완성냉장고"
+          resource_type: "FINISHED_PRODUCT"
+          initial_quantity: 0
+          unit: "unit"
+
+    # 기계 자원 정의
+    machines:
+      # 라인 1 기계들
+      - id: "M_BLANK_L1"
+        name: "BlankingMachine_L1"
+        display_name: "블랭킹기계 L1"
+        capacity: 1
+        processing_time: 10.0
+        failure_rate: 0.05
+        location: "LINE_1_UNIT_1"
+
+      - id: "M_DRAW_L1"
+        name: "DrawingMachine_L1"
+        display_name: "드로잉기계 L1"
+        capacity: 1
+        processing_time: 15.0
+        failure_rate: 0.03
+        location: "LINE_1_UNIT_2"
+
+      - id: "M_PIERCE_L1"
+        name: "PiercingMachine_L1"
+        display_name: "피어싱기계 L1"
+        capacity: 1
+        processing_time: 8.0
+        failure_rate: 0.04
+        location: "LINE_1_UNIT_3"
+      
+      # 라인 1 - Unit2/Unit3 기계들
+      - id: "M_ASSY_L1"
+        name: "AssemblyRobot_L1"
+        display_name: "조립로봇 L1"
+        capacity: 1
+        processing_time: 25.0
+        failure_rate: 0.02
+        location: "LINE_1_UNIT_4"
+
+      - id: "M_FILL_L1"
+        name: "FillingMachine_L1"
+        display_name: "발포충진기 L1"
+        capacity: 1
+        processing_time: 50.0
+        failure_rate: 0.03
+        location: "LINE_1_UNIT_5"
+
+      - id: "M_FINAL_L1"
+        name: "FinalAssemblyRobot_L1"
+        display_name: "최종조립로봇 L1"
+        capacity: 1
+        processing_time: 20.0
+        failure_rate: 0.02
+        location: "LINE_1_UNIT_6"
+
+      - id: "M_INSPECT_L1"
+        name: "InspectionMachine_L1"
+        display_name: "검사기 L1"
+        capacity: 1
+        processing_time: 15.0
+        failure_rate: 0.02
+        location: "LINE_1_UNIT_7"
+
+      # 라인 2 기계들
+      - id: "M_BLANK_L2"
+        name: "BlankingMachine_L2"
+        display_name: "블랭킹기계 L2"
+        capacity: 1
+        processing_time: 10.0
+        failure_rate: 0.05
+        location: "LINE_2_UNIT_1"
+
+      - id: "M_DRAW_L2"
+        name: "DrawingMachine_L2"
+        display_name: "드로잉기계 L2"
+        capacity: 1
+        processing_time: 15.0
+        failure_rate: 0.03
+        location: "LINE_2_UNIT_2"
+
+      - id: "M_PIERCE_L2"
+        name: "PiercingMachine_L2"
+        display_name: "피어싱기계 L2"
+        capacity: 1
+        processing_time: 8.0
+        failure_rate: 0.04
+        location: "LINE_2_UNIT_3"
+
+      # 라인 2 - Unit2/Unit3 기계들
+      - id: "M_ASSY_L2"
+        name: "AssemblyRobot_L2"
+        display_name: "조립로봇 L2"
+        capacity: 1
+        processing_time: 25.0
+        failure_rate: 0.02
+        location: "LINE_2_UNIT_4"
+
+      - id: "M_FILL_L2"
+        name: "FillingMachine_L2"
+        display_name: "발포충진기 L2"
+        capacity: 1
+        processing_time: 50.0
+        failure_rate: 0.03
+        location: "LINE_2_UNIT_5"
+
+      - id: "M_FINAL_L2"
+        name: "FinalAssemblyRobot_L2"
+        display_name: "최종조립로봇 L2"
+        capacity: 1
+        processing_time: 20.0
+        failure_rate: 0.02
+        location: "LINE_2_UNIT_6"
+
+      - id: "M_INSPECT_L2"
+        name: "InspectionMachine_L2"
+        display_name: "검사기 L2"
+        capacity: 1
+        processing_time: 15.0
+        failure_rate: 0.02
+        location: "LINE_2_UNIT_7"
+
+      # 라인 3 기계들
+      - id: "M_BLANK_L3"
+        name: "BlankingMachine_L3"
+        display_name: "블랭킹기계 L3"
+        capacity: 1
+        processing_time: 10.0
+        failure_rate: 0.05
+        location: "LINE_3_UNIT_1"
+
+      - id: "M_DRAW_L3"
+        name: "DrawingMachine_L3"
+        display_name: "드로잉기계 L3"
+        capacity: 1
+        processing_time: 15.0
+        failure_rate: 0.03
+        location: "LINE_3_UNIT_2"
+
+      - id: "M_PIERCE_L3"
+        name: "PiercingMachine_L3"
+        display_name: "피어싱기계 L3"
+        capacity: 1
+        processing_time: 8.0
+        failure_rate: 0.04
+        location: "LINE_3_UNIT_3"
+
+      # 라인 3 - Unit2/Unit3 기계들
+      - id: "M_ASSY_L3"
+        name: "AssemblyRobot_L3"
+        display_name: "조립로봇 L3"
+        capacity: 1
+        processing_time: 25.0
+        failure_rate: 0.02
+        location: "LINE_3_UNIT_4"
+
+      - id: "M_FILL_L3"
+        name: "FillingMachine_L3"
+        display_name: "발포충진기 L3"
+        capacity: 1
+        processing_time: 50.0
+        failure_rate: 0.03
+        location: "LINE_3_UNIT_5"
+
+      - id: "M_FINAL_L3"
+        name: "FinalAssemblyRobot_L3"
+        display_name: "최종조립로봇 L3"
+        capacity: 1
+        processing_time: 20.0
+        failure_rate: 0.02
+        location: "LINE_3_UNIT_6"
+
+      - id: "M_INSPECT_L3"
+        name: "InspectionMachine_L3"
+        display_name: "검사기 L3"
+        capacity: 1
+        processing_time: 15.0
+        failure_rate: 0.02
+        location: "LINE_3_UNIT_7"
+
+      # 라인 4 기계들
+      - id: "M_BLANK_L4"
+        name: "BlankingMachine_L4"
+        display_name: "블랭킹기계 L4"
+        capacity: 1
+        processing_time: 10.0
+        failure_rate: 0.05
+        location: "LINE_4_UNIT_1"
+
+      - id: "M_DRAW_L4"
+        name: "DrawingMachine_L4"
+        display_name: "드로잉기계 L4"
+        capacity: 1
+        processing_time: 15.0
+        failure_rate: 0.03
+        location: "LINE_4_UNIT_2"
+
+      - id: "M_PIERCE_L4"
+        name: "PiercingMachine_L4"
+        display_name: "피어싱기계 L4"
+        capacity: 1
+        processing_time: 8.0
+        failure_rate: 0.04
+        location: "LINE_4_UNIT_3"
+
+      # 라인 4 - Unit2/Unit3 기계들
+      - id: "M_ASSY_L4"
+        name: "AssemblyRobot_L4"
+        display_name: "조립로봇 L4"
+        capacity: 1
+        processing_time: 25.0
+        failure_rate: 0.02
+        location: "LINE_4_UNIT_4"
+
+      - id: "M_FILL_L4"
+        name: "FillingMachine_L4"
+        display_name: "발포충진기 L4"
+        capacity: 1
+        processing_time: 50.0
+        failure_rate: 0.03
+        location: "LINE_4_UNIT_5"
+
+      - id: "M_FINAL_L4"
+        name: "FinalAssemblyRobot_L4"
+        display_name: "최종조립로봇 L4"
+        capacity: 1
+        processing_time: 20.0
+        failure_rate: 0.02
+        location: "LINE_4_UNIT_6"
+
+      - id: "M_INSPECT_L4"
+        name: "InspectionMachine_L4"
+        display_name: "검사기 L4"
+        capacity: 1
+        processing_time: 15.0
+        failure_rate: 0.02
+        location: "LINE_4_UNIT_7"
+
+    # 프레스 기계 (추가)
+    press_machines:
+      - id: "PRESS_0"
+        name: "PressMachine_0"
+        display_name: "프레스기계 0"
+        capacity: 1
+        processing_time: 10.0
+        failure_rate: 0.05
+        location: "LINE_0_UNIT_1"
+
+      - id: "PRESS_1"
+        name: "PressMachine_1"
+        display_name: "프레스기계 1"
+        capacity: 1
+        processing_time: 10.0
+        failure_rate: 0.05
+        location: "LINE_1_UNIT_1"
+
+      - id: "PRESS_2"
+        name: "PressMachine_2"
+        display_name: "프레스기계 2"
+        capacity: 1
+        processing_time: 10.0
+        failure_rate: 0.05
+        location: "LINE_2_UNIT_1"
+
+      - id: "PRESS_3"
+        name: "PressMachine_3"
+        display_name: "프레스기계 3"
+        capacity: 1
+        processing_time: 10.0
+        failure_rate: 0.05
+        location: "LINE_3_UNIT_1"
+
+    # 창고 장비
+    warehouse_equipment:
+      - id: "WAREHOUSE_M1"
+        name: "WarehouseEquipment"
+        display_name: "창고 장비"
+        capacity: 1
+        processing_time: 2.0
+        failure_rate: 0.01
+        location: "WAREHOUSE"
+
+    # 작업자 자원 정의
+    workers:
+      # 조립 작업자
+      - id: "W_ASSY_L1"
+        name: "AssemblyWorker_L1"
+        display_name: "조립 작업자 L1"
+        skill_level: "intermediate"
+        efficiency: 0.9
+        work_hours: 8.0
+        location: "LINE_1_UNIT_4"
+
+      - id: "W_ASSY_L2"
+        name: "AssemblyWorker_L2"
+        display_name: "조립 작업자 L2"
+        skill_level: "intermediate"
+        efficiency: 0.9
+        work_hours: 8.0
+        location: "LINE_2_UNIT_4"
+
+      - id: "W_ASSY_L3"
+        name: "AssemblyWorker_L3"
+        display_name: "조립 작업자 L3"
+        skill_level: "intermediate"
+        efficiency: 0.9
+        work_hours: 8.0
+        location: "LINE_3_UNIT_4"
+
+      - id: "W_ASSY_L4"
+        name: "AssemblyWorker_L4"
+        display_name: "조립 작업자 L4"
+        skill_level: "intermediate"
+        efficiency: 0.9
+        work_hours: 8.0
+        location: "LINE_4_UNIT_4"
+
+      # 품질 검사 작업자
+      - id: "W_INSPECT_L1"
+        name: "InspectionWorker_L1"
+        display_name: "품질 검사 작업자 L1"
+        skill_level: "expert"
+        efficiency: 0.95
+        work_hours: 8.0
+        location: "LINE_1_UNIT_7"
+
+      - id: "W_INSPECT_L2"
+        name: "InspectionWorker_L2"
+        display_name: "품질 검사 작업자 L2"
+        skill_level: "expert"
+        efficiency: 0.95
+        work_hours: 8.0
+        location: "LINE_2_UNIT_7"
+
+      - id: "W_INSPECT_L3"
+        name: "InspectionWorker_L3"
+        display_name: "품질 검사 작업자 L3"
+        skill_level: "expert"
+        efficiency: 0.95
+        work_hours: 8.0
+        location: "LINE_3_UNIT_7"
+
+      - id: "W_INSPECT_L4"
+        name: "InspectionWorker_L4"
+        display_name: "품질 검사 작업자 L4"
+        skill_level: "expert"
+        efficiency: 0.95
+        work_hours: 8.0
+        location: "LINE_4_UNIT_7"
+
+    # 운송 자원 정의
+    transports:
+      # 창고 AGV
+      - id: "T_AGV_WH_SIDE"
+        name: "WarehouseAGV_Side"
+        display_name: "창고 AGV (사이드)"
+        capacity: 1
+        speed: 5.0
+        transport_type: "AGV"
+        location: "WAREHOUSE"
+
+      - id: "T_AGV_WH_BACK"
+        name: "WarehouseAGV_Back"
+        display_name: "창고 AGV (백)"
+        capacity: 1
+        speed: 5.0
+        transport_type: "AGV"
+        location: "WAREHOUSE"
+
+      - id: "T_AGV_WH_TOP"
+        name: "WarehouseAGV_Top"
+        display_name: "창고 AGV (탑)"
+        capacity: 1
+        speed: 5.0
+        transport_type: "AGV"
+        location: "WAREHOUSE"
+
+      - id: "T_AGV_WH_LOWER"
+        name: "WarehouseAGV_Lower"
+        display_name: "창고 AGV (로워)"
+        capacity: 1
+        speed: 5.0
+        transport_type: "AGV"
+        location: "WAREHOUSE"
+
+      # 공정 간 AGV
+      - id: "T_AGV_PROC"
+        name: "ProcessAGV"
+        display_name: "공정간 AGV"
+        capacity: 1
+        speed: 5.0
+        transport_type: "AGV"
+        location: "PRODUCTION_FLOOR"
+
+      # 팔레트 컨베이어
+      - id: "CONV_PALLET_SIDE"
+        name: "PalletConveyor_Side"
+        display_name: "사이드 팔레트 컨베이어"
+        capacity: 10
+        speed: 1.5
+        transport_type: "CONVEYOR"
+        location: "WAREHOUSE"
+
+      - id: "CONV_PALLET_BACK"
+        name: "PalletConveyor_Back"
+        display_name: "백시트 팔레트 컨베이어"
+        capacity: 10
+        speed: 1.5
+        transport_type: "CONVEYOR"
+        location: "WAREHOUSE"
+
+      - id: "CONV_PALLET_TOP"
+        name: "PalletConveyor_Top"
+        display_name: "탑커버 팔레트 컨베이어"
+        capacity: 10
+        speed: 1.5
+        transport_type: "CONVEYOR"
+        location: "WAREHOUSE"
+
+      - id: "CONV_PALLET_LOWER"
+        name: "PalletConveyor_Lower"
+        display_name: "로워커버 팔레트 컨베이어"
+        capacity: 10
+        speed: 1.5
+        transport_type: "CONVEYOR"
+        location: "WAREHOUSE"
+
+      # Unit1 내부 컨베이어 (라인별)
+      - id: "CONV_U1_L0_1"
+        name: "Unit1_Conveyor_L0_1"
+        display_name: "Unit1 라인0 컨베이어1"
+        capacity: 10
+        speed: 1.5
+        transport_type: "CONVEYOR"
+        location: "LINE_0_UNIT_1"
+
+      - id: "CONV_U1_L0_2"
+        name: "Unit1_Conveyor_L0_2"
+        display_name: "Unit1 라인0 컨베이어2"
+        capacity: 10
+        speed: 1.5
+        transport_type: "CONVEYOR"
+        location: "LINE_0_UNIT_1"
+
+      - id: "CONV_U1_L1_1"
+        name: "Unit1_Conveyor_L1_1"
+        display_name: "Unit1 라인1 컨베이어1"
+        capacity: 10
+        speed: 1.5
+        transport_type: "CONVEYOR"
+        location: "LINE_1_UNIT_1"
+
+      - id: "CONV_U1_L1_2"
+        name: "Unit1_Conveyor_L1_2"
+        display_name: "Unit1 라인1 컨베이어2"
+        capacity: 10
+        speed: 1.5
+        transport_type: "CONVEYOR"
+        location: "LINE_1_UNIT_1"
+
+      - id: "CONV_U1_L2_1"
+        name: "Unit1_Conveyor_L2_1"
+        display_name: "Unit1 라인2 컨베이어1"
+        capacity: 10
+        speed: 1.5
+        transport_type: "CONVEYOR"
+        location: "LINE_2_UNIT_1"
+
+      - id: "CONV_U1_L2_2"
+        name: "Unit1_Conveyor_L2_2"
+        display_name: "Unit1 라인2 컨베이어2"
+        capacity: 10
+        speed: 1.5
+        transport_type: "CONVEYOR"
+        location: "LINE_2_UNIT_1"
+
+      - id: "CONV_U1_L3_1"
+        name: "Unit1_Conveyor_L3_1"
+        display_name: "Unit1 라인3 컨베이어1"
+        capacity: 10
+        speed: 1.5
+        transport_type: "CONVEYOR"
+        location: "LINE_3_UNIT_1"
+
+      - id: "CONV_U1_L3_2"
+        name: "Unit1_Conveyor_L3_2"
+        display_name: "Unit1 라인3 컨베이어2"
+        capacity: 10
+        speed: 1.5
+        transport_type: "CONVEYOR"
+        location: "LINE_3_UNIT_1"
+
+      # Unit3 내부 컨베이어 (라인별)
+      - id: "CONV_U3_L0_0"
+        name: "Unit3_Conveyor_L0_0"
+        display_name: "Unit3 라인0 컨베이어0"
+        capacity: 8
+        speed: 1.2
+        transport_type: "CONVEYOR"
+        location: "LINE_0_UNIT_3"
+
+      - id: "CONV_U3_L0_1"
+        name: "Unit3_Conveyor_L0_1"
+        display_name: "Unit3 라인0 컨베이어1"
+        capacity: 8
+        speed: 1.2
+        transport_type: "CONVEYOR"
+        location: "LINE_0_UNIT_3"
+
+      - id: "CONV_U3_L0_2"
+        name: "Unit3_Conveyor_L0_2"
+        display_name: "Unit3 라인0 컨베이어2"
+        capacity: 8
+        speed: 1.2
+        transport_type: "CONVEYOR"
+        location: "LINE_0_UNIT_3"
+
+      - id: "CONV_U3_L0_3"
+        name: "Unit3_Conveyor_L0_3"
+        display_name: "Unit3 라인0 컨베이어3"
+        capacity: 8
+        speed: 1.2
+        transport_type: "CONVEYOR"
+        location: "LINE_0_UNIT_3"
+
+      - id: "CONV_U3_L0_4"
+        name: "Unit3_Conveyor_L0_4"
+        display_name: "Unit3 라인0 컨베이어4"
+        capacity: 8
+        speed: 1.2
+        transport_type: "CONVEYOR"
+        location: "LINE_0_UNIT_3"
+
+      - id: "CONV_U3_L1_0"
+        name: "Unit3_Conveyor_L1_0"
+        display_name: "Unit3 라인1 컨베이어0"
+        capacity: 8
+        speed: 1.2
+        transport_type: "CONVEYOR"
+        location: "LINE_1_UNIT_3"
+
+      - id: "CONV_U3_L1_1"
+        name: "Unit3_Conveyor_L1_1"
+        display_name: "Unit3 라인1 컨베이어1"
+        capacity: 8
+        speed: 1.2
+        transport_type: "CONVEYOR"
+        location: "LINE_1_UNIT_3"
+
+      - id: "CONV_U3_L1_2"
+        name: "Unit3_Conveyor_L1_2"
+        display_name: "Unit3 라인1 컨베이어2"
+        capacity: 8
+        speed: 1.2
+        transport_type: "CONVEYOR"
+        location: "LINE_1_UNIT_3"
+
+      - id: "CONV_U3_L1_3"
+        name: "Unit3_Conveyor_L1_3"
+        display_name: "Unit3 라인1 컨베이어3"
+        capacity: 8
+        speed: 1.2
+        transport_type: "CONVEYOR"
+        location: "LINE_1_UNIT_3"
+
+      - id: "CONV_U3_L1_4"
+        name: "Unit3_Conveyor_L1_4"
+        display_name: "Unit3 라인1 컨베이어4"
+        capacity: 8
+        speed: 1.2
+        transport_type: "CONVEYOR"
+        location: "LINE_1_UNIT_3"
+
+      - id: "CONV_U3_L2_0"
+        name: "Unit3_Conveyor_L2_0"
+        display_name: "Unit3 라인2 컨베이어0"
+        capacity: 8
+        speed: 1.2
+        transport_type: "CONVEYOR"
+        location: "LINE_2_UNIT_3"
+
+      - id: "CONV_U3_L2_1"
+        name: "Unit3_Conveyor_L2_1"
+        display_name: "Unit3 라인2 컨베이어1"
+        capacity: 8
+        speed: 1.2
+        transport_type: "CONVEYOR"
+        location: "LINE_2_UNIT_3"
+
+      - id: "CONV_U3_L2_2"
+        name: "Unit3_Conveyor_L2_2"
+        display_name: "Unit3 라인2 컨베이어2"
+        capacity: 8
+        speed: 1.2
+        transport_type: "CONVEYOR"
+        location: "LINE_2_UNIT_3"
+
+      - id: "CONV_U3_L2_3"
+        name: "Unit3_Conveyor_L2_3"
+        display_name: "Unit3 라인2 컨베이어3"
+        capacity: 8
+        speed: 1.2
+        transport_type: "CONVEYOR"
+        location: "LINE_2_UNIT_3"
+
+      - id: "CONV_U3_L2_4"
+        name: "Unit3_Conveyor_L2_4"
+        display_name: "Unit3 라인2 컨베이어4"
+        capacity: 8
+        speed: 1.2
+        transport_type: "CONVEYOR"
+        location: "LINE_2_UNIT_3"
+
+      - id: "CONV_U3_L3_0"
+        name: "Unit3_Conveyor_L3_0"
+        display_name: "Unit3 라인3 컨베이어0"
+        capacity: 8
+        speed: 1.2
+        transport_type: "CONVEYOR"
+        location: "LINE_3_UNIT_3"
+
+      - id: "CONV_U3_L3_1"
+        name: "Unit3_Conveyor_L3_1"
+        display_name: "Unit3 라인3 컨베이어1"
+        capacity: 8
+        speed: 1.2
+        transport_type: "CONVEYOR"
+        location: "LINE_3_UNIT_3"
+
+      - id: "CONV_U3_L3_2"
+        name: "Unit3_Conveyor_L3_2"
+        display_name: "Unit3 라인3 컨베이어2"
+        capacity: 8
+        speed: 1.2
+        transport_type: "CONVEYOR"
+        location: "LINE_3_UNIT_3"
+
+      - id: "CONV_U3_L3_3"
+        name: "Unit3_Conveyor_L3_3"
+        display_name: "Unit3 라인3 컨베이어3"
+        capacity: 8
+        speed: 1.2
+        transport_type: "CONVEYOR"
+        location: "LINE_3_UNIT_3"
+
+      - id: "CONV_U3_L3_4"
+        name: "Unit3_Conveyor_L3_4"
+        display_name: "Unit3 라인3 컨베이어4"
+        capacity: 8
+        speed: 1.2
+        transport_type: "CONVEYOR"
+        location: "LINE_3_UNIT_3"
+
+      # Unit 간 AGV (라인별)
+      - id: "AGV_U1_B1_L0"
+        name: "AGV_U1_B1_L0"
+        display_name: "Unit1→Buffer1 AGV 라인0"
+        capacity: 3
+        speed: 2.0
+        transport_type: "AGV"
+        location: "PRODUCTION_FLOOR"
+
+      - id: "AGV_B1_ASSY_L0"
+        name: "AGV_B1_ASSY_L0"
+        display_name: "Buffer1→조립 AGV 라인0"
+        capacity: 3
+        speed: 2.0
+        transport_type: "AGV"
+        location: "PRODUCTION_FLOOR"
+
+      - id: "AGV_ASSY_B2_L0"
+        name: "AGV_ASSY_B2_L0"
+        display_name: "조립→Buffer2 AGV 라인0"
+        capacity: 3
+        speed: 2.0
+        transport_type: "AGV"
+        location: "PRODUCTION_FLOOR"
+
+      - id: "AGV_B2_FILL_L0"
+        name: "AGV_B2_FILL_L0"
+        display_name: "Buffer2→충진 AGV 라인0"
+        capacity: 3
+        speed: 2.0
+        transport_type: "AGV"
+        location: "PRODUCTION_FLOOR"
+
+      - id: "AGV_FILL_B3_L0"
+        name: "AGV_FILL_B3_L0"
+        display_name: "충진→Buffer3 AGV 라인0"
+        capacity: 3
+        speed: 2.0
+        transport_type: "AGV"
+        location: "PRODUCTION_FLOOR"
+
+      - id: "AGV_B3_U3_L0"
+        name: "AGV_B3_U3_L0"
+        display_name: "Buffer3→Unit3 AGV 라인0"
+        capacity: 3
+        speed: 2.0
+        transport_type: "AGV"
+        location: "PRODUCTION_FLOOR"
+
+      - id: "AGV_U1_B1_L1"
+        name: "AGV_U1_B1_L1"
+        display_name: "Unit1→Buffer1 AGV 라인1"
+        capacity: 3
+        speed: 2.0
+        transport_type: "AGV"
+        location: "PRODUCTION_FLOOR"
+
+      - id: "AGV_B1_ASSY_L1"
+        name: "AGV_B1_ASSY_L1"
+        display_name: "Buffer1→조립 AGV 라인1"
+        capacity: 3
+        speed: 2.0
+        transport_type: "AGV"
+        location: "PRODUCTION_FLOOR"
+
+      - id: "AGV_ASSY_B2_L1"
+        name: "AGV_ASSY_B2_L1"
+        display_name: "조립→Buffer2 AGV 라인1"
+        capacity: 3
+        speed: 2.0
+        transport_type: "AGV"
+        location: "PRODUCTION_FLOOR"
+
+      - id: "AGV_B2_FILL_L1"
+        name: "AGV_B2_FILL_L1"
+        display_name: "Buffer2→충진 AGV 라인1"
+        capacity: 3
+        speed: 2.0
+        transport_type: "AGV"
+        location: "PRODUCTION_FLOOR"
+
+      - id: "AGV_FILL_B3_L1"
+        name: "AGV_FILL_B3_L1"
+        display_name: "충진→Buffer3 AGV 라인1"
+        capacity: 3
+        speed: 2.0
+        transport_type: "AGV"
+        location: "PRODUCTION_FLOOR"
+
+      - id: "AGV_B3_U3_L1"
+        name: "AGV_B3_U3_L1"
+        display_name: "Buffer3→Unit3 AGV 라인1"
+        capacity: 3
+        speed: 2.0
+        transport_type: "AGV"
+        location: "PRODUCTION_FLOOR"
+
+      - id: "AGV_U1_B1_L2"
+        name: "AGV_U1_B1_L2"
+        display_name: "Unit1→Buffer1 AGV 라인2"
+        capacity: 3
+        speed: 2.0
+        transport_type: "AGV"
+        location: "PRODUCTION_FLOOR"
+
+      - id: "AGV_B1_ASSY_L2"
+        name: "AGV_B1_ASSY_L2"
+        display_name: "Buffer1→조립 AGV 라인2"
+        capacity: 3
+        speed: 2.0
+        transport_type: "AGV"
+        location: "PRODUCTION_FLOOR"
+
+      - id: "AGV_ASSY_B2_L2"
+        name: "AGV_ASSY_B2_L2"
+        display_name: "조립→Buffer2 AGV 라인2"
+        capacity: 3
+        speed: 2.0
+        transport_type: "AGV"
+        location: "PRODUCTION_FLOOR"
+
+      - id: "AGV_B2_FILL_L2"
+        name: "AGV_B2_FILL_L2"
+        display_name: "Buffer2→충진 AGV 라인2"
+        capacity: 3
+        speed: 2.0
+        transport_type: "AGV"
+        location: "PRODUCTION_FLOOR"
+
+      - id: "AGV_FILL_B3_L2"
+        name: "AGV_FILL_B3_L2"
+        display_name: "충진→Buffer3 AGV 라인2"
+        capacity: 3
+        speed: 2.0
+        transport_type: "AGV"
+        location: "PRODUCTION_FLOOR"
+
+      - id: "AGV_B3_U3_L2"
+        name: "AGV_B3_U3_L2"
+        display_name: "Buffer3→Unit3 AGV 라인2"
+        capacity: 3
+        speed: 2.0
+        transport_type: "AGV"
+        location: "PRODUCTION_FLOOR"
+
+      - id: "AGV_U1_B1_L3"
+        name: "AGV_U1_B1_L3"
+        display_name: "Unit1→Buffer1 AGV 라인3"
+        capacity: 3
+        speed: 2.0
+        transport_type: "AGV"
+        location: "PRODUCTION_FLOOR"
+
+      - id: "AGV_B1_ASSY_L3"
+        name: "AGV_B1_ASSY_L3"
+        display_name: "Buffer1→조립 AGV 라인3"
+        capacity: 3
+        speed: 2.0
+        transport_type: "AGV"
+        location: "PRODUCTION_FLOOR"
+
+      - id: "AGV_ASSY_B2_L3"
+        name: "AGV_ASSY_B2_L3"
+        display_name: "조립→Buffer2 AGV 라인3"
+        capacity: 3
+        speed: 2.0
+        transport_type: "AGV"
+        location: "PRODUCTION_FLOOR"
+
+      - id: "AGV_B2_FILL_L3"
+        name: "AGV_B2_FILL_L3"
+        display_name: "Buffer2→충진 AGV 라인3"
+        capacity: 3
+        speed: 2.0
+        transport_type: "AGV"
+        location: "PRODUCTION_FLOOR"
+
+      - id: "AGV_FILL_B3_L3"
+        name: "AGV_FILL_B3_L3"
+        display_name: "충진→Buffer3 AGV 라인3"
+        capacity: 3
+        speed: 2.0
+        transport_type: "AGV"
+        location: "PRODUCTION_FLOOR"
+
+      - id: "AGV_B3_U3_L3"
+        name: "AGV_B3_U3_L3"
+        display_name: "Buffer3→Unit3 AGV 라인3"
+        capacity: 3
+        speed: 2.0
+        transport_type: "AGV"
+        location: "PRODUCTION_FLOOR"
+
+    # 버퍼 자원 정의
+    buffers:
+      # 팔레트 버퍼 (원자재)
+      - id: "BUF_SIDE_PALLET"
+        name: "SidePanelPalletBuffer"
+        display_name: "사이드패널 팔레트 버퍼"
+        capacity: 50
+        buffer_type: "RAW_MATERIAL"
+        location: "WAREHOUSE"
+
+      - id: "BUF_BACK_PALLET"
+        name: "BackSheetPalletBuffer"
+        display_name: "백시트 팔레트 버퍼"
+        capacity: 50
+        buffer_type: "RAW_MATERIAL"
+        location: "WAREHOUSE"
+
+      - id: "BUF_TOP_PALLET"
+        name: "TopCoverPalletBuffer"
+        display_name: "탑커버 팔레트 버퍼"
+        capacity: 50
+        buffer_type: "RAW_MATERIAL"
+        location: "WAREHOUSE"
+
+      - id: "BUF_LOWER_PALLET"
+        name: "LowerCoverPalletBuffer"
+        display_name: "로워커버 팔레트 버퍼"
+        capacity: 50
+        buffer_type: "RAW_MATERIAL"
+        location: "WAREHOUSE"
+
+      # 중간 버퍼 (라인별)
+      - id: "BUF_L1_INTER_01"
+        name: "Line1_Intermediate_Buffer_01"
+        display_name: "라인1 중간 버퍼 01"
+        capacity: 10
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_1"
+
+      - id: "BUF_L1_INTER_02"
+        name: "Line1_Intermediate_Buffer_02"
+        display_name: "라인1 중간 버퍼 02"
+        capacity: 10
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_1"
+
+      - id: "BUF_L1_INTER_03"
+        name: "Line1_Intermediate_Buffer_03"
+        display_name: "라인1 중간 버퍼 03"
+        capacity: 10
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_1"
+
+      - id: "BUF_L1_INTER_04"
+        name: "Line1_Intermediate_Buffer_04"
+        display_name: "라인1 중간 버퍼 04"
+        capacity: 10
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_1"
+
+      - id: "BUF_L1_INTER_05"
+        name: "Line1_Intermediate_Buffer_05"
+        display_name: "라인1 중간 버퍼 05"
+        capacity: 10
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_1"
+
+      - id: "BUF_L2_INTER_01"
+        name: "Line2_Intermediate_Buffer_01"
+        display_name: "라인2 중간 버퍼 01"
+        capacity: 10
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_2"
+
+      - id: "BUF_L2_INTER_02"
+        name: "Line2_Intermediate_Buffer_02"
+        display_name: "라인2 중간 버퍼 02"
+        capacity: 10
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_2"
+
+      - id: "BUF_L2_INTER_03"
+        name: "Line2_Intermediate_Buffer_03"
+        display_name: "라인2 중간 버퍼 03"
+        capacity: 10
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_2"
+
+      - id: "BUF_L2_INTER_04"
+        name: "Line2_Intermediate_Buffer_04"
+        display_name: "라인2 중간 버퍼 04"
+        capacity: 10
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_2"
+
+      - id: "BUF_L2_INTER_05"
+        name: "Line2_Intermediate_Buffer_05"
+        display_name: "라인2 중간 버퍼 05"
+        capacity: 10
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_2"
+
+      - id: "BUF_L3_INTER_01"
+        name: "Line3_Intermediate_Buffer_01"
+        display_name: "라인3 중간 버퍼 01"
+        capacity: 10
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_3"
+
+      - id: "BUF_L3_INTER_02"
+        name: "Line3_Intermediate_Buffer_02"
+        display_name: "라인3 중간 버퍼 02"
+        capacity: 10
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_3"
+
+      - id: "BUF_L3_INTER_03"
+        name: "Line3_Intermediate_Buffer_03"
+        display_name: "라인3 중간 버퍼 03"
+        capacity: 10
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_3"
+
+      - id: "BUF_L3_INTER_04"
+        name: "Line3_Intermediate_Buffer_04"
+        display_name: "라인3 중간 버퍼 04"
+        capacity: 10
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_3"
+
+      - id: "BUF_L3_INTER_05"
+        name: "Line3_Intermediate_Buffer_05"
+        display_name: "라인3 중간 버퍼 05"
+        capacity: 10
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_3"
+
+      - id: "BUF_L4_INTER_01"
+        name: "Line4_Intermediate_Buffer_01"
+        display_name: "라인4 중간 버퍼 01"
+        capacity: 10
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_4"
+
+      - id: "BUF_L4_INTER_02"
+        name: "Line4_Intermediate_Buffer_02"
+        display_name: "라인4 중간 버퍼 02"
+        capacity: 10
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_4"
+
+      - id: "BUF_L4_INTER_03"
+        name: "Line4_Intermediate_Buffer_03"
+        display_name: "라인4 중간 버퍼 03"
+        capacity: 10
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_4"
+
+      - id: "BUF_L4_INTER_04"
+        name: "Line4_Intermediate_Buffer_04"
+        display_name: "라인4 중간 버퍼 04"
+        capacity: 10
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_4"
+
+      - id: "BUF_L4_INTER_05"
+        name: "Line4_Intermediate_Buffer_05"
+        display_name: "라인4 중간 버퍼 05"
+        capacity: 10
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_4"
+
+      # 추가 중간 버퍼 (라인별)
+      - id: "BUF_L0_INTER_01"
+        name: "Line0_Intermediate_Buffer_01"
+        display_name: "라인0 중간 버퍼 01"
+        capacity: 25
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_0"
+
+      - id: "BUF_L0_INTER_02"
+        name: "Line0_Intermediate_Buffer_02"
+        display_name: "라인0 중간 버퍼 02"
+        capacity: 25
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_0"
+
+      - id: "BUF_L0_INTER_03"
+        name: "Line0_Intermediate_Buffer_03"
+        display_name: "라인0 중간 버퍼 03"
+        capacity: 25
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_0"
+
+      - id: "BUF_L1_INTER_06"
+        name: "Line1_Intermediate_Buffer_06"
+        display_name: "라인1 중간 버퍼 06"
+        capacity: 25
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_1"
+
+      - id: "BUF_L1_INTER_07"
+        name: "Line1_Intermediate_Buffer_07"
+        display_name: "라인1 중간 버퍼 07"
+        capacity: 25
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_1"
+
+      - id: "BUF_L2_INTER_06"
+        name: "Line2_Intermediate_Buffer_06"
+        display_name: "라인2 중간 버퍼 06"
+        capacity: 25
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_2"
+
+      - id: "BUF_L2_INTER_07"
+        name: "Line2_Intermediate_Buffer_07"
+        display_name: "라인2 중간 버퍼 07"
+        capacity: 25
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_2"
+
+      - id: "BUF_L3_INTER_06"
+        name: "Line3_Intermediate_Buffer_06"
+        display_name: "라인3 중간 버퍼 06"
+        capacity: 25
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_3"
+
+      - id: "BUF_L3_INTER_07"
+        name: "Line3_Intermediate_Buffer_07"
+        display_name: "라인3 중간 버퍼 07"
+        capacity: 25
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_3"
+
+      - id: "BUF_L4_INTER_06"
+        name: "Line4_Intermediate_Buffer_06"
+        display_name: "라인4 중간 버퍼 06"
+        capacity: 25
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_4"
+
+      - id: "BUF_L4_INTER_07"
+        name: "Line4_Intermediate_Buffer_07"
+        display_name: "라인4 중간 버퍼 07"
+        capacity: 25
+        buffer_type: "INTERMEDIATE"
+        location: "LINE_4"
+  # 모든 공정 정의
+  processes:
+    manufacturing_processes:
+      - id: "P_BLANK_L1"
+        name: "BlankingProcess_L1"
+        display_name: "블랭킹 공정 L1"
+        process_type: "MANUFACTURING"
+        machines: ["M_BLANK_L1"]
+        workers: []
+        processing_time: 10.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_SIDE_S"
+            quantity: 1
+        output_resources:
+          - product_id: "R_SIDE_P"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: ["BUF_SIDE_PALLET"]
+          output_buffers: ["BUF_L1_INTER_01"]
+
+      - id: "P_DRAW_L1"
+        name: "DrawingProcess_L1"
+        display_name: "드로잉 공정 L1"
+        process_type: "MANUFACTURING"
+        machines: ["M_DRAW_L1"]
+        workers: []
+        processing_time: 15.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_SIDE_P"
+            quantity: 1
+        output_resources:
+          - product_id: "R_BACK_P"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: ["BUF_L1_INTER_01"]
+          output_buffers: ["BUF_L1_INTER_02"]
+
+      - id: "P_PIERCE_L1"
+        name: "PiercingProcess_L1"
+        display_name: "피어싱 공정 L1"
+        process_type: "MANUFACTURING"
+        machines: ["M_PIERCE_L1"]
+        workers: []
+        processing_time: 8.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_BACK_P"
+            quantity: 1
+        output_resources:
+          - product_id: "R_TOP_P"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: ["BUF_L1_INTER_02"]
+          output_buffers: ["BUF_L1_INTER_03"]
+
+      # 라인 2 공정들
+      - id: "P_BLANK_L2"
+        name: "BlankingProcess_L2"
+        display_name: "블랭킹 공정 L2"
+        process_type: "MANUFACTURING"
+        machines: ["M_BLANK_L2"]
+        workers: []
+        processing_time: 10.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_BACK_S"
+            quantity: 1
+        output_resources:
+          - product_id: "R_SIDE_P"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: ["BUF_BACK_PALLET"]
+          output_buffers: ["BUF_L2_INTER_01"]
+
+      - id: "P_DRAW_L2"
+        name: "DrawingProcess_L2"
+        display_name: "드로잉 공정 L2"
+        process_type: "MANUFACTURING"
+        machines: ["M_DRAW_L2"]
+        workers: []
+        processing_time: 15.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_SIDE_P"
+            quantity: 1
+        output_resources:
+          - product_id: "R_BACK_P"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: ["BUF_L2_INTER_01"]
+          output_buffers: ["BUF_L2_INTER_02"]
+
+      - id: "P_PIERCE_L2"
+        name: "PiercingProcess_L2"
+        display_name: "피어싱 공정 L2"
+        process_type: "MANUFACTURING"
+        machines: ["M_PIERCE_L2"]
+        workers: []
+        processing_time: 8.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_BACK_P"
+            quantity: 1
+        output_resources:
+          - product_id: "R_TOP_P"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: ["BUF_L2_INTER_02"]
+          output_buffers: ["BUF_L2_INTER_03"]
+
+      # 라인 3 공정들
+      - id: "P_BLANK_L3"
+        name: "BlankingProcess_L3"
+        display_name: "블랭킹 공정 L3"
+        process_type: "MANUFACTURING"
+        machines: ["M_BLANK_L3"]
+        workers: []
+        processing_time: 10.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_TOP_S"
+            quantity: 1
+        output_resources:
+          - product_id: "R_SIDE_P"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: ["BUF_TOP_PALLET"]
+          output_buffers: ["BUF_L3_INTER_01"]
+
+      - id: "P_DRAW_L3"
+        name: "DrawingProcess_L3"
+        display_name: "드로잉 공정 L3"
+        process_type: "MANUFACTURING"
+        machines: ["M_DRAW_L3"]
+        workers: []
+        processing_time: 15.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_SIDE_P"
+            quantity: 1
+        output_resources:
+          - product_id: "R_BACK_P"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: ["BUF_L3_INTER_01"]
+          output_buffers: ["BUF_L3_INTER_02"]
+
+      - id: "P_PIERCE_L3"
+        name: "PiercingProcess_L3"
+        display_name: "피어싱 공정 L3"
+        process_type: "MANUFACTURING"
+        machines: ["M_PIERCE_L3"]
+        workers: []
+        processing_time: 8.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_BACK_P"
+            quantity: 1
+        output_resources:
+          - product_id: "R_TOP_P"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: ["BUF_L3_INTER_02"]
+          output_buffers: ["BUF_L3_INTER_03"]
+
+      # 라인 4 공정들
+      - id: "P_BLANK_L4"
+        name: "BlankingProcess_L4"
+        display_name: "블랭킹 공정 L4"
+        process_type: "MANUFACTURING"
+        machines: ["M_BLANK_L4"]
+        workers: []
+        processing_time: 10.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_SUPPORT_S"
+            quantity: 1
+        output_resources:
+          - product_id: "R_SIDE_P"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: ["BUF_LOWER_PALLET"]
+          output_buffers: ["BUF_L4_INTER_01"]
+
+      - id: "P_DRAW_L4"
+        name: "DrawingProcess_L4"
+        display_name: "드로잉 공정 L4"
+        process_type: "MANUFACTURING"
+        machines: ["M_DRAW_L4"]
+        workers: []
+        processing_time: 15.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_SIDE_P"
+            quantity: 1
+        output_resources:
+          - product_id: "R_BACK_P"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: ["BUF_L4_INTER_01"]
+          output_buffers: ["BUF_L4_INTER_02"]
+
+      - id: "P_PIERCE_L4"
+        name: "PiercingProcess_L4"
+        display_name: "피어싱 공정 L4"
+        process_type: "MANUFACTURING"
+        machines: ["M_PIERCE_L4"]
+        workers: []
+        processing_time: 8.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_BACK_P"
+            quantity: 1
+        output_resources:
+          - product_id: "R_TOP_P"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: ["BUF_L4_INTER_02"]
+          output_buffers: ["BUF_L4_INTER_03"]
+
+      # === Unit2: 도어 조립 및 발포충진 공정들 ===
+      - id: "A_DOOR_ASSY_L1"
+        name: "DoorAssembly_L1"
+        display_name: "도어 조립 L1"
+        process_type: "ASSEMBLY"
+        machines: ["M_ASSY_L1"]
+        workers: []
+        processing_time: 25.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_TOP_P"
+            quantity: 1
+        output_resources:
+          - product_id: "R_DOOR_SHELL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: ["BUF_L1_INTER_03"]
+          output_buffers: ["BUF_L1_INTER_04"]
+
+      - id: "P_FOAM_L1"
+        name: "FoamFilling_L1"
+        display_name: "발포 충진 L1"
+        process_type: "MANUFACTURING"
+        machines: ["M_FILL_L1"]
+        workers: []
+        processing_time: 50.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_DOOR_SHELL"
+            quantity: 1
+        output_resources:
+          - product_id: "R_DOOR_SHELL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: ["BUF_L1_INTER_04"]
+          output_buffers: ["BUF_L1_INTER_05"]
+
+      - id: "A_DOOR_ASSY_L2"
+        name: "DoorAssembly_L2"
+        display_name: "도어 조립 L2"
+        process_type: "ASSEMBLY"
+        machines: ["M_ASSY_L2"]
+        workers: []
+        processing_time: 25.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_TOP_P"
+            quantity: 1
+        output_resources:
+          - product_id: "R_DOOR_SHELL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: ["BUF_L2_INTER_03"]
+          output_buffers: ["BUF_L2_INTER_04"]
+
+      - id: "P_FOAM_L2"
+        name: "FoamFilling_L2"
+        display_name: "발포 충진 L2"
+        process_type: "MANUFACTURING"
+        machines: ["M_FILL_L2"]
+        workers: []
+        processing_time: 50.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_DOOR_SHELL"
+            quantity: 1
+        output_resources:
+          - product_id: "R_DOOR_SHELL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: ["BUF_L2_INTER_04"]
+          output_buffers: ["BUF_L2_INTER_05"]
+
+      - id: "A_DOOR_ASSY_L3"
+        name: "DoorAssembly_L3"
+        display_name: "도어 조립 L3"
+        process_type: "ASSEMBLY"
+        machines: ["M_ASSY_L3"]
+        workers: []
+        processing_time: 25.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_TOP_P"
+            quantity: 1
+        output_resources:
+          - product_id: "R_DOOR_SHELL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: ["BUF_L3_INTER_03"]
+          output_buffers: ["BUF_L3_INTER_04"]
+
+      - id: "P_FOAM_L3"
+        name: "FoamFilling_L3"
+        display_name: "발포 충진 L3"
+        process_type: "MANUFACTURING"
+        machines: ["M_FILL_L3"]
+        workers: []
+        processing_time: 50.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_DOOR_SHELL"
+            quantity: 1
+        output_resources:
+          - product_id: "R_DOOR_SHELL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: ["BUF_L3_INTER_04"]
+          output_buffers: ["BUF_L3_INTER_05"]
+
+      - id: "A_DOOR_ASSY_L4"
+        name: "DoorAssembly_L4"
+        display_name: "도어 조립 L4"
+        process_type: "ASSEMBLY"
+        machines: ["M_ASSY_L4"]
+        workers: []
+        processing_time: 25.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_TOP_P"
+            quantity: 1
+        output_resources:
+          - product_id: "R_DOOR_SHELL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: ["BUF_L4_INTER_03"]
+          output_buffers: ["BUF_L4_INTER_04"]
+
+      - id: "P_FOAM_L4"
+        name: "FoamFilling_L4"
+        display_name: "발포 충진 L4"
+        process_type: "MANUFACTURING"
+        machines: ["M_FILL_L4"]
+        workers: []
+        processing_time: 50.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_DOOR_SHELL"
+            quantity: 1
+        output_resources:
+          - product_id: "R_DOOR_SHELL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: ["BUF_L4_INTER_04"]
+          output_buffers: ["BUF_L4_INTER_05"]
+
+      # === Unit3: 최종 조립 및 검사 공정들 ===
+      - id: "A_MAIN_ASSY_L1"
+        name: "MainAssembly_L1"
+        display_name: "본체 조립 L1"
+        process_type: "ASSEMBLY"
+        machines: ["M_FINAL_L1"]
+        workers: []
+        processing_time: 20.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_DOOR_SHELL"
+            quantity: 1
+        output_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: ["BUF_L1_INTER_05"]
+          output_buffers: []
+
+      - id: "P_HINGE_L1"
+        name: "HingeInstall_L1"
+        display_name: "힌지 결합 L1"
+        process_type: "MANUFACTURING"
+        machines: ["M_FINAL_L1"]
+        workers: []
+        processing_time: 15.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        output_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: []
+          output_buffers: []
+
+      - id: "P_DOOR_INST_L1"
+        name: "DoorInstall_L1"
+        display_name: "도어 결합 L1"
+        process_type: "MANUFACTURING"
+        machines: ["M_FINAL_L1"]
+        workers: []
+        processing_time: 15.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        output_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: []
+          output_buffers: []
+
+      - id: "P_FUNC_L1"
+        name: "FunctionalInstall_L1"
+        display_name: "기능부품 결합 L1"
+        process_type: "MANUFACTURING"
+        machines: ["M_FINAL_L1"]
+        workers: []
+        processing_time: 20.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        output_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: []
+          output_buffers: []
+
+      - id: "P_FINISH_L1"
+        name: "Finishing_L1"
+        display_name: "최종 마감 L1"
+        process_type: "MANUFACTURING"
+        machines: ["M_FINAL_L1"]
+        workers: []
+        processing_time: 10.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        output_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: []
+          output_buffers: []
+
+      - id: "Q_INSPECT_L1"
+        name: "QualityInspect_L1"
+        display_name: "품질 검사 L1"
+        process_type: "QUALITY_CONTROL"
+        machines: ["M_INSPECT_L1"]
+        workers: []
+        processing_time: 20.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        output_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: []
+          output_buffers: []
+
+      - id: "A_MAIN_ASSY_L2"
+        name: "MainAssembly_L2"
+        display_name: "본체 조립 L2"
+        process_type: "ASSEMBLY"
+        machines: ["M_FINAL_L2"]
+        workers: []
+        processing_time: 20.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_DOOR_SHELL"
+            quantity: 1
+        output_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: ["BUF_L2_INTER_05"]
+          output_buffers: []
+
+      - id: "P_HINGE_L2"
+        name: "HingeInstall_L2"
+        display_name: "힌지 결합 L2"
+        process_type: "MANUFACTURING"
+        machines: ["M_FINAL_L2"]
+        workers: []
+        processing_time: 15.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        output_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: []
+          output_buffers: []
+
+      - id: "P_DOOR_INST_L2"
+        name: "DoorInstall_L2"
+        display_name: "도어 결합 L2"
+        process_type: "MANUFACTURING"
+        machines: ["M_FINAL_L2"]
+        workers: []
+        processing_time: 15.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        output_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: []
+          output_buffers: []
+
+      - id: "P_FUNC_L2"
+        name: "FunctionalInstall_L2"
+        display_name: "기능부품 결합 L2"
+        process_type: "MANUFACTURING"
+        machines: ["M_FINAL_L2"]
+        workers: []
+        processing_time: 20.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        output_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: []
+          output_buffers: []
+
+      - id: "P_FINISH_L2"
+        name: "Finishing_L2"
+        display_name: "최종 마감 L2"
+        process_type: "MANUFACTURING"
+        machines: ["M_FINAL_L2"]
+        workers: []
+        processing_time: 10.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        output_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: []
+          output_buffers: []
+
+      - id: "Q_INSPECT_L2"
+        name: "QualityInspect_L2"
+        display_name: "품질 검사 L2"
+        process_type: "QUALITY_CONTROL"
+        machines: ["M_INSPECT_L2"]
+        workers: []
+        processing_time: 20.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        output_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: []
+          output_buffers: []
+
+      - id: "A_MAIN_ASSY_L3"
+        name: "MainAssembly_L3"
+        display_name: "본체 조립 L3"
+        process_type: "ASSEMBLY"
+        machines: ["M_FINAL_L3"]
+        workers: []
+        processing_time: 20.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_DOOR_SHELL"
+            quantity: 1
+        output_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: ["BUF_L3_INTER_05"]
+          output_buffers: []
+
+      - id: "P_HINGE_L3"
+        name: "HingeInstall_L3"
+        display_name: "힌지 결합 L3"
+        process_type: "MANUFACTURING"
+        machines: ["M_FINAL_L3"]
+        workers: []
+        processing_time: 15.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        output_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: []
+          output_buffers: []
+
+      - id: "P_DOOR_INST_L3"
+        name: "DoorInstall_L3"
+        display_name: "도어 결합 L3"
+        process_type: "MANUFACTURING"
+        machines: ["M_FINAL_L3"]
+        workers: []
+        processing_time: 15.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        output_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: []
+          output_buffers: []
+
+      - id: "P_FUNC_L3"
+        name: "FunctionalInstall_L3"
+        display_name: "기능부품 결합 L3"
+        process_type: "MANUFACTURING"
+        machines: ["M_FINAL_L3"]
+        workers: []
+        processing_time: 20.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        output_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: []
+          output_buffers: []
+
+      - id: "P_FINISH_L3"
+        name: "Finishing_L3"
+        display_name: "최종 마감 L3"
+        process_type: "MANUFACTURING"
+        machines: ["M_FINAL_L3"]
+        workers: []
+        processing_time: 10.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        output_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: []
+          output_buffers: []
+
+      - id: "Q_INSPECT_L3"
+        name: "QualityInspect_L3"
+        display_name: "품질 검사 L3"
+        process_type: "QUALITY_CONTROL"
+        machines: ["M_INSPECT_L3"]
+        workers: []
+        processing_time: 20.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        output_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: []
+          output_buffers: []
+
+      - id: "A_MAIN_ASSY_L4"
+        name: "MainAssembly_L4"
+        display_name: "본체 조립 L4"
+        process_type: "ASSEMBLY"
+        machines: ["M_FINAL_L4"]
+        workers: []
+        processing_time: 20.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_DOOR_SHELL"
+            quantity: 1
+        output_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: ["BUF_L4_INTER_05"]
+          output_buffers: []
+
+      - id: "P_HINGE_L4"
+        name: "HingeInstall_L4"
+        display_name: "힌지 결합 L4"
+        process_type: "MANUFACTURING"
+        machines: ["M_FINAL_L4"]
+        workers: []
+        processing_time: 15.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        output_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: []
+          output_buffers: []
+
+      - id: "P_DOOR_INST_L4"
+        name: "DoorInstall_L4"
+        display_name: "도어 결합 L4"
+        process_type: "MANUFACTURING"
+        machines: ["M_FINAL_L4"]
+        workers: []
+        processing_time: 15.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        output_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: []
+          output_buffers: []
+
+      - id: "P_FUNC_L4"
+        name: "FunctionalInstall_L4"
+        display_name: "기능부품 결합 L4"
+        process_type: "MANUFACTURING"
+        machines: ["M_FINAL_L4"]
+        workers: []
+        processing_time: 20.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        output_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: []
+          output_buffers: []
+
+      - id: "P_FINISH_L4"
+        name: "Finishing_L4"
+        display_name: "최종 마감 L4"
+        process_type: "MANUFACTURING"
+        machines: ["M_FINAL_L4"]
+        workers: []
+        processing_time: 10.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        output_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: []
+          output_buffers: []
+
+      - id: "Q_INSPECT_L4"
+        name: "QualityInspect_L4"
+        display_name: "품질 검사 L4"
+        process_type: "QUALITY_CONTROL"
+        machines: ["M_INSPECT_L4"]
+        workers: []
+        processing_time: 20.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        output_resources:
+          - product_id: "R_FINAL"
+            quantity: 1
+        buffer_mappings:
+          input_buffers: []
+          output_buffers: []
+
+    # 운송 공정들
+    transport_processes:
+      # 자재 보충 운송
+      - id: "T_REPLENISH_SIDE"
+        name: "ReplenishTransport_Side"
+        display_name: "사이드 자재 보충 운송"
+        process_type: "TRANSPORT"
+        transports: ["T_AGV_WH_SIDE"]
+        loading_time: 1.0
+        transport_time: 3.0
+        unloading_time: 1.0
+        cooldown_time: 0.5
+        from_location: "WAREHOUSE"
+        to_location: "PRODUCTION_FLOOR"
+
+      - id: "T_REPLENISH_BACK"
+        name: "ReplenishTransport_Back"
+        display_name: "백 자재 보충 운송"
+        process_type: "TRANSPORT"
+        transports: ["T_AGV_WH_BACK"]
+        loading_time: 1.0
+        transport_time: 3.0
+        unloading_time: 1.0
+        cooldown_time: 0.5
+        from_location: "WAREHOUSE"
+        to_location: "PRODUCTION_FLOOR"
+
+      - id: "T_REPLENISH_TOP"
+        name: "ReplenishTransport_Top"
+        display_name: "탑 자재 보충 운송"
+        process_type: "TRANSPORT"
+        transports: ["T_AGV_WH_TOP"]
+        loading_time: 1.0
+        transport_time: 3.0
+        unloading_time: 1.0
+        cooldown_time: 0.5
+        from_location: "WAREHOUSE"
+        to_location: "PRODUCTION_FLOOR"
+
+      - id: "T_REPLENISH_LOWER"
+        name: "ReplenishTransport_Lower"
+        display_name: "로워 자재 보충 운송"
+        process_type: "TRANSPORT"
+        transports: ["T_AGV_WH_LOWER"]
+        loading_time: 1.0
+        transport_time: 3.0
+        unloading_time: 1.0
+        cooldown_time: 0.5
+        from_location: "WAREHOUSE"
+        to_location: "PRODUCTION_FLOOR"
+
+      # Unit1 내부 운송 (라인별)
+      - id: "T_U1_L0_BLANK_DRAW"
+        name: "Unit1_L0_BlankToDraw"
+        display_name: "Unit1 라인0 블랭킹→드로잉 운송"
+        process_type: "TRANSPORT"
+        transports: ["CONV_U1_L0_1"]
+        loading_time: 0.0
+        transport_time: 2.0
+        unloading_time: 0.0
+        cooldown_time: 0.0
+        from_location: "BLANK_0"
+        to_location: "DRAW_0"
+
+      - id: "T_U1_L0_DRAW_PIERCE"
+        name: "Unit1_L0_DrawToPierce"
+        display_name: "Unit1 라인0 드로잉→피어싱 운송"
+        process_type: "TRANSPORT"
+        transports: ["CONV_U1_L0_2"]
+        loading_time: 0.0
+        transport_time: 2.0
+        unloading_time: 0.0
+        cooldown_time: 0.0
+        from_location: "DRAW_0"
+        to_location: "PIERCE_0"
+
+      - id: "T_U1_L1_BLANK_DRAW"
+        name: "Unit1_L1_BlankToDraw"
+        display_name: "Unit1 라인1 블랭킹→드로잉 운송"
+        process_type: "TRANSPORT"
+        transports: ["CONV_U1_L1_1"]
+        loading_time: 0.0
+        transport_time: 2.0
+        unloading_time: 0.0
+        cooldown_time: 0.0
+        from_location: "BLANK_1"
+        to_location: "DRAW_1"
+
+      - id: "T_U1_L1_DRAW_PIERCE"
+        name: "Unit1_L1_DrawToPierce"
+        display_name: "Unit1 라인1 드로잉→피어싱 운송"
+        process_type: "TRANSPORT"
+        transports: ["CONV_U1_L1_2"]
+        loading_time: 0.0
+        transport_time: 2.0
+        unloading_time: 0.0
+        cooldown_time: 0.0
+        from_location: "DRAW_1"
+        to_location: "PIERCE_1"
+
+      - id: "T_U1_L2_BLANK_DRAW"
+        name: "Unit1_L2_BlankToDraw"
+        display_name: "Unit1 라인2 블랭킹→드로잉 운송"
+        process_type: "TRANSPORT"
+        transports: ["CONV_U1_L2_1"]
+        loading_time: 0.0
+        transport_time: 2.0
+        unloading_time: 0.0
+        cooldown_time: 0.0
+        from_location: "BLANK_2"
+        to_location: "DRAW_2"
+
+      - id: "T_U1_L2_DRAW_PIERCE"
+        name: "Unit1_L2_DrawToPierce"
+        display_name: "Unit1 라인2 드로잉→피어싱 운송"
+        process_type: "TRANSPORT"
+        transports: ["CONV_U1_L2_2"]
+        loading_time: 0.0
+        transport_time: 2.0
+        unloading_time: 0.0
+        cooldown_time: 0.0
+        from_location: "DRAW_2"
+        to_location: "PIERCE_2"
+
+      - id: "T_U1_L3_BLANK_DRAW"
+        name: "Unit1_L3_BlankToDraw"
+        display_name: "Unit1 라인3 블랭킹→드로잉 운송"
+        process_type: "TRANSPORT"
+        transports: ["CONV_U1_L3_1"]
+        loading_time: 0.0
+        transport_time: 2.0
+        unloading_time: 0.0
+        cooldown_time: 0.0
+        from_location: "BLANK_3"
+        to_location: "DRAW_3"
+
+      - id: "T_U1_L3_DRAW_PIERCE"
+        name: "Unit1_L3_DrawToPierce"
+        display_name: "Unit1 라인3 드로잉→피어싱 운송"
+        process_type: "TRANSPORT"
+        transports: ["CONV_U1_L3_2"]
+        loading_time: 0.0
+        transport_time: 2.0
+        unloading_time: 0.0
+        cooldown_time: 0.0
+        from_location: "DRAW_3"
+        to_location: "PIERCE_3"
+
+      # Unit 간 운송 (라인별)
+      - id: "T_U1_B1_L0"
+        name: "Unit1_Buffer1_L0"
+        display_name: "Unit1→Buffer1 라인0 운송"
+        process_type: "TRANSPORT"
+        transports: ["AGV_U1_B1_L0"]
+        loading_time: 1.0
+        transport_time: 3.0
+        unloading_time: 1.0
+        cooldown_time: 0.5
+        from_location: "PIERCE_0"
+        to_location: "BUFFER1_L0"
+
+      - id: "T_B1_ASSY_L0"
+        name: "Buffer1_Assembly_L0"
+        display_name: "Buffer1→조립 라인0 운송"
+        process_type: "TRANSPORT"
+        transports: ["AGV_B1_ASSY_L0"]
+        loading_time: 1.0
+        transport_time: 3.0
+        unloading_time: 1.0
+        cooldown_time: 0.5
+        from_location: "BUFFER1_L0"
+        to_location: "DOOR_ASSY_0"
+
+      - id: "T_ASSY_B2_L0"
+        name: "Assembly_Buffer2_L0"
+        display_name: "조립→Buffer2 라인0 운송"
+        process_type: "TRANSPORT"
+        transports: ["AGV_ASSY_B2_L0"]
+        loading_time: 1.0
+        transport_time: 3.0
+        unloading_time: 1.0
+        cooldown_time: 0.5
+        from_location: "DOOR_ASSY_0"
+        to_location: "BUFFER2_L0"
+
+      - id: "T_B2_FILL_L0"
+        name: "Buffer2_Filling_L0"
+        display_name: "Buffer2→충진 라인0 운송"
+        process_type: "TRANSPORT"
+        transports: ["AGV_B2_FILL_L0"]
+        loading_time: 1.0
+        transport_time: 3.0
+        unloading_time: 1.0
+        cooldown_time: 0.5
+        from_location: "BUFFER2_L0"
+        to_location: "FOAM_0"
+
+      - id: "T_FILL_B3_L0"
+        name: "Filling_Buffer3_L0"
+        display_name: "충진→Buffer3 라인0 운송"
+        process_type: "TRANSPORT"
+        transports: ["AGV_FILL_B3_L0"]
+        loading_time: 1.0
+        transport_time: 3.0
+        unloading_time: 1.0
+        cooldown_time: 0.5
+        from_location: "FOAM_0"
+        to_location: "BUFFER3_L0"
+
+      - id: "T_B3_U3_L0"
+        name: "Buffer3_Unit3_L0"
+        display_name: "Buffer3→Unit3 라인0 운송"
+        process_type: "TRANSPORT"
+        transports: ["AGV_B3_U3_L0"]
+        loading_time: 1.0
+        transport_time: 3.0
+        unloading_time: 1.0
+        cooldown_time: 0.5
+        from_location: "BUFFER3_L0"
+        to_location: "MAIN_ASSY_0"
+
+      # Unit3 내부 운송 (라인별)
+      - id: "T_U3_L0_MAIN_HINGE"
+        name: "Unit3_L0_MainToHinge"
+        display_name: "Unit3 라인0 본체조립→힌지결합 운송"
+        process_type: "TRANSPORT"
+        transports: ["CONV_U3_L0_0"]
+        loading_time: 0.0
+        transport_time: 1.5
+        unloading_time: 0.0
+        cooldown_time: 0.0
+        from_location: "MAIN_ASSY_0"
+        to_location: "HINGE_0"
+
+      - id: "T_U3_L0_HINGE_DOOR"
+        name: "Unit3_L0_HingeToDoor"
+        display_name: "Unit3 라인0 힌지결합→도어결합 운송"
+        process_type: "TRANSPORT"
+        transports: ["CONV_U3_L0_1"]
+        loading_time: 0.0
+        transport_time: 1.5
+        unloading_time: 0.0
+        cooldown_time: 0.0
+        from_location: "HINGE_0"
+        to_location: "DOOR_INST_0"
+
+      - id: "T_U3_L0_DOOR_FUNC"
+        name: "Unit3_L0_DoorToFunc"
+        display_name: "Unit3 라인0 도어결합→기능부품결합 운송"
+        process_type: "TRANSPORT"
+        transports: ["CONV_U3_L0_2"]
+        loading_time: 0.0
+        transport_time: 1.5
+        unloading_time: 0.0
+        cooldown_time: 0.0
+        from_location: "DOOR_INST_0"
+        to_location: "FUNC_0"
+
+      - id: "T_U3_L0_FUNC_FINISH"
+        name: "Unit3_L0_FuncToFinish"
+        display_name: "Unit3 라인0 기능부품결합→최종마감 운송"
+        process_type: "TRANSPORT"
+        transports: ["CONV_U3_L0_3"]
+        loading_time: 0.0
+        transport_time: 1.5
+        unloading_time: 0.0
+        cooldown_time: 0.0
+        from_location: "FUNC_0"
+        to_location: "FINISH_0"
+
+      - id: "T_U3_L0_FINISH_INSPECT"
+        name: "Unit3_L0_FinishToInspect"
+        display_name: "Unit3 라인0 최종마감→품질검사 운송"
+        process_type: "TRANSPORT"
+        transports: ["CONV_U3_L0_4"]
+        loading_time: 0.0
+        transport_time: 1.5
+        unloading_time: 0.0
+        cooldown_time: 0.0
+        from_location: "FINISH_0"
+        to_location: "INSPECT_0"
+
+      # 라인1 Unit3 내부 운송
+      - id: "T_U3_L1_MAIN_HINGE"
+        name: "Unit3_L1_MainToHinge"
+        display_name: "Unit3 라인1 본체조립→힌지결합 운송"
+        process_type: "TRANSPORT"
+        transports: ["CONV_U3_L1_0"]
+        loading_time: 0.0
+        transport_time: 1.5
+        unloading_time: 0.0
+        cooldown_time: 0.0
+        from_location: "MAIN_ASSY_1"
+        to_location: "HINGE_1"
+
+      - id: "T_U3_L1_HINGE_DOOR"
+        name: "Unit3_L1_HingeToDoor"
+        display_name: "Unit3 라인1 힌지결합→도어결합 운송"
+        process_type: "TRANSPORT"
+        transports: ["CONV_U3_L1_1"]
+        loading_time: 0.0
+        transport_time: 1.5
+        unloading_time: 0.0
+        cooldown_time: 0.0
+        from_location: "HINGE_1"
+        to_location: "DOOR_INST_1"
+
+      - id: "T_U3_L1_DOOR_FUNC"
+        name: "Unit3_L1_DoorToFunc"
+        display_name: "Unit3 라인1 도어결합→기능부품결합 운송"
+        process_type: "TRANSPORT"
+        transports: ["CONV_U3_L1_2"]
+        loading_time: 0.0
+        transport_time: 1.5
+        unloading_time: 0.0
+        cooldown_time: 0.0
+        from_location: "DOOR_INST_1"
+        to_location: "FUNC_1"
+
+      - id: "T_U3_L1_FUNC_FINISH"
+        name: "Unit3_L1_FuncToFinish"
+        display_name: "Unit3 라인1 기능부품결합→최종마감 운송"
+        process_type: "TRANSPORT"
+        transports: ["CONV_U3_L1_3"]
+        loading_time: 0.0
+        transport_time: 1.5
+        unloading_time: 0.0
+        cooldown_time: 0.0
+        from_location: "FUNC_1"
+        to_location: "FINISH_1"
+
+      - id: "T_U3_L1_FINISH_INSPECT"
+        name: "Unit3_L1_FinishToInspect"
+        display_name: "Unit3 라인1 최종마감→품질검사 운송"
+        process_type: "TRANSPORT"
+        transports: ["CONV_U3_L1_4"]
+        loading_time: 0.0
+        transport_time: 1.5
+        unloading_time: 0.0
+        cooldown_time: 0.0
+        from_location: "FINISH_1"
+        to_location: "INSPECT_1"
+
+      # 라인2 Unit3 내부 운송
+      - id: "T_U3_L2_MAIN_HINGE"
+        name: "Unit3_L2_MainToHinge"
+        display_name: "Unit3 라인2 본체조립→힌지결합 운송"
+        process_type: "TRANSPORT"
+        transports: ["CONV_U3_L2_0"]
+        loading_time: 0.0
+        transport_time: 1.5
+        unloading_time: 0.0
+        cooldown_time: 0.0
+        from_location: "MAIN_ASSY_2"
+        to_location: "HINGE_2"
+
+      - id: "T_U3_L2_HINGE_DOOR"
+        name: "Unit3_L2_HingeToDoor"
+        display_name: "Unit3 라인2 힌지결합→도어결합 운송"
+        process_type: "TRANSPORT"
+        transports: ["CONV_U3_L2_1"]
+        loading_time: 0.0
+        transport_time: 1.5
+        unloading_time: 0.0
+        cooldown_time: 0.0
+        from_location: "HINGE_2"
+        to_location: "DOOR_INST_2"
+
+      - id: "T_U3_L2_DOOR_FUNC"
+        name: "Unit3_L2_DoorToFunc"
+        display_name: "Unit3 라인2 도어결합→기능부품결합 운송"
+        process_type: "TRANSPORT"
+        transports: ["CONV_U3_L2_2"]
+        loading_time: 0.0
+        transport_time: 1.5
+        unloading_time: 0.0
+        cooldown_time: 0.0
+        from_location: "DOOR_INST_2"
+        to_location: "FUNC_2"
+
+      - id: "T_U3_L2_FUNC_FINISH"
+        name: "Unit3_L2_FuncToFinish"
+        display_name: "Unit3 라인2 기능부품결합→최종마감 운송"
+        process_type: "TRANSPORT"
+        transports: ["CONV_U3_L2_3"]
+        loading_time: 0.0
+        transport_time: 1.5
+        unloading_time: 0.0
+        cooldown_time: 0.0
+        from_location: "FUNC_2"
+        to_location: "FINISH_2"
+
+      - id: "T_U3_L2_FINISH_INSPECT"
+        name: "Unit3_L2_FinishToInspect"
+        display_name: "Unit3 라인2 최종마감→품질검사 운송"
+        process_type: "TRANSPORT"
+        transports: ["CONV_U3_L2_4"]
+        loading_time: 0.0
+        transport_time: 1.5
+        unloading_time: 0.0
+        cooldown_time: 0.0
+        from_location: "FINISH_2"
+        to_location: "INSPECT_2"
+
+      # 라인3 Unit3 내부 운송
+      - id: "T_U3_L3_MAIN_HINGE"
+        name: "Unit3_L3_MainToHinge"
+        display_name: "Unit3 라인3 본체조립→힌지결합 운송"
+        process_type: "TRANSPORT"
+        transports: ["CONV_U3_L3_0"]
+        loading_time: 0.0
+        transport_time: 1.5
+        unloading_time: 0.0
+        cooldown_time: 0.0
+        from_location: "MAIN_ASSY_3"
+        to_location: "HINGE_3"
+
+      - id: "T_U3_L3_HINGE_DOOR"
+        name: "Unit3_L3_HingeToDoor"
+        display_name: "Unit3 라인3 힌지결합→도어결합 운송"
+        process_type: "TRANSPORT"
+        transports: ["CONV_U3_L3_1"]
+        loading_time: 0.0
+        transport_time: 1.5
+        unloading_time: 0.0
+        cooldown_time: 0.0
+        from_location: "HINGE_3"
+        to_location: "DOOR_INST_3"
+
+      - id: "T_U3_L3_DOOR_FUNC"
+        name: "Unit3_L3_DoorToFunc"
+        display_name: "Unit3 라인3 도어결합→기능부품결합 운송"
+        process_type: "TRANSPORT"
+        transports: ["CONV_U3_L3_2"]
+        loading_time: 0.0
+        transport_time: 1.5
+        unloading_time: 0.0
+        cooldown_time: 0.0
+        from_location: "DOOR_INST_3"
+        to_location: "FUNC_3"
+
+      - id: "T_U3_L3_FUNC_FINISH"
+        name: "Unit3_L3_FuncToFinish"
+        display_name: "Unit3 라인3 기능부품결합→최종마감 운송"
+        process_type: "TRANSPORT"
+        transports: ["CONV_U3_L3_3"]
+        loading_time: 0.0
+        transport_time: 1.5
+        unloading_time: 0.0
+        cooldown_time: 0.0
+        from_location: "FUNC_3"
+        to_location: "FINISH_3"
+
+      - id: "T_U3_L3_FINISH_INSPECT"
+        name: "Unit3_L3_FinishToInspect"
+        display_name: "Unit3 라인3 최종마감→품질검사 운송"
+        process_type: "TRANSPORT"
+        transports: ["CONV_U3_L3_4"]
+        loading_time: 0.0
+        transport_time: 1.5
+        unloading_time: 0.0
+        cooldown_time: 0.0
+        from_location: "FINISH_3"
+        to_location: "INSPECT_3"
+
+      # 라인1 Unit 간 운송
+      - id: "T_U1_B1_L1"
+        name: "Unit1_Buffer1_L1"
+        display_name: "Unit1→Buffer1 라인1 운송"
+        process_type: "TRANSPORT"
+        transports: ["AGV_U1_B1_L1"]
+        loading_time: 1.0
+        transport_time: 3.0
+        unloading_time: 1.0
+        cooldown_time: 0.5
+        from_location: "PIERCE_1"
+        to_location: "BUFFER1_L1"
+
+      - id: "T_B1_ASSY_L1"
+        name: "Buffer1_Assembly_L1"
+        display_name: "Buffer1→조립 라인1 운송"
+        process_type: "TRANSPORT"
+        transports: ["AGV_B1_ASSY_L1"]
+        loading_time: 1.0
+        transport_time: 3.0
+        unloading_time: 1.0
+        cooldown_time: 0.5
+        from_location: "BUFFER1_L1"
+        to_location: "DOOR_ASSY_1"
+
+      - id: "T_ASSY_B2_L1"
+        name: "Assembly_Buffer2_L1"
+        display_name: "조립→Buffer2 라인1 운송"
+        process_type: "TRANSPORT"
+        transports: ["AGV_ASSY_B2_L1"]
+        loading_time: 1.0
+        transport_time: 3.0
+        unloading_time: 1.0
+        cooldown_time: 0.5
+        from_location: "DOOR_ASSY_1"
+        to_location: "BUFFER2_L1"
+
+      - id: "T_B2_FILL_L1"
+        name: "Buffer2_Filling_L1"
+        display_name: "Buffer2→충진 라인1 운송"
+        process_type: "TRANSPORT"
+        transports: ["AGV_B2_FILL_L1"]
+        loading_time: 1.0
+        transport_time: 3.0
+        unloading_time: 1.0
+        cooldown_time: 0.5
+        from_location: "BUFFER2_L1"
+        to_location: "FOAM_1"
+
+      - id: "T_FILL_B3_L1"
+        name: "Filling_Buffer3_L1"
+        display_name: "충진→Buffer3 라인1 운송"
+        process_type: "TRANSPORT"
+        transports: ["AGV_FILL_B3_L1"]
+        loading_time: 1.0
+        transport_time: 3.0
+        unloading_time: 1.0
+        cooldown_time: 0.5
+        from_location: "FOAM_1"
+        to_location: "BUFFER3_L1"
+
+      - id: "T_B3_U3_L1"
+        name: "Buffer3_Unit3_L1"
+        display_name: "Buffer3→Unit3 라인1 운송"
+        process_type: "TRANSPORT"
+        transports: ["AGV_B3_U3_L1"]
+        loading_time: 1.0
+        transport_time: 3.0
+        unloading_time: 1.0
+        cooldown_time: 0.5
+        from_location: "BUFFER3_L1"
+        to_location: "MAIN_ASSY_1"
+
+      # 라인2 Unit 간 운송
+      - id: "T_U1_B1_L2"
+        name: "Unit1_Buffer1_L2"
+        display_name: "Unit1→Buffer1 라인2 운송"
+        process_type: "TRANSPORT"
+        transports: ["AGV_U1_B1_L2"]
+        loading_time: 1.0
+        transport_time: 3.0
+        unloading_time: 1.0
+        cooldown_time: 0.5
+        from_location: "PIERCE_2"
+        to_location: "BUFFER1_L2"
+
+      - id: "T_B1_ASSY_L2"
+        name: "Buffer1_Assembly_L2"
+        display_name: "Buffer1→조립 라인2 운송"
+        process_type: "TRANSPORT"
+        transports: ["AGV_B1_ASSY_L2"]
+        loading_time: 1.0
+        transport_time: 3.0
+        unloading_time: 1.0
+        cooldown_time: 0.5
+        from_location: "BUFFER1_L2"
+        to_location: "DOOR_ASSY_2"
+
+      - id: "T_ASSY_B2_L2"
+        name: "Assembly_Buffer2_L2"
+        display_name: "조립→Buffer2 라인2 운송"
+        process_type: "TRANSPORT"
+        transports: ["AGV_ASSY_B2_L2"]
+        loading_time: 1.0
+        transport_time: 3.0
+        unloading_time: 1.0
+        cooldown_time: 0.5
+        from_location: "DOOR_ASSY_2"
+        to_location: "BUFFER2_L2"
+
+      - id: "T_B2_FILL_L2"
+        name: "Buffer2_Filling_L2"
+        display_name: "Buffer2→충진 라인2 운송"
+        process_type: "TRANSPORT"
+        transports: ["AGV_B2_FILL_L2"]
+        loading_time: 1.0
+        transport_time: 3.0
+        unloading_time: 1.0
+        cooldown_time: 0.5
+        from_location: "BUFFER2_L2"
+        to_location: "FOAM_2"
+
+      - id: "T_FILL_B3_L2"
+        name: "Filling_Buffer3_L2"
+        display_name: "충진→Buffer3 라인2 운송"
+        process_type: "TRANSPORT"
+        transports: ["AGV_FILL_B3_L2"]
+        loading_time: 1.0
+        transport_time: 3.0
+        unloading_time: 1.0
+        cooldown_time: 0.5
+        from_location: "FOAM_2"
+        to_location: "BUFFER3_L2"
+
+      - id: "T_B3_U3_L2"
+        name: "Buffer3_Unit3_L2"
+        display_name: "Buffer3→Unit3 라인2 운송"
+        process_type: "TRANSPORT"
+        transports: ["AGV_B3_U3_L2"]
+        loading_time: 1.0
+        transport_time: 3.0
+        unloading_time: 1.0
+        cooldown_time: 0.5
+        from_location: "BUFFER3_L2"
+        to_location: "MAIN_ASSY_2"
+
+      # 라인3 Unit 간 운송
+      - id: "T_U1_B1_L3"
+        name: "Unit1_Buffer1_L3"
+        display_name: "Unit1→Buffer1 라인3 운송"
+        process_type: "TRANSPORT"
+        transports: ["AGV_U1_B1_L3"]
+        loading_time: 1.0
+        transport_time: 3.0
+        unloading_time: 1.0
+        cooldown_time: 0.5
+        from_location: "PIERCE_3"
+        to_location: "BUFFER1_L3"
+
+      - id: "T_B1_ASSY_L3"
+        name: "Buffer1_Assembly_L3"
+        display_name: "Buffer1→조립 라인3 운송"
+        process_type: "TRANSPORT"
+        transports: ["AGV_B1_ASSY_L3"]
+        loading_time: 1.0
+        transport_time: 3.0
+        unloading_time: 1.0
+        cooldown_time: 0.5
+        from_location: "BUFFER1_L3"
+        to_location: "DOOR_ASSY_3"
+
+      - id: "T_ASSY_B2_L3"
+        name: "Assembly_Buffer2_L3"
+        display_name: "조립→Buffer2 라인3 운송"
+        process_type: "TRANSPORT"
+        transports: ["AGV_ASSY_B2_L3"]
+        loading_time: 1.0
+        transport_time: 3.0
+        unloading_time: 1.0
+        cooldown_time: 0.5
+        from_location: "DOOR_ASSY_3"
+        to_location: "BUFFER2_L3"
+
+      - id: "T_B2_FILL_L3"
+        name: "Buffer2_Filling_L3"
+        display_name: "Buffer2→충진 라인3 운송"
+        process_type: "TRANSPORT"
+        transports: ["AGV_B2_FILL_L3"]
+        loading_time: 1.0
+        transport_time: 3.0
+        unloading_time: 1.0
+        cooldown_time: 0.5
+        from_location: "BUFFER2_L3"
+        to_location: "FOAM_3"
+
+      - id: "T_FILL_B3_L3"
+        name: "Filling_Buffer3_L3"
+        display_name: "충진→Buffer3 라인3 운송"
+        process_type: "TRANSPORT"
+        transports: ["AGV_FILL_B3_L3"]
+        loading_time: 1.0
+        transport_time: 3.0
+        unloading_time: 1.0
+        cooldown_time: 0.5
+        from_location: "FOAM_3"
+        to_location: "BUFFER3_L3"
+
+      - id: "T_B3_U3_L3"
+        name: "Buffer3_Unit3_L3"
+        display_name: "Buffer3→Unit3 라인3 운송"
+        process_type: "TRANSPORT"
+        transports: ["AGV_B3_U3_L3"]
+        loading_time: 1.0
+        transport_time: 3.0
+        unloading_time: 1.0
+        cooldown_time: 0.5
+        from_location: "BUFFER3_L3"
+        to_location: "MAIN_ASSY_3"
+
+  # 워크플로우 정의 (공정 연결 및 흐름)
+  workflows:
+    - id: "WF_LINE_1"
+      name: "PipelineWorkflow_Line1"
+      display_name: "라인1 파이프라인 워크플로우"
+      workflow_type: "PIPELINE"
+      process_chain:
+        - process_id: "P_BLANK_L1"
+          order: 1
+        - process_id: "P_DRAW_L1"
+          order: 2
+        - process_id: "P_PIERCE_L1"
+          order: 3
+        - process_id: "A_DOOR_ASSY_L1"
+          order: 4
+        - process_id: "P_FOAM_L1"
+          order: 5
+        - process_id: "A_MAIN_ASSY_L1"
+          order: 6
+        - process_id: "P_HINGE_L1"
+          order: 7
+        - process_id: "P_DOOR_INST_L1"
+          order: 8
+        - process_id: "P_FUNC_L1"
+          order: 9
+        - process_id: "P_FINISH_L1"
+          order: 10
+        - process_id: "Q_INSPECT_L1"
+          order: 11
+      order_generation:
+        interval: 10.0  # 10시간마다 주문 생성
+        initial_delay: 0.0
+
+    - id: "WF_LINE_2"
+      name: "PipelineWorkflow_Line2"
+      display_name: "라인2 파이프라인 워크플로우"
+      workflow_type: "PIPELINE"
+      process_chain:
+        - process_id: "P_BLANK_L2"
+          order: 1
+        - process_id: "P_DRAW_L2"
+          order: 2
+        - process_id: "P_PIERCE_L2"
+          order: 3
+        - process_id: "A_DOOR_ASSY_L2"
+          order: 4
+        - process_id: "P_FOAM_L2"
+          order: 5
+        - process_id: "A_MAIN_ASSY_L2"
+          order: 6
+        - process_id: "P_HINGE_L2"
+          order: 7
+        - process_id: "P_DOOR_INST_L2"
+          order: 8
+        - process_id: "P_FUNC_L2"
+          order: 9
+        - process_id: "P_FINISH_L2"
+          order: 10
+        - process_id: "Q_INSPECT_L2"
+          order: 11
+      order_generation:
+        interval: 10.0
+        initial_delay: 0.0
+
+    - id: "WF_LINE_3"
+      name: "PipelineWorkflow_Line3"
+      display_name: "라인3 파이프라인 워크플로우"
+      workflow_type: "PIPELINE"
+      process_chain:
+        - process_id: "P_BLANK_L3"
+          order: 1
+        - process_id: "P_DRAW_L3"
+          order: 2
+        - process_id: "P_PIERCE_L3"
+          order: 3
+        - process_id: "A_DOOR_ASSY_L3"
+          order: 4
+        - process_id: "P_FOAM_L3"
+          order: 5
+        - process_id: "A_MAIN_ASSY_L3"
+          order: 6
+        - process_id: "P_HINGE_L3"
+          order: 7
+        - process_id: "P_DOOR_INST_L3"
+          order: 8
+        - process_id: "P_FUNC_L3"
+          order: 9
+        - process_id: "P_FINISH_L3"
+          order: 10
+        - process_id: "Q_INSPECT_L3"
+          order: 11
+      order_generation:
+        interval: 10.0
+        initial_delay: 0.0
+
+    - id: "WF_LINE_4"
+      name: "PipelineWorkflow_Line4"
+      display_name: "라인4 파이프라인 워크플로우"
+      workflow_type: "PIPELINE"
+      process_chain:
+        - process_id: "P_BLANK_L4"
+          order: 1
+        - process_id: "P_DRAW_L4"
+          order: 2
+        - process_id: "P_PIERCE_L4"
+          order: 3
+        - process_id: "A_DOOR_ASSY_L4"
+          order: 4
+        - process_id: "P_FOAM_L4"
+          order: 5
+        - process_id: "A_MAIN_ASSY_L4"
+          order: 6
+        - process_id: "P_HINGE_L4"
+          order: 7
+        - process_id: "P_DOOR_INST_L4"
+          order: 8
+        - process_id: "P_FUNC_L4"
+          order: 9
+        - process_id: "P_FINISH_L4"
+          order: 10
+        - process_id: "Q_INSPECT_L4"
+          order: 11
+      order_generation:
+        interval: 10.0
+        initial_delay: 0.0
+
+  # 자재 공급 시스템 정의
+  supply_system:
+    material_supply_manager:
+      id: "MSM_01"
+      name: "MaterialSupplyManager"
+      supply_strategies:
+        - material_id: "R_SIDE_S"
+          default_quantity: 30
+          min_threshold: 10
+          warning_threshold: 20
+          supply_time: 2.0
+        - material_id: "R_BACK_S"
+          default_quantity: 30
+          min_threshold: 10
+          warning_threshold: 20
+          supply_time: 2.0
+        - material_id: "R_TOP_S"
+          default_quantity: 30
+          min_threshold: 10
+          warning_threshold: 20
+          supply_time: 2.0
+        - material_id: "R_SUPPORT_S"
+          default_quantity: 30
+          min_threshold: 10
+          warning_threshold: 20
+          supply_time: 2.0
+      supply_routes:
+        - id: "SUPPLY_SIDE"
+          material_id: "R_SIDE_S"
+          buffer_id: "BUF_SIDE_PALLET"
+          transport_process_id: "T_REPLENISH_SIDE"
+        - id: "SUPPLY_BACK"
+          material_id: "R_BACK_S"
+          buffer_id: "BUF_BACK_PALLET"
+          transport_process_id: "T_REPLENISH_BACK"
+        - id: "SUPPLY_TOP"
+          material_id: "R_TOP_S"
+          buffer_id: "BUF_TOP_PALLET"
+          transport_process_id: "T_REPLENISH_TOP"
+        - id: "SUPPLY_LOWER"
+          material_id: "R_SUPPORT_S"
+          buffer_id: "BUF_LOWER_PALLET"
+          transport_process_id: "T_REPLENISH_LOWER"
