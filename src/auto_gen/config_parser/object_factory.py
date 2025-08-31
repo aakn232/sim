@@ -318,11 +318,6 @@ class ObjectFactory:
                 else:
                     logger.warning(f"출력 자원 객체를 찾을 수 없습니다: {product_id}")
             
-            # 버퍼 매핑 정보
-            buffer_mappings = process_data.get('buffer_mappings', {})
-            input_buffers = self._get_resources_by_ids(buffer_mappings.get('input_buffers', []))
-            output_buffers = self._get_resources_by_ids(buffer_mappings.get('output_buffers', []))
-            
             # ManufacturingProcess 클래스의 실제 생성자 매개변수에 맞게 수정
             process_name = process_data.get('display_name', name)
             
@@ -364,9 +359,7 @@ class ObjectFactory:
                 products_per_cycle=batch_size
             )
             
-            # 추가 속성 설정 (입출력 자원은 이미 생성자에서 설정됨)
-            process.input_buffers = input_buffers
-            process.output_buffers = output_buffers
+
             
             self.created_objects[process_id] = process
             logger.info(f"ManufacturingProcess 객체 생성 완료: {process_id}")
@@ -399,30 +392,139 @@ class ObjectFactory:
             machines = self._get_resources_by_ids(process_data.get('machines', []))
             workers = self._get_resources_by_ids(process_data.get('workers', []))
             
-            # 입출력 자원 정보
-            input_resources = process_data.get('input_resources', [])
-            output_resources = process_data.get('output_resources', [])
+            # 입출력 자원 정보 - 딕셔너리 형태를 Resource 객체 리스트로 변환
+            input_resources_data = process_data.get('input_resources', [])
+            output_resources_data = process_data.get('output_resources', [])
             
-            # 버퍼 매핑 정보
-            buffer_mappings = process_data.get('buffer_mappings', {})
-            input_buffers = self._get_resources_by_ids(buffer_mappings.get('input_buffers', []))
-            output_buffers = self._get_resources_by_ids(buffer_mappings.get('output_buffers', []))
+            input_resources = []
+            output_resources = []
+            
+            # 입력 자원 처리
+            if isinstance(input_resources_data, dict):
+                for resource_name, quantity in input_resources_data.items():
+                    # Product 객체로 변환
+                    product = self._find_product_by_id(resource_name)
+                    if product:
+                        input_resources.append(product)
+                    else:
+                        # Product를 찾을 수 없는 경우 기본 Resource 생성
+                        from src.Resource.resource_base import Resource, ResourceType
+                        resource = Resource(
+                            resource_id=f"input_{resource_name}",
+                            name=resource_name,
+                            resource_type=ResourceType.RAW_MATERIAL,
+                            properties={"quantity": float(quantity), "unit": "단위"}
+                        )
+                        input_resources.append(resource)
+            elif isinstance(input_resources_data, list):
+                # 리스트가 전달된 경우, 각 항목이 Resource 객체인지 확인
+                for item in input_resources_data:
+                    if hasattr(item, 'resource_id'):
+                        # 이미 Resource 객체인 경우
+                        input_resources.append(item)
+                    elif isinstance(item, dict):
+                        # 딕셔너리인 경우 Resource로 변환
+                        from src.Resource.resource_base import Resource, ResourceType
+                        resource = Resource(
+                            resource_id=f"input_{item.get('name', 'unknown')}",
+                            name=item.get('name', 'unknown'),
+                            resource_type=ResourceType.RAW_MATERIAL,
+                            properties=item.get('properties', {"unit": "단위"})
+                        )
+                        input_resources.append(resource)
+                    else:
+                        # 문자열인 경우 기본 Resource 생성
+                        from src.Resource.resource_base import Resource, ResourceType
+                        resource = Resource(
+                            resource_id=f"input_{str(item)}",
+                            name=str(item),
+                            resource_type=ResourceType.RAW_MATERIAL,
+                            properties={"unit": "단위"}
+                        )
+                        input_resources.append(resource)
+            
+            # 출력 자원 처리
+            if isinstance(output_resources_data, dict):
+                for resource_name, quantity in output_resources_data.items():
+                    # Product 객체로 변환
+                    product = self._find_product_by_id(resource_name)
+                    if product:
+                        output_resources.append(product)
+                    else:
+                        # Product를 찾을 수 없는 경우 기본 Resource 생성
+                        from src.Resource.resource_base import Resource, ResourceType
+                        resource = Resource(
+                            resource_id=f"output_{resource_name}",
+                            name=resource_name,
+                            resource_type=ResourceType.SEMI_FINISHED,
+                            properties={"quantity": float(quantity), "unit": "개"}
+                        )
+                        output_resources.append(resource)
+            elif isinstance(output_resources_data, list):
+                # 리스트가 전달된 경우, 각 항목이 Resource 객체인지 확인
+                for item in output_resources_data:
+                    if hasattr(item, 'resource_id'):
+                        # 이미 Resource 객체인 경우
+                        output_resources.append(item)
+                    elif isinstance(item, dict):
+                        # 딕셔너리인 경우 Resource로 변환
+                        from src.Resource.resource_base import Resource, ResourceType
+                        resource = Resource(
+                            resource_id=f"output_{item.get('name', 'unknown')}",
+                            name=item.get('name', 'unknown'),
+                            resource_type=ResourceType.SEMI_FINISHED,
+                            properties=item.get('properties', {"unit": "개"})
+                        )
+                        output_resources.append(resource)
+                    else:
+                        # 문자열인 경우 기본 Resource 생성
+                        from src.Resource.resource_base import Resource, ResourceType
+                        resource = Resource(
+                            resource_id=f"output_{str(item)}",
+                            name=str(item),
+                            resource_type=ResourceType.SEMI_FINISHED,
+                            properties={"unit": "개"}
+                        )
+                        output_resources.append(resource)
+            
+            # 기본 자원 요구사항 생성
+            from src.Resource.resource_base import ResourceRequirement, ResourceType
+            resource_requirements = []
+            
+            # 기계 요구사항
+            if machines:
+                machine_req = ResourceRequirement(
+                    resource_type=ResourceType.MACHINE,
+                    name="조립기계",
+                    required_quantity=1.0,
+                    unit="대",
+                    is_mandatory=True
+                )
+                resource_requirements.append(machine_req)
+            
+            # 작업자 요구사항
+            if workers:
+                worker_req = ResourceRequirement(
+                    resource_type=ResourceType.WORKER,
+                    name="조립작업자",
+                    required_quantity=1.0,
+                    unit="명",
+                    is_mandatory=True
+                )
+                resource_requirements.append(worker_req)
             
             process = AssemblyProcess(
                 env=self.env,
                 process_id=process_id,
-                name=name,
+                process_name=name,  # 'name' 대신 'process_name' 사용
                 machines=machines,
                 workers=workers,
-                processing_time=processing_time,
-                batch_size=batch_size
+                input_resources=input_resources,
+                output_resources=output_resources,
+                resource_requirements=resource_requirements,
+                assembly_time=processing_time,
+                products_per_cycle=batch_size
             )
-            
-            # 추가 속성 설정
-            process.input_resources = input_resources
-            process.output_resources = output_resources
-            process.input_buffers = input_buffers
-            process.output_buffers = output_buffers
             
             self.created_objects[process_id] = process
             logger.info(f"AssemblyProcess 객체 생성 완료: {process_id}")
@@ -521,30 +623,78 @@ class ObjectFactory:
             machines = self._get_resources_by_ids(process_data.get('machines', []))
             workers = self._get_resources_by_ids(process_data.get('workers', []))
             
-            # 입출력 자원 정보
-            input_resources = process_data.get('input_resources', [])
-            output_resources = process_data.get('output_resources', [])
+            # 입출력 자원 정보 - 딕셔너리 형태를 Resource 객체 리스트로 변환
+            input_resources_data = process_data.get('input_resources', [])
+            output_resources_data = process_data.get('output_resources', [])
             
-            # 버퍼 매핑 정보
-            buffer_mappings = process_data.get('buffer_mappings', {})
-            input_buffers = self._get_resources_by_ids(buffer_mappings.get('input_buffers', []))
-            output_buffers = self._get_resources_by_ids(buffer_mappings.get('output_buffers', []))
+            # input_resources를 Resource 객체 리스트로 변환
+            input_resources = []
+            if isinstance(input_resources_data, list):
+                for resource_data in input_resources_data:
+                    if isinstance(resource_data, dict):
+                        product_id = resource_data.get('product_id')
+                        quantity = resource_data.get('quantity', 1)
+                        if product_id:
+                            # 제품 자원을 찾아서 Resource 객체로 변환
+                            product = self._find_product_by_id(product_id)
+                            if product:
+                                input_resources.append(product)
+                            else:
+                                logger.warning(f"입력 자원 객체를 찾을 수 없습니다: {product_id}")
+            
+            # output_resources를 Resource 객체 리스트로 변환
+            output_resources = []
+            if isinstance(output_resources_data, list):
+                for resource_data in output_resources_data:
+                    if isinstance(resource_data, dict):
+                        product_id = resource_data.get('product_id')
+                        quantity = resource_data.get('quantity', 1)
+                        if product_id:
+                            # 제품 자원을 찾아서 Resource 객체로 변환
+                            product = self._find_product_by_id(product_id)
+                            if product:
+                                output_resources.append(product)
+                            else:
+                                logger.warning(f"출력 자원 객체를 찾을 수 없습니다: {product_id}")
+            
+            # 기본 자원 요구사항 생성
+            from src.Resource.resource_base import ResourceRequirement, ResourceType
+            resource_requirements = []
+            
+            # 기계 요구사항
+            if machines:
+                machine_req = ResourceRequirement(
+                    resource_type=ResourceType.MACHINE,
+                    name="검사기계",
+                    required_quantity=1.0,
+                    unit="대",
+                    is_mandatory=True
+                )
+                resource_requirements.append(machine_req)
+            
+            # 작업자 요구사항
+            if workers:
+                worker_req = ResourceRequirement(
+                    resource_type=ResourceType.WORKER,
+                    name="검사작업자",
+                    required_quantity=1.0,
+                    unit="명",
+                    is_mandatory=True
+                )
+                resource_requirements.append(worker_req)
             
             process = QualityControlProcess(
                 env=self.env,
                 process_id=process_id,
-                name=name,
+                process_name=name,  # 'name' 대신 'process_name' 사용
                 machines=machines,
                 workers=workers,
-                processing_time=processing_time,
-                batch_size=batch_size
+                input_resources=input_resources,
+                output_resources=output_resources,
+                resource_requirements=resource_requirements,
+                processing_time=processing_time,  # 'processing_time' 사용
+                products_per_cycle=batch_size  # 'batch_size' 대신 'products_per_cycle' 사용
             )
-            
-            # 추가 속성 설정
-            process.input_resources = input_resources
-            process.output_resources = output_resources
-            process.input_buffers = input_buffers
-            process.output_buffers = output_buffers
             
             self.created_objects[process_id] = process
             logger.info(f"QualityControlProcess 객체 생성 완료: {process_id}")
@@ -575,6 +725,18 @@ class ObjectFactory:
                 logger.warning(f"자원을 찾을 수 없습니다: {resource_id}")
         
         return resources
+    
+    def _find_product_by_id(self, product_id: str) -> Optional[Product]:
+        """
+        제품 ID로 제품 객체를 찾습니다.
+        
+        Args:
+            product_id: 제품 ID
+            
+        Returns:
+            찾은 제품 객체 또는 None
+        """
+        return self.created_objects.get(product_id)
     
     def get_created_object(self, object_id: str) -> Optional[Any]:
         """

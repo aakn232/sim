@@ -10,9 +10,7 @@ import uuid
 import simpy
 from src.Resource.resource_base import Resource, ResourceRequirement, ResourceType
 from src.Resource.resource_mapping import ResourceMapping
-
-if TYPE_CHECKING:
-    from src.Resource.buffer import Buffer
+from src.Resource.buffer import Buffer
 
 
 class BaseProcess(ABC):
@@ -160,6 +158,16 @@ class BaseProcess(ABC):
         if resource_requirements is not None:
             for requirement in resource_requirements:
                 self.add_resource_requirement(requirement)
+        
+        # 자동 출력 버퍼 설정
+        self.auto_output_buffer = Buffer(
+            env=env,
+            resource_id=f"{process_name}_buffer",
+            name=f"{process_name} 출력 버퍼",
+            buffer_type="output",
+            capacity=1
+        )
+        print(f"[{self.process_name}] 자동 출력 버퍼 생성: {self.auto_output_buffer.resource_id} (용량: 1)")
         
 
         
@@ -669,12 +677,17 @@ class BaseProcess(ABC):
             'process_id': self.process_id,
             'process_name': self.process_name,
             'machines': len(self.machines),
-            'workers': len(self.workers),
             'batch_size': self.batch_size,
             'products_per_cycle': self.products_per_cycle,
             'output_buffer_capacity': self.output_buffer_capacity,
             'parallel_safe': self.parallel_safe,
-            'resource_status': self.get_resource_status()
+            'resource_status': self.get_resource_status(),
+            'auto_output_buffer': {
+                'resource_id': self.auto_output_buffer.resource_id if self.auto_output_buffer else None,
+                'name': self.auto_output_buffer.name if self.auto_output_buffer else None,
+                'capacity': self.auto_output_buffer.capacity if self.auto_output_buffer else 0,
+                'enabled': self.auto_output_buffer is not None
+            }
         }
     
     def apply_failure_weight_to_machines(self) -> None:
@@ -759,7 +772,16 @@ class BaseProcess(ABC):
             'utilization_rate': self.current_output_count / self.output_buffer_capacity if self.output_buffer_capacity > 0 else 0,
             'is_full': self.current_output_count >= self.output_buffer_capacity,
             'waiting_for_transport': self.waiting_for_transport,
-            'blocking_enabled': self.enable_output_blocking
+            'blocking_enabled': self.enable_output_blocking,
+            'auto_output_buffer': {
+                'resource_id': self.auto_output_buffer.resource_id if self.auto_output_buffer else None,
+                'name': self.auto_output_buffer.name if self.auto_output_buffer else None,
+                'capacity': self.auto_output_buffer.capacity if self.auto_output_buffer else 0,
+                'current_items': len(self.auto_output_buffer.store.items) if self.auto_output_buffer else 0,
+                'utilization_rate': len(self.auto_output_buffer.store.items) / self.auto_output_buffer.capacity if self.auto_output_buffer and self.auto_output_buffer.capacity > 0 else 0,
+                'is_full': len(self.auto_output_buffer.store.items) >= self.auto_output_buffer.capacity if self.auto_output_buffer else False,
+                'enabled': self.auto_output_buffer is not None
+            }
         }
     
     def transport_output_items(self, count: int = None) -> int:
@@ -822,6 +844,65 @@ class BaseProcess(ABC):
         
         return removed_count
     
+    def get_from_auto_output_buffer(self, quantity: int = 1) -> Generator[simpy.Event, None, List[Any]]:
+        """
+        자동 출력 버퍼에서 아이템을 가져옵니다.
+        
+        Args:
+            quantity: 가져올 아이템 수 (기본값: 1)
+            
+        Yields:
+            simpy.Event: SimPy 이벤트들
+            
+        Returns:
+            List[Any]: 가져온 아이템 리스트
+        """
+        if self.auto_output_buffer is None:
+            print(f"[{self.process_name}] 자동 출력 버퍼가 비활성화되어 있음")
+            return []
+        
+        items = []
+        for _ in range(quantity):
+            try:
+                item = yield from self.auto_output_buffer.get()
+                items.append(item)
+            except Exception as e:
+                print(f"[{self.process_name}] 자동 출력 버퍼에서 아이템 가져오기 실패: {e}")
+                break
+        
+        print(f"[{self.process_name}] 자동 출력 버퍼에서 {len(items)}개 아이템 가져옴")
+        return items
+    
+    def get_auto_output_buffer_status(self) -> Dict[str, Any]:
+        """
+        자동 출력 버퍼의 상태 정보를 반환합니다.
+        
+        Returns:
+            Dict[str, Any]: 자동 출력 버퍼 상태 정보
+        """
+        if self.auto_output_buffer is None:
+            return {
+                'resource_id': None,
+                'name': None,
+                'capacity': 0,
+                'current_items': 0,
+                'utilization_rate': 0,
+                'is_full': False,
+                'available_space': 0,
+                'enabled': False
+            }
+        
+        return {
+            'resource_id': self.auto_output_buffer.resource_id,
+            'name': self.auto_output_buffer.name,
+            'capacity': self.auto_output_buffer.capacity,
+            'current_items': len(self.auto_output_buffer.store.items),
+            'utilization_rate': len(self.auto_output_buffer.store.items) / self.auto_output_buffer.capacity if self.auto_output_buffer.capacity > 0 else 0,
+            'is_full': len(self.auto_output_buffer.store.items) >= self.auto_output_buffer.capacity,
+            'available_space': self.auto_output_buffer.capacity - len(self.auto_output_buffer.store.items),
+            'enabled': True
+        }
+    
     def set_batch_size(self, batch_size: int) -> 'BaseProcess':
         """
         배치 크기를 설정합니다. (출력 버퍼 크기는 변경하지 않음)
@@ -858,8 +939,13 @@ class BaseProcess(ABC):
         self.products_per_cycle = max(1, count)
         self.output_buffer_capacity = self.products_per_cycle
         
+        # 자동 출력 버퍼 용량도 동기화
+        old_auto_buffer_capacity = self.auto_output_buffer.capacity
+        self.auto_output_buffer.capacity = self.products_per_cycle
+        
         print(f"[{self.process_name}] 실행당 생산량 변경: {old_products_per_cycle} → {self.products_per_cycle}")
         print(f"[{self.process_name}] 출력 버퍼 크기 동기화: {old_buffer_capacity} → {self.output_buffer_capacity}")
+        print(f"[{self.process_name}] 자동 출력 버퍼 크기 동기화: {old_auto_buffer_capacity} → {self.auto_output_buffer.capacity}")
         
         return self
     
@@ -1014,7 +1100,7 @@ class BaseProcess(ABC):
 
     def _store_output_to_buffers(self, result: Any) -> Generator[simpy.Event, None, None]:
         """
-        프로세스 출력 결과를 output_buffer_mappings에 따라 해당 버퍼에 저장
+        프로세스 출력 결과를 auto_output_buffer와 output_buffer_mappings에 저장
         
         Args:
             result: 프로세스 실행 결과
@@ -1022,7 +1108,37 @@ class BaseProcess(ABC):
         Yields:
             simpy.Event: SimPy 이벤트들
         """
-        if not self.output_buffer_mappings or result is None:
+        if result is None:
+            return
+        
+        # 1. 자동 출력 버퍼에 저장 (process_name + "_buffer" 형태)
+        if self.auto_output_buffer is not None:
+            try:
+                # products_per_cycle 만큼 자동 출력 버퍼에 저장
+                output_quantity = self.products_per_cycle
+                
+                print(f"[시간 {self.env.now:.1f}] {self.process_name} 출력 {output_quantity}개를 자동 출력 버퍼에 저장")
+                
+                # 자동 출력 버퍼 용량 체크
+                available_space = self.auto_output_buffer.store.capacity - len(self.auto_output_buffer.store.items)
+                if output_quantity > available_space:
+                    print(f"[시간 {self.env.now:.1f}] {self.process_name} 경고: 자동 출력 버퍼 용량 부족 (필요: {output_quantity}, 가용: {available_space})")
+                    output_quantity = available_space
+                
+                if output_quantity > 0:
+                    # 자동 출력 버퍼에 저장
+                    yield from self.auto_output_buffer.put(result, output_quantity)
+                    print(f"[시간 {self.env.now:.1f}] {self.process_name} 자동 출력 버퍼에 {output_quantity}개 저장 완료")
+                else:
+                    print(f"[시간 {self.env.now:.1f}] {self.process_name} 자동 출력 버퍼 가득함, 저장 실패")
+                    
+            except Exception as e:
+                print(f"[시간 {self.env.now:.1f}] {self.process_name} 자동 출력 버퍼 저장 오류: {e}")
+        else:
+            print(f"[시간 {self.env.now:.1f}] {self.process_name} 자동 출력 버퍼가 비활성화되어 있음 - 건너뜀")
+        
+        # 2. 기존 output_buffer_mappings에 따른 저장 (하위 호환성 유지)
+        if not self.output_buffer_mappings:
             return
             
         for mapping in self.output_buffer_mappings:

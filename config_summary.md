@@ -122,20 +122,29 @@
 
 **버퍼 자원 총합계: 16개**
 
-## 7. 제조 공정 (Manufacturing Processes)
+## 7. 제조 공정 및 관련 공정 (Manufacturing and Related Processes)
 
+### 7.1 제조/가공 공정 (Manufacturing/Processing)
 | ID | 이름 | 유형 | 기계 | 처리시간 | 배치크기 | 갯수 |
 |----|------|------|------|----------|----------|------|
 | P_BLANK_0-3 | BlankingProcess | MANUFACTURING | PRESS_M1-4 | 10.0 | 1 | 4 |
 | P_DRAW_0-3 | DrawingProcess | MANUFACTURING | PRESS_M1-4 | 15.0 | 1 | 4 |
 | P_PIERCE_0-3 | PiercingProcess | MANUFACTURING | PRESS_M1-4 | 8.0 | 1 | 4 |
-| P_DOOR_ASSY_0-3 | DoorAssembly | ASSEMBLY | ASSEMBLY_R1-4 | 25.0 | 1 | 4 |
 | P_FOAM_0-3 | FoamFilling | MANUFACTURING | FILLING_M1-4 | 50.0 | 1 | 4 |
-| P_MAIN_ASSY_0-3 | MainAssembly | ASSEMBLY | FINAL_R1-4 | 20.0 | 1 | 4 |
 | P_HINGE_0-3 | HingeInstall | MANUFACTURING | FINAL_R1-4 | 15.0 | 1 | 4 |
 | P_DOOR_INST_0-3 | DoorInstall | MANUFACTURING | FINAL_R1-4 | 15.0 | 1 | 4 |
 | P_FUNC_0-3 | FunctionalInstall | MANUFACTURING | FINAL_R1-4 | 20.0 | 1 | 4 |
 | P_FINISH_0-3 | Finishing | MANUFACTURING | FINAL_R1-4 | 10.0 | 1 | 4 |
+
+### 7.2 조립 공정 (Assembly)
+| ID | 이름 | 유형 | 기계 | 처리시간 | 배치크기 | 갯수 |
+|----|------|------|------|----------|----------|------|
+| P_DOOR_ASSY_0-3 | DoorAssembly | ASSEMBLY | ASSEMBLY_R1-4 | 25.0 | 1 | 4 |
+| P_MAIN_ASSY_0-3 | MainAssembly | ASSEMBLY | FINAL_R1-4 | 20.0 | 1 | 4 |
+
+### 7.3 품질 관리 공정 (Quality Control)
+| ID | 이름 | 유형 | 기계 | 처리시간 | 배치크기 | 갯수 |
+|----|------|------|------|----------|----------|------|
 | P_INSPECT_0-3 | Inspect | QUALITY_CONTROL | INSPECT_M1-4 | 20.0 | 1 | 4 |
 
 **제조 공정 총합계: 44개**

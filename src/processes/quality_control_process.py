@@ -12,7 +12,7 @@ class QualityControlProcess(BaseProcess):
                  input_resources: Union[List[Resource], Dict[str, float], None], 
                  output_resources: Union[List[Resource], Dict[str, float], None],
                  resource_requirements: List[ResourceRequirement],
-                 inspection_time: float = 1.5,
+                 processing_time: float = 1.5,
                  products_per_cycle: int = None,
                  failure_weight_machine: float = 1.0, 
                  failure_weight_worker: float = 1.0):
@@ -27,7 +27,7 @@ class QualityControlProcess(BaseProcess):
         :param resource_requirements: 자원 요구사항 목록 (필수)
         :param process_id: 공정 고유 ID (필수)
         :param process_name: 공정 이름 (필수)
-        :param inspection_time: 검사 처리 시간 (시뮬레이션 시간 단위)
+        :param processing_time: 검사 처리 시간 (시뮬레이션 시간 단위)
         :param products_per_cycle: 한번 공정 실행 시 생산되는 제품 수 (None이면 batch_size와 동일)
         :param failure_weight_machine: 기계 고장률 가중치 (기본값: 1.0)
         :param failure_weight_worker: 작업자 실수율 가중치 (기본값: 1.0)
@@ -39,7 +39,7 @@ class QualityControlProcess(BaseProcess):
             process_name=process_name,
             machines=machines, 
             workers=workers, 
-            processing_time=inspection_time,
+            processing_time=processing_time,
             products_per_cycle=products_per_cycle,
             failure_weight_machine=failure_weight_machine,
             failure_weight_worker=failure_weight_worker,
@@ -51,7 +51,7 @@ class QualityControlProcess(BaseProcess):
         # BaseProcess의 배치 처리 기능 활용 (inspection_line 대신)
         # self.inspection_line은 BaseProcess.current_batch로 대체됨
         self.quality_criteria = {}  # 품질 기준
-        self.inspection_time = inspection_time  # 검사 시간 저장
+        # self.processing_time은 이미 BaseProcess에서 설정됨
         
         # 품질 관리 공정 특화 자원 설정 (인라인 처리)
         # 기본 자원 설정 (BaseProcess에서 처리됨)
@@ -285,3 +285,43 @@ class QualityControlProcess(BaseProcess):
         """검사 대상 유효성 검사"""
         # 검사 대상 검증 로직 구현
         return input_data is not None
+    
+    def get_inspected_products_from_buffer(self, quantity: int = 1) -> Generator[simpy.Event, None, List[Any]]:
+        """
+        자동 출력 버퍼에서 검사 완료된 제품을 가져옵니다.
+        
+        Args:
+            quantity: 가져올 제품 수 (기본값: 1)
+            
+        Yields:
+            simpy.Event: SimPy 이벤트들
+            
+        Returns:
+            List[Any]: 가져온 제품 리스트
+        """
+        yield from self.get_from_auto_output_buffer(quantity)
+    
+    def get_quality_control_buffer_status(self) -> Dict[str, Any]:
+        """
+        품질 관리 공정의 자동 출력 버퍼 상태를 반환합니다.
+        
+        Returns:
+            Dict[str, Any]: 품질 관리 버퍼 상태 정보
+        """
+        buffer_status = self.get_auto_output_buffer_status()
+        buffer_status['process_type'] = 'quality_control'
+        buffer_status['quality_criteria'] = self.quality_criteria
+        return buffer_status
+    
+    def clear_quality_control_buffer(self) -> int:
+        """
+        품질 관리 공정의 자동 출력 버퍼를 비웁니다.
+        
+        Returns:
+            int: 제거된 제품 수
+        """
+        items_count = len(self.auto_output_buffer.store.items)
+        # SimPy Store의 items를 직접 비우기
+        self.auto_output_buffer.store.items.clear()
+        print(f"[{self.process_name}] 품질 관리 버퍼 강제 초기화: {items_count}개 제품 제거")
+        return items_count

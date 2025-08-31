@@ -23,6 +23,7 @@
     1.  **`yaml_parser.py` 작성 (`src/auto_gen/config_parser/`):**
         - `ConfigParser` 클래스를 구현합니다.
         - `PyYAML` 라이브러리를 사용하여 `config.yaml` 파일을 읽고 파싱하는 기능을 담당합니다.
+        
     2.  **`object_factory.py` 작성 (`src/auto_gen/config_parser/`):**
         - `ObjectFactory` 클래스를 구현합니다.
         - 파싱된 데이터를 입력받아 `src` 프레임워크에 정의된 시뮬레이션 객체(`Product`, `Machine`, `Buffer` 등)를 생성하는 메서드를 구현합니다.
@@ -35,9 +36,11 @@
     1.  **`resource_builder.py` 작성 (`src/auto_gen/simulation_builder/`):**
         - `ResourceBuilder` 클래스를 구현합니다.
         - `ObjectFactory`를 통해 모든 `Machine`, `Buffer`, `Product` 등 자원 객체를 생성하고 관리합니다.
+
     2.  **`process_builder.py` 작성 (`src/auto_gen/simulation_builder/`):**
         - `ProcessBuilder` 클래스를 구현합니다.
         - `ObjectFactory`를 통해 `config.yaml`에 정의된 모든 공정(`ManufacturingProcess`, `AssemblyProcess` 등) 객체를 생성합니다.
+
     3.  **`flow_builder.py` 작성 (`src/auto_gen/simulation_builder/`):**
         - `FlowBuilder` 클래스를 구현합니다.
         - 생성된 공정 객체들을 `plan.md`의 2.2절 패턴에 따라 `ProcessChain`으로 연결합니다.

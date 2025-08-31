@@ -90,6 +90,12 @@ class TransportProcess(BaseProcess):
         # BaseProcess의 배치 처리 기능 활용 (transport_queue 대신)
         # self.transport_queue는 BaseProcess.current_batch로 대체됨
         
+        # TransportProcess는 자동 출력 버퍼가 필요하지 않음 - 비활성화
+        if hasattr(self, 'auto_output_buffer'):
+            # 자동 출력 버퍼를 None으로 설정하여 사용하지 않음
+            self.auto_output_buffer = None
+            print(f"[{self.process_name}] 자동 출력 버퍼 비활성화 (TransportProcess는 불필요)")
+        
         # 운송 시간 구성 요소 (시뮬레이션 시간 단위)
         self.loading_time = loading_time      # 적재 시간: 출발지에서 운송 수단에 제품 적재
         self.transport_time = transport_time  # 운송 시간: 출발지에서 도착지까지 실제 운송

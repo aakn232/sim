@@ -5,9 +5,11 @@ process_info:
   metadata:
     name: "냉장고 제조공정"
     version: "1.0"
-    description: "4라인 파이프라인 기반 냉장고 제조 시뮬레이션"
+    description: "4라인 파이프라인 기반 냉장고 제조 시뮬레이션 (자동 출력 버퍼 사용)"
     author: "시뮬레이션 자동생성 시스템"
     created_at: "2025-01-30"
+    auto_output_buffer: true
+    notes: "모든 제조 공정은 자동으로 auto_output_buffer를 생성하여 제품 흐름을 자동화"
 
   global_config:
     simulation_time: 1000
@@ -35,6 +37,18 @@ process_info:
           name: "TopPanelSupportSheet"
           resource_type: "RAW_MATERIAL"
 
+        - id: "R_MAIN_BODY"
+          name: "RefrigeratorMainBody"
+          resource_type: "RAW_MATERIAL"
+
+        - id: "R_HINGE"
+          name: "Hinge"
+          resource_type: "RAW_MATERIAL"
+
+        - id: "R_FUNC_PART"
+          name: "FunctionalPart"
+          resource_type: "RAW_MATERIAL"
+
       semi_finished:
         - id: "R_SIDE_P"
           name: "SidePanel"
@@ -54,18 +68,6 @@ process_info:
 
         - id: "R_DOOR_SHELL"
           name: "DoorShellAssembly"
-          resource_type: "SEMI_FINISHED"
-
-        - id: "R_MAIN_BODY"
-          name: "RefrigeratorMainBody"
-          resource_type: "SEMI_FINISHED"
-
-        - id: "R_HINGE"
-          name: "Hinge"
-          resource_type: "SEMI_FINISHED"
-
-        - id: "R_FUNC_PART"
-          name: "FunctionalPart"
           resource_type: "SEMI_FINISHED"
 
         # 추가: scenario_resources.py에 정의된 중간/파생 제품
@@ -561,92 +563,135 @@ process_info:
         transport_type: "AGV"
     # 버퍼 자원 정의
     buffers:
-      # 팔레트 버퍼 (원자재)
-      - id: "PALLET_SIDE"
-        name: "Side_Panel_Pallet_Stack"
+      # 팔레트 버퍼 (원자재) - process에서 참조하는 이름으로 통일
+      - id: "BUF_SIDE_PALLET"
+        name: "Side_Panel_Pallet_Buffer"
         capacity: 50
         buffer_type: "RAW_MATERIAL"
 
-      - id: "PALLET_BACK"
-        name: "Back_Sheet_Pallet_Stack"
+      - id: "BUF_BACK_PALLET"
+        name: "Back_Sheet_Pallet_Buffer"
         capacity: 50
         buffer_type: "RAW_MATERIAL"
 
-      - id: "PALLET_TOP"
-        name: "Top_Cover_Pallet_Stack"
+      - id: "BUF_TOP_PALLET"
+        name: "Top_Cover_Pallet_Buffer"
         capacity: 50
         buffer_type: "RAW_MATERIAL"
 
-      - id: "PALLET_LOWER"
-        name: "Lower_Cover_Pallet_Stack"
+      - id: "BUF_LOWER_PALLET"
+        name: "Lower_Cover_Pallet_Buffer"
         capacity: 50
         buffer_type: "RAW_MATERIAL"
 
-      # 중간 버퍼 (Unit1 -> Unit2)
-      - id: "BUFFER1_L1"
-        name: "Unit1_To_Unit2_Buffer_Line1"
+      # 라인 1 중간 버퍼들 (process에서 참조하는 이름으로 통일)
+      - id: "BUF_L1_INTER_01"
+        name: "Line1_Intermediate_Buffer_01"
         capacity: 25
         buffer_type: "INTERMEDIATE"
 
-      - id: "BUFFER1_L2"
-        name: "Unit1_To_Unit2_Buffer_Line2"
+      - id: "BUF_L1_INTER_02"
+        name: "Line1_Intermediate_Buffer_02"
         capacity: 25
         buffer_type: "INTERMEDIATE"
 
-      - id: "BUFFER1_L3"
-        name: "Unit1_To_Unit2_Buffer_Line3"
+      - id: "BUF_L1_INTER_03"
+        name: "Line1_Intermediate_Buffer_03"
         capacity: 25
         buffer_type: "INTERMEDIATE"
 
-      - id: "BUFFER1_L4"
-        name: "Unit1_To_Unit2_Buffer_Line4"
+      - id: "BUF_L1_INTER_04"
+        name: "Line1_Intermediate_Buffer_04"
         capacity: 25
         buffer_type: "INTERMEDIATE"
 
-      # 중간 버퍼 (Unit2)
-      - id: "BUFFER2_L1"
-        name: "Unit2_Buffer_Line1"
+      - id: "BUF_L1_INTER_05"
+        name: "Line1_Intermediate_Buffer_05"
         capacity: 25
         buffer_type: "INTERMEDIATE"
 
-      - id: "BUFFER2_L2"
-        name: "Unit2_Buffer_Line2"
+      # 라인 2 중간 버퍼들
+      - id: "BUF_L2_INTER_01"
+        name: "Line2_Intermediate_Buffer_01"
         capacity: 25
         buffer_type: "INTERMEDIATE"
 
-      - id: "BUFFER2_L3"
-        name: "Unit2_Buffer_Line3"
+      - id: "BUF_L2_INTER_02"
+        name: "Line2_Intermediate_Buffer_02"
         capacity: 25
         buffer_type: "INTERMEDIATE"
 
-      - id: "BUFFER2_L4"
-        name: "Unit2_Buffer_Line4"
+      - id: "BUF_L2_INTER_03"
+        name: "Line2_Intermediate_Buffer_03"
         capacity: 25
         buffer_type: "INTERMEDIATE"
 
-      # 중간 버퍼 (Unit2 -> Unit3)
-      - id: "BUFFER3_L1"
-        name: "Unit2_To_Unit3_Buffer_Line1"
+      - id: "BUF_L2_INTER_04"
+        name: "Line2_Intermediate_Buffer_04"
         capacity: 25
         buffer_type: "INTERMEDIATE"
 
-      - id: "BUFFER3_L2"
-        name: "Unit2_To_Unit3_Buffer_Line2"
+      - id: "BUF_L2_INTER_05"
+        name: "Line2_Intermediate_Buffer_05"
         capacity: 25
         buffer_type: "INTERMEDIATE"
 
-      - id: "BUFFER3_L3"
-        name: "Unit2_To_Unit3_Buffer_Line3"
+      # 라인 3 중간 버퍼들
+      - id: "BUF_L3_INTER_01"
+        name: "Line3_Intermediate_Buffer_01"
         capacity: 25
         buffer_type: "INTERMEDIATE"
 
-      - id: "BUFFER3_L4"
-        name: "Unit2_To_Unit3_Buffer_Line4"
+      - id: "BUF_L3_INTER_02"
+        name: "Line3_Intermediate_Buffer_02"
+        capacity: 25
+        buffer_type: "INTERMEDIATE"
+
+      - id: "BUF_L3_INTER_03"
+        name: "Line3_Intermediate_Buffer_03"
+        capacity: 25
+        buffer_type: "INTERMEDIATE"
+
+      - id: "BUF_L3_INTER_04"
+        name: "Line3_Intermediate_Buffer_04"
+        capacity: 25
+        buffer_type: "INTERMEDIATE"
+
+      - id: "BUF_L3_INTER_05"
+        name: "Line3_Intermediate_Buffer_05"
+        capacity: 25
+        buffer_type: "INTERMEDIATE"
+
+      # 라인 4 중간 버퍼들
+      - id: "BUF_L4_INTER_01"
+        name: "Line4_Intermediate_Buffer_01"
+        capacity: 25
+        buffer_type: "INTERMEDIATE"
+
+      - id: "BUF_L4_INTER_02"
+        name: "Line4_Intermediate_Buffer_02"
+        capacity: 25
+        buffer_type: "INTERMEDIATE"
+
+      - id: "BUF_L4_INTER_03"
+        name: "Line4_Intermediate_Buffer_03"
+        capacity: 25
+        buffer_type: "INTERMEDIATE"
+
+      - id: "BUF_L4_INTER_04"
+        name: "Line4_Intermediate_Buffer_04"
+        capacity: 25
+        buffer_type: "INTERMEDIATE"
+
+      - id: "BUF_L4_INTER_05"
+        name: "Line4_Intermediate_Buffer_05"
         capacity: 25
         buffer_type: "INTERMEDIATE"
   # 모든 공정 정의
   processes:
+    # 제조 공정 (Blanking, Drawing, Piercing, Foam Filling, Hinge Install, Door Install, Functional Install, Finishing)
     manufacturing_processes:
+      # === Unit1: 프레스 공정들 ===
       - id: "P_BLANK_0"
         name: "BlankingProcess_0"
         process_type: "MANUFACTURING"
@@ -660,9 +705,7 @@ process_info:
         output_resources:
           - product_id: "R_SIDE_P"
             quantity: 1
-        buffer_mappings:
-          input_buffers: ["BUF_SIDE_PALLET"]
-          output_buffers: ["BUF_L1_INTER_01"]
+        
 
       - id: "P_DRAW_0"
         name: "DrawingProcess_0"
@@ -677,9 +720,7 @@ process_info:
         output_resources:
           - product_id: "R_BACK_P"
             quantity: 1
-        buffer_mappings:
-          input_buffers: ["BUF_L1_INTER_01"]
-          output_buffers: ["BUF_L1_INTER_02"]
+        
 
       - id: "P_PIERCE_0"
         name: "PiercingProcess_0"
@@ -694,9 +735,7 @@ process_info:
         output_resources:
           - product_id: "R_TOP_P"
             quantity: 1
-        buffer_mappings:
-          input_buffers: ["BUF_L1_INTER_02"]
-          output_buffers: ["BUF_L1_INTER_03"]
+        
 
       # 라인 2 공정들 (index 1)
       - id: "P_BLANK_1"
@@ -712,9 +751,7 @@ process_info:
         output_resources:
           - product_id: "R_SIDE_P"
             quantity: 1
-        buffer_mappings:
-          input_buffers: ["BUF_BACK_PALLET"]
-          output_buffers: ["BUF_L2_INTER_01"]
+        
 
       - id: "P_DRAW_1"
         name: "DrawingProcess_1"
@@ -729,9 +766,7 @@ process_info:
         output_resources:
           - product_id: "R_BACK_P"
             quantity: 1
-        buffer_mappings:
-          input_buffers: ["BUF_L2_INTER_01"]
-          output_buffers: ["BUF_L2_INTER_02"]
+        
 
       - id: "P_PIERCE_1"
         name: "PiercingProcess_1"
@@ -746,9 +781,7 @@ process_info:
         output_resources:
           - product_id: "R_TOP_P"
             quantity: 1
-        buffer_mappings:
-          input_buffers: ["BUF_L2_INTER_02"]
-          output_buffers: ["BUF_L2_INTER_03"]
+        
 
       # 라인 3 공정들 (index 2)
       - id: "P_BLANK_2"
@@ -764,9 +797,7 @@ process_info:
         output_resources:
           - product_id: "R_SIDE_P"
             quantity: 1
-        buffer_mappings:
-          input_buffers: ["BUF_TOP_PALLET"]
-          output_buffers: ["BUF_L3_INTER_01"]
+        
 
       - id: "P_DRAW_2"
         name: "DrawingProcess_2"
@@ -781,9 +812,7 @@ process_info:
         output_resources:
           - product_id: "R_BACK_P"
             quantity: 1
-        buffer_mappings:
-          input_buffers: ["BUF_L3_INTER_01"]
-          output_buffers: ["BUF_L3_INTER_02"]
+        
 
       - id: "P_PIERCE_2"
         name: "PiercingProcess_2"
@@ -798,9 +827,7 @@ process_info:
         output_resources:
           - product_id: "R_TOP_P"
             quantity: 1
-        buffer_mappings:
-          input_buffers: ["BUF_L3_INTER_02"]
-          output_buffers: ["BUF_L3_INTER_03"]
+        
 
       # 라인 4 공정들 (index 3)
       - id: "P_BLANK_3"
@@ -816,9 +843,7 @@ process_info:
         output_resources:
           - product_id: "R_SIDE_P"
             quantity: 1
-        buffer_mappings:
-          input_buffers: ["BUF_LOWER_PALLET"]
-          output_buffers: ["BUF_L4_INTER_01"]
+        
 
       - id: "P_DRAW_3"
         name: "DrawingProcess_3"
@@ -833,9 +858,7 @@ process_info:
         output_resources:
           - product_id: "R_BACK_P"
             quantity: 1
-        buffer_mappings:
-          input_buffers: ["BUF_L4_INTER_01"]
-          output_buffers: ["BUF_L4_INTER_02"]
+        
 
       - id: "P_PIERCE_3"
         name: "PiercingProcess_3"
@@ -850,28 +873,9 @@ process_info:
         output_resources:
           - product_id: "R_TOP_P"
             quantity: 1
-        buffer_mappings:
-          input_buffers: ["BUF_L4_INTER_02"]
-          output_buffers: ["BUF_L4_INTER_03"]
+        
 
-      # === Unit2: 도어 조립 및 발포충진 공정들 ===
-      - id: "P_DOOR_ASSY_0"
-        name: "DoorAssembly_0"
-        process_type: "ASSEMBLY"
-        machines: ["ASSEMBLY_R1"]
-        workers: []
-        processing_time: 25.0
-        batch_size: 1
-        input_resources:
-          - product_id: "R_TOP_P"
-            quantity: 1
-        output_resources:
-          - product_id: "R_DOOR_SHELL"
-            quantity: 1
-        buffer_mappings:
-          input_buffers: ["BUF_L1_INTER_03"]
-          output_buffers: ["BUF_L1_INTER_04"]
-
+      # === Unit2: 발포충진 공정들 ===
       - id: "P_FOAM_0"
         name: "FoamFilling_0"
         process_type: "MANUFACTURING"
@@ -885,26 +889,7 @@ process_info:
         output_resources:
           - product_id: "R_DOOR_SHELL"
             quantity: 1
-        buffer_mappings:
-          input_buffers: ["BUF_L1_INTER_04"]
-          output_buffers: ["BUF_L1_INTER_05"]
-
-      - id: "P_DOOR_ASSY_1"
-        name: "DoorAssembly_1"
-        process_type: "ASSEMBLY"
-        machines: ["ASSEMBLY_R2"]
-        workers: []
-        processing_time: 25.0
-        batch_size: 1
-        input_resources:
-          - product_id: "R_TOP_P"
-            quantity: 1
-        output_resources:
-          - product_id: "R_DOOR_SHELL"
-            quantity: 1
-        buffer_mappings:
-          input_buffers: ["BUF_L2_INTER_03"]
-          output_buffers: ["BUF_L2_INTER_04"]
+        
 
       - id: "P_FOAM_1"
         name: "FoamFilling_1"
@@ -919,26 +904,7 @@ process_info:
         output_resources:
           - product_id: "R_DOOR_SHELL"
             quantity: 1
-        buffer_mappings:
-          input_buffers: ["BUF_L2_INTER_04"]
-          output_buffers: ["BUF_L2_INTER_05"]
-
-      - id: "P_DOOR_ASSY_2"
-        name: "DoorAssembly_2"
-        process_type: "ASSEMBLY"
-        machines: ["ASSEMBLY_R3"]
-        workers: []
-        processing_time: 25.0
-        batch_size: 1
-        input_resources:
-          - product_id: "R_TOP_P"
-            quantity: 1
-        output_resources:
-          - product_id: "R_DOOR_SHELL"
-            quantity: 1
-        buffer_mappings:
-          input_buffers: ["BUF_L3_INTER_03"]
-          output_buffers: ["BUF_L3_INTER_04"]
+        
 
       - id: "P_FOAM_2"
         name: "FoamFilling_2"
@@ -953,26 +919,7 @@ process_info:
         output_resources:
           - product_id: "R_DOOR_SHELL"
             quantity: 1
-        buffer_mappings:
-          input_buffers: ["BUF_L3_INTER_04"]
-          output_buffers: ["BUF_L3_INTER_05"]
-
-      - id: "P_DOOR_ASSY_3"
-        name: "DoorAssembly_3"
-        process_type: "ASSEMBLY"
-        machines: ["ASSEMBLY_R4"]
-        workers: []
-        processing_time: 25.0
-        batch_size: 1
-        input_resources:
-          - product_id: "R_TOP_P"
-            quantity: 1
-        output_resources:
-          - product_id: "R_DOOR_SHELL"
-            quantity: 1
-        buffer_mappings:
-          input_buffers: ["BUF_L4_INTER_03"]
-          output_buffers: ["BUF_L4_INTER_04"]
+        
 
       - id: "P_FOAM_3"
         name: "FoamFilling_3"
@@ -987,30 +934,9 @@ process_info:
         output_resources:
           - product_id: "R_DOOR_SHELL"
             quantity: 1
-        buffer_mappings:
-          input_buffers: ["BUF_L4_INTER_04"]
-          output_buffers: ["BUF_L4_INTER_05"]
+        
 
-      # === Unit3: 최종 조립 및 검사 공정들 ===
-      - id: "P_MAIN_ASSY_0"
-        name: "MainAssembly_0"
-        process_type: "ASSEMBLY"
-        machines: ["FINAL_R1"]
-        workers: []
-        processing_time: 20.0
-        batch_size: 1
-        input_resources:
-          - product_id: "R_FOAMED_DOOR_SHELL"
-            quantity: 1
-          - product_id: "R_MAIN_BODY"
-            quantity: 1
-        output_resources:
-          - product_id: "R_ASSEMBLED_BODY"
-            quantity: 1
-        buffer_mappings:
-          input_buffers: ["BUF_L1_INTER_05"]
-          output_buffers: []
-
+      # === Unit3: 제조 공정들 (Hinge, Door, Functional, Finishing) ===
       - id: "P_HINGE_0"
         name: "HingeInstall_0"
         process_type: "MANUFACTURING"
@@ -1026,9 +952,6 @@ process_info:
         output_resources:
           - product_id: "R_HINGE_ATTACHED"
             quantity: 1
-        buffer_mappings:
-          input_buffers: []
-          output_buffers: []
 
       - id: "P_DOOR_INST_0"
         name: "DoorInstall_0"
@@ -1043,9 +966,6 @@ process_info:
         output_resources:
           - product_id: "R_DOOR_ATTACHED"
             quantity: 1
-        buffer_mappings:
-          input_buffers: []
-          output_buffers: []
 
       - id: "P_FUNC_0"
         name: "FunctionalInstall_0"
@@ -1062,9 +982,6 @@ process_info:
         output_resources:
           - product_id: "R_FUNCTIONAL_BODY"
             quantity: 1
-        buffer_mappings:
-          input_buffers: []
-          output_buffers: []
 
       - id: "P_FINISH_0"
         name: "Finishing_0"
@@ -1079,45 +996,6 @@ process_info:
         output_resources:
           - product_id: "R_FINISHED"
             quantity: 1
-        buffer_mappings:
-          input_buffers: []
-          output_buffers: []
-
-      - id: "P_INSPECT_0"
-        name: "Inspect_0"
-        process_type: "QUALITY_CONTROL"
-        machines: ["INSPECT_M1"]
-        workers: []
-        processing_time: 20.0
-        batch_size: 1
-        input_resources:
-          - product_id: "R_FINISHED"
-            quantity: 1
-        output_resources:
-          - product_id: "R_COMPLETE"
-            quantity: 1
-        buffer_mappings:
-          input_buffers: []
-          output_buffers: []
-
-      - id: "P_MAIN_ASSY_1"
-        name: "MainAssembly_1"
-        process_type: "ASSEMBLY"
-        machines: ["FINAL_R2"]
-        workers: []
-        processing_time: 20.0
-        batch_size: 1
-        input_resources:
-          - product_id: "R_FOAMED_DOOR_SHELL"
-            quantity: 1
-          - product_id: "R_MAIN_BODY"
-            quantity: 1
-        output_resources:
-          - product_id: "R_ASSEMBLED_BODY"
-            quantity: 1
-        buffer_mappings:
-          input_buffers: ["BUF_L2_INTER_05"]
-          output_buffers: []
 
       - id: "P_HINGE_1"
         name: "HingeInstall_1"
@@ -1134,9 +1012,6 @@ process_info:
         output_resources:
           - product_id: "R_HINGE_ATTACHED"
             quantity: 1
-        buffer_mappings:
-          input_buffers: []
-          output_buffers: []
 
       - id: "P_DOOR_INST_1"
         name: "DoorInstall_1"
@@ -1151,9 +1026,6 @@ process_info:
         output_resources:
           - product_id: "R_DOOR_ATTACHED"
             quantity: 1
-        buffer_mappings:
-          input_buffers: []
-          output_buffers: []
 
       - id: "P_FUNC_1"
         name: "FunctionalInstall_1"
@@ -1170,9 +1042,6 @@ process_info:
         output_resources:
           - product_id: "R_FUNCTIONAL_BODY"
             quantity: 1
-        buffer_mappings:
-          input_buffers: []
-          output_buffers: []
 
       - id: "P_FINISH_1"
         name: "Finishing_1"
@@ -1187,45 +1056,6 @@ process_info:
         output_resources:
           - product_id: "R_FINISHED"
             quantity: 1
-        buffer_mappings:
-          input_buffers: []
-          output_buffers: []
-
-      - id: "P_INSPECT_1"
-        name: "Inspect_1"
-        process_type: "QUALITY_CONTROL"
-        machines: ["INSPECT_M2"]
-        workers: []
-        processing_time: 20.0
-        batch_size: 1
-        input_resources:
-          - product_id: "R_FINISHED"
-            quantity: 1
-        output_resources:
-          - product_id: "R_COMPLETE"
-            quantity: 1
-        buffer_mappings:
-          input_buffers: []
-          output_buffers: []
-
-      - id: "P_MAIN_ASSY_2"
-        name: "MainAssembly_2"
-        process_type: "ASSEMBLY"
-        machines: ["FINAL_R3"]
-        workers: []
-        processing_time: 20.0
-        batch_size: 1
-        input_resources:
-          - product_id: "R_FOAMED_DOOR_SHELL"
-            quantity: 1
-          - product_id: "R_MAIN_BODY"
-            quantity: 1
-        output_resources:
-          - product_id: "R_ASSEMBLED_BODY"
-            quantity: 1
-        buffer_mappings:
-          input_buffers: ["BUF_L3_INTER_05"]
-          output_buffers: []
 
       - id: "P_HINGE_2"
         name: "HingeInstall_2"
@@ -1242,9 +1072,6 @@ process_info:
         output_resources:
           - product_id: "R_HINGE_ATTACHED"
             quantity: 1
-        buffer_mappings:
-          input_buffers: []
-          output_buffers: []
 
       - id: "P_DOOR_INST_2"
         name: "DoorInstall_2"
@@ -1259,9 +1086,6 @@ process_info:
         output_resources:
           - product_id: "R_DOOR_ATTACHED"
             quantity: 1
-        buffer_mappings:
-          input_buffers: []
-          output_buffers: []
 
       - id: "P_FUNC_2"
         name: "FunctionalInstall_2"
@@ -1278,9 +1102,6 @@ process_info:
         output_resources:
           - product_id: "R_FUNCTIONAL_BODY"
             quantity: 1
-        buffer_mappings:
-          input_buffers: []
-          output_buffers: []
 
       - id: "P_FINISH_2"
         name: "Finishing_2"
@@ -1295,45 +1116,6 @@ process_info:
         output_resources:
           - product_id: "R_FINISHED"
             quantity: 1
-        buffer_mappings:
-          input_buffers: []
-          output_buffers: []
-
-      - id: "P_INSPECT_2"
-        name: "Inspect_2"
-        process_type: "QUALITY_CONTROL"
-        machines: ["INSPECT_M3"]
-        workers: []
-        processing_time: 20.0
-        batch_size: 1
-        input_resources:
-          - product_id: "R_FINISHED"
-            quantity: 1
-        output_resources:
-          - product_id: "R_COMPLETE"
-            quantity: 1
-        buffer_mappings:
-          input_buffers: []
-          output_buffers: []
-
-      - id: "P_MAIN_ASSY_3"
-        name: "MainAssembly_3"
-        process_type: "ASSEMBLY"
-        machines: ["FINAL_R4"]
-        workers: []
-        processing_time: 20.0
-        batch_size: 1
-        input_resources:
-          - product_id: "R_FOAMED_DOOR_SHELL"
-            quantity: 1
-          - product_id: "R_MAIN_BODY"
-            quantity: 1
-        output_resources:
-          - product_id: "R_ASSEMBLED_BODY"
-            quantity: 1
-        buffer_mappings:
-          input_buffers: ["BUF_L4_INTER_05"]
-          output_buffers: []
 
       - id: "P_HINGE_3"
         name: "HingeInstall_3"
@@ -1350,9 +1132,6 @@ process_info:
         output_resources:
           - product_id: "R_HINGE_ATTACHED"
             quantity: 1
-        buffer_mappings:
-          input_buffers: []
-          output_buffers: []
 
       - id: "P_DOOR_INST_3"
         name: "DoorInstall_3"
@@ -1367,9 +1146,6 @@ process_info:
         output_resources:
           - product_id: "R_DOOR_ATTACHED"
             quantity: 1
-        buffer_mappings:
-          input_buffers: []
-          output_buffers: []
 
       - id: "P_FUNC_3"
         name: "FunctionalInstall_3"
@@ -1386,9 +1162,6 @@ process_info:
         output_resources:
           - product_id: "R_FUNCTIONAL_BODY"
             quantity: 1
-        buffer_mappings:
-          input_buffers: []
-          output_buffers: []
 
       - id: "P_FINISH_3"
         name: "Finishing_3"
@@ -1403,9 +1176,354 @@ process_info:
         output_resources:
           - product_id: "R_FINISHED"
             quantity: 1
-        buffer_mappings:
-          input_buffers: []
-          output_buffers: []
+
+      - id: "P_HINGE_1"
+        name: "HingeInstall_1"
+        process_type: "MANUFACTURING"
+        machines: ["FINAL_R2"]
+        workers: []
+        processing_time: 15.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_ASSEMBLED_BODY"
+            quantity: 1
+          - product_id: "R_HINGE"
+            quantity: 1
+        output_resources:
+          - product_id: "R_HINGE_ATTACHED"
+            quantity: 1
+
+      - id: "P_DOOR_INST_1"
+        name: "DoorInstall_1"
+        process_type: "MANUFACTURING"
+        machines: ["FINAL_R2"]
+        workers: []
+        processing_time: 15.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_HINGE_ATTACHED"
+            quantity: 1
+        output_resources:
+          - product_id: "R_DOOR_ATTACHED"
+            quantity: 1
+
+      - id: "P_FUNC_1"
+        name: "FunctionalInstall_1"
+        process_type: "MANUFACTURING"
+        machines: ["FINAL_R2"]
+        workers: []
+        processing_time: 20.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_DOOR_ATTACHED"
+            quantity: 1
+          - product_id: "R_FUNC_PART"
+            quantity: 1
+        output_resources:
+          - product_id: "R_FUNCTIONAL_BODY"
+            quantity: 1
+
+      - id: "P_FINISH_1"
+        name: "Finishing_1"
+        process_type: "MANUFACTURING"
+        machines: ["FINAL_R2"]
+        workers: []
+        processing_time: 10.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_FUNCTIONAL_BODY"
+            quantity: 1
+        output_resources:
+          - product_id: "R_FINISHED"
+            quantity: 1
+
+      - id: "P_HINGE_2"
+        name: "HingeInstall_2"
+        process_type: "MANUFACTURING"
+        machines: ["FINAL_R3"]
+        workers: []
+        processing_time: 15.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_ASSEMBLED_BODY"
+            quantity: 1
+          - product_id: "R_HINGE"
+            quantity: 1
+        output_resources:
+          - product_id: "R_HINGE_ATTACHED"
+            quantity: 1
+
+      - id: "P_DOOR_INST_2"
+        name: "DoorInstall_2"
+        process_type: "MANUFACTURING"
+        machines: ["FINAL_R3"]
+        workers: []
+        processing_time: 15.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_HINGE_ATTACHED"
+            quantity: 1
+        output_resources:
+          - product_id: "R_DOOR_ATTACHED"
+            quantity: 1
+
+      - id: "P_FUNC_2"
+        name: "FunctionalInstall_2"
+        process_type: "MANUFACTURING"
+        machines: ["FINAL_R3"]
+        workers: []
+        processing_time: 20.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_DOOR_ATTACHED"
+            quantity: 1
+          - product_id: "R_FUNC_PART"
+            quantity: 1
+        output_resources:
+          - product_id: "R_FUNCTIONAL_BODY"
+            quantity: 1
+
+      - id: "P_FINISH_2"
+        name: "Finishing_2"
+        process_type: "MANUFACTURING"
+        machines: ["FINAL_R3"]
+        workers: []
+        processing_time: 10.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_FUNCTIONAL_BODY"
+            quantity: 1
+        output_resources:
+          - product_id: "R_FINISHED"
+            quantity: 1
+
+      - id: "P_HINGE_3"
+        name: "HingeInstall_3"
+        process_type: "MANUFACTURING"
+        machines: ["FINAL_R4"]
+        workers: []
+        processing_time: 15.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_ASSEMBLED_BODY"
+            quantity: 1
+          - product_id: "R_HINGE"
+            quantity: 1
+        output_resources:
+          - product_id: "R_HINGE_ATTACHED"
+            quantity: 1
+
+      - id: "P_DOOR_INST_3"
+        name: "DoorInstall_3"
+        process_type: "MANUFACTURING"
+        machines: ["FINAL_R4"]
+        workers: []
+        processing_time: 15.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_HINGE_ATTACHED"
+            quantity: 1
+        output_resources:
+          - product_id: "R_DOOR_ATTACHED"
+            quantity: 1
+
+      - id: "P_FUNC_3"
+        name: "FunctionalInstall_3"
+        process_type: "MANUFACTURING"
+        machines: ["FINAL_R4"]
+        workers: []
+        processing_time: 20.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_DOOR_ATTACHED"
+            quantity: 1
+          - product_id: "R_FUNC_PART"
+            quantity: 1
+        output_resources:
+          - product_id: "R_FUNCTIONAL_BODY"
+            quantity: 1
+
+      - id: "P_FINISH_3"
+        name: "Finishing_3"
+        process_type: "MANUFACTURING"
+        machines: ["FINAL_R4"]
+        workers: []
+        processing_time: 10.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_FUNCTIONAL_BODY"
+            quantity: 1
+        output_resources:
+          - product_id: "R_FINISHED"
+            quantity: 1
+
+    # 조립 공정 (Door Assembly, Main Assembly, Hinge Install, Door Install, Functional Install, Finishing)
+    assembly_processes:
+      # === Unit2: 도어 조립 공정들 ===
+      - id: "P_DOOR_ASSY_0"
+        name: "DoorAssembly_0"
+        process_type: "ASSEMBLY"
+        machines: ["ASSEMBLY_R1"]
+        workers: []
+        processing_time: 25.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_TOP_P"
+            quantity: 1
+        output_resources:
+          - product_id: "R_DOOR_SHELL"
+            quantity: 1
+
+      - id: "P_DOOR_ASSY_1"
+        name: "DoorAssembly_1"
+        process_type: "ASSEMBLY"
+        machines: ["ASSEMBLY_R2"]
+        workers: []
+        processing_time: 25.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_TOP_P"
+            quantity: 1
+        output_resources:
+          - product_id: "R_DOOR_SHELL"
+            quantity: 1
+
+      - id: "P_DOOR_ASSY_2"
+        name: "DoorAssembly_2"
+        process_type: "ASSEMBLY"
+        machines: ["ASSEMBLY_R3"]
+        workers: []
+        processing_time: 25.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_TOP_P"
+            quantity: 1
+        output_resources:
+          - product_id: "R_DOOR_SHELL"
+            quantity: 1
+
+      - id: "P_DOOR_ASSY_3"
+        name: "DoorAssembly_3"
+        process_type: "ASSEMBLY"
+        machines: ["ASSEMBLY_R4"]
+        workers: []
+        processing_time: 25.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_TOP_P"
+            quantity: 1
+        output_resources:
+          - product_id: "R_DOOR_SHELL"
+            quantity: 1
+
+      # === Unit3: 최종 조립 공정들 ===
+      - id: "P_MAIN_ASSY_0"
+        name: "MainAssembly_0"
+        process_type: "ASSEMBLY"
+        machines: ["FINAL_R1"]
+        workers: []
+        processing_time: 20.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_FOAMED_DOOR_SHELL"
+            quantity: 1
+          - product_id: "R_MAIN_BODY"
+            quantity: 1
+        output_resources:
+          - product_id: "R_ASSEMBLED_BODY"
+            quantity: 1
+
+      - id: "P_MAIN_ASSY_1"
+        name: "MainAssembly_1"
+        process_type: "ASSEMBLY"
+        machines: ["FINAL_R2"]
+        workers: []
+        processing_time: 20.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_FOAMED_DOOR_SHELL"
+            quantity: 1
+          - product_id: "R_MAIN_BODY"
+            quantity: 1
+        output_resources:
+          - product_id: "R_ASSEMBLED_BODY"
+            quantity: 1
+
+      - id: "P_MAIN_ASSY_2"
+        name: "MainAssembly_2"
+        process_type: "ASSEMBLY"
+        machines: ["FINAL_R3"]
+        workers: []
+        processing_time: 20.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_FOAMED_DOOR_SHELL"
+            quantity: 1
+          - product_id: "R_MAIN_BODY"
+            quantity: 1
+        output_resources:
+          - product_id: "R_ASSEMBLED_BODY"
+            quantity: 1
+
+      - id: "P_MAIN_ASSY_3"
+        name: "MainAssembly_3"
+        process_type: "ASSEMBLY"
+        machines: ["FINAL_R4"]
+        workers: []
+        processing_time: 20.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_FOAMED_DOOR_SHELL"
+            quantity: 1
+          - product_id: "R_MAIN_BODY"
+            quantity: 1
+        output_resources:
+          - product_id: "R_ASSEMBLED_BODY"
+            quantity: 1
+
+    # 품질 검사 공정 (Quality Inspection)
+    quality_control_processes:
+      - id: "P_INSPECT_0"
+        name: "Inspect_0"
+        process_type: "QUALITY_CONTROL"
+        machines: ["INSPECT_M1"]
+        workers: []
+        processing_time: 20.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_FINISHED"
+            quantity: 1
+        output_resources:
+          - product_id: "R_COMPLETE"
+            quantity: 1
+
+      - id: "P_INSPECT_1"
+        name: "Inspect_1"
+        process_type: "QUALITY_CONTROL"
+        machines: ["INSPECT_M2"]
+        workers: []
+        processing_time: 20.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_FINISHED"
+            quantity: 1
+        output_resources:
+          - product_id: "R_COMPLETE"
+            quantity: 1
+
+      - id: "P_INSPECT_2"
+        name: "Inspect_2"
+        process_type: "QUALITY_CONTROL"
+        machines: ["INSPECT_M3"]
+        workers: []
+        processing_time: 20.0
+        batch_size: 1
+        input_resources:
+          - product_id: "R_FINISHED"
+            quantity: 1
+        output_resources:
+          - product_id: "R_COMPLETE"
+            quantity: 1
 
       - id: "P_INSPECT_3"
         name: "Inspect_3"
@@ -1420,9 +1538,6 @@ process_info:
         output_resources:
           - product_id: "R_COMPLETE"
             quantity: 1
-        buffer_mappings:
-          input_buffers: []
-          output_buffers: []
 
     # 운송 공정들
     transport_processes:

@@ -80,6 +80,12 @@ class MaterialSupplyManager(BaseProcess):
             products_per_cycle=1
         )
         
+        # MaterialSupplyManager는 자동 출력 버퍼가 필요하지 않음 - 비활성화
+        if hasattr(self, 'auto_output_buffer'):
+            # 자동 출력 버퍼를 None으로 설정하여 사용하지 않음
+            self.auto_output_buffer = None
+            print(f"[{self.process_name}] 자동 출력 버퍼 비활성화 (MaterialSupplyManager는 불필요)")
+        
         # MaterialSupplyManager 고유 속성들
         self.report_manager = report_manager or ReportManager(env)
         

@@ -10,7 +10,7 @@ from pathlib import Path
 import simpy
 
 # 프로젝트 루트를 Python 경로에 추가
-project_root = Path(__file__).parent
+project_root = Path(__file__).parent.parent.parent  # test/auto_gen/ -> 프로젝트 루트
 sys.path.insert(0, str(project_root))
 
 from src.auto_gen.config_parser.yaml_parser import ConfigParser
@@ -56,10 +56,12 @@ def test_config_parser():
         manufacturing_processes = config_parser.get_manufacturing_processes()
         assembly_processes = config_parser.get_assembly_processes()
         transport_processes = config_parser.get_transport_processes()
+        quality_control_processes = config_parser.get_quality_control_processes()
         
         print(f"⚙️ 제조 공정 수: {len(manufacturing_processes)}")
         print(f"⚙️ 조립 공정 수: {len(assembly_processes)}")
         print(f"⚙️ 운송 공정 수: {len(transport_processes)}")
+        print(f"⚙️ 품질 관리 공정 수: {len(quality_control_processes)}")
         
         # 워크플로우 정보 확인
         workflows = config_parser.get_workflows()
@@ -127,8 +129,14 @@ def test_object_factory(config_parser):
         manufacturing_processes_data = config_parser.get_manufacturing_processes()
         if manufacturing_processes_data:
             test_process_data = manufacturing_processes_data[0]  # 첫 번째 제조 공정으로 테스트
+            # buffer_mappings 관련 코드는 제거되었으므로, BaseProcess의 자동 auto_output_buffer 생성 기능 활용
             process = object_factory.create_manufacturing_process(test_process_data)
             print(f"✅ ManufacturingProcess 객체 생성 성공: {process.process_id}")
+            # auto_output_buffer가 자동으로 생성되었는지 확인
+            if hasattr(process, 'auto_output_buffer') and process.auto_output_buffer:
+                print(f"   ✅ 자동 출력 버퍼 생성됨: {process.auto_output_buffer.resource_id}")
+            else:
+                print("   ⚠️ 자동 출력 버퍼가 생성되지 않음")
         
         # 생성된 객체 수 확인
         created_objects = object_factory.get_all_created_objects()

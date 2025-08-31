@@ -4,6 +4,11 @@
 
 기존 scenario_resources.py를 그대로 재사용합니다.
 파이프라인 시나리오는 동일한 자원을 사용하되, 사용 패턴만 변경합니다.
+
+자동 출력 버퍼 사용:
+- 모든 제조 공정은 자동으로 auto_output_buffer를 생성
+- 제품 흐름: raw_materials → semi_finished → finished_product
+- 각 공정 완료 시 자동으로 다음 공정의 입력 버퍼로 제품 이동
 """
 
 import os
@@ -41,9 +46,9 @@ def create_products():
     top_support = Product('R_SUPPORT_P', 'TopPanelSupport', resource_type=ResourceType.SEMI_FINISHED)
     door_shell = Product('R_DOOR_SHELL', 'DoorShellAssembly', resource_type=ResourceType.SEMI_FINISHED)
     foamed_door_shell = Product('R_FOAMED_DOOR_SHELL', 'FoamedDoorShell', resource_type=ResourceType.SEMI_FINISHED)
-    main_body = Product('R_MAIN_BODY', 'RefrigeratorMainBody', resource_type=ResourceType.SEMI_FINISHED)
-    hinge = Product('R_HINGE', 'Hinge', resource_type=ResourceType.SEMI_FINISHED)
-    functional_part = Product('R_FUNC_PART', 'FunctionalPart', resource_type=ResourceType.SEMI_FINISHED)
+    main_body = Product('R_MAIN_BODY', 'RefrigeratorMainBody', resource_type=ResourceType.RAW_MATERIAL)
+    hinge = Product('R_HINGE', 'Hinge', resource_type=ResourceType.RAW_MATERIAL)
+    functional_part = Product('R_FUNC_PART', 'FunctionalPart', resource_type=ResourceType.RAW_MATERIAL)
     
     # Unit3 중간 단계 제품들
     assembled_body = Product('R_ASSEMBLED_BODY', 'AssembledBody', resource_type=ResourceType.SEMI_FINISHED)
@@ -61,6 +66,9 @@ def create_products():
             'back_sheet': back_sheet,
             'top_cover_sheet': top_cover_sheet,
             'top_support_sheet': top_support_sheet,
+            'main_body': main_body,
+            'hinge': hinge,
+            'functional_part': functional_part,
         },
         'semi_finished': {
             'side_panel': side_panel,
@@ -69,9 +77,6 @@ def create_products():
             'top_support': top_support,
             'door_shell': door_shell,
             'foamed_door_shell': foamed_door_shell,
-            'main_body': main_body,
-            'hinge': hinge,
-            'functional_part': functional_part,
             'assembled_body': assembled_body,
             'hinge_attached_body': hinge_attached_body,
             'door_attached_body': door_attached_body,

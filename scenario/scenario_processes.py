@@ -15,6 +15,13 @@ Unit 기반 병렬 실행을 개별 공정 기반 순차 파이프라인으로 �
 #   env, id, name, machines, workers, input_map, output_map, buffer_mappings, processing_time, resource_manager=None)
 # QualityControlProcess(
 #   env, id, name, machines, workers, input_map, output_map, buffer_mappings, processing_time)
+#
+# 자동 출력 버퍼 사용:
+# - 모든 제조 공정(ManufacturingProcess, AssemblyProcess, QualityControlProcess)은 자동으로 auto_output_buffer를 생성
+# - auto_output_buffer는 process_name + "_buffer" 형태의 ID를 가짐 (예: "assembly_buffer")
+# - 상품 생산 완료 시 자동으로 auto_output_buffer에 저장됨
+# - 다음 공정은 이 auto_output_buffer에서 제품을 가져와서 처리
+# - supply와 transport 공정은 자동 출력 버퍼를 사용하지 않음
 """
 
 import os
@@ -275,12 +282,9 @@ def create_unit1_processes(env, all_resources, resource_manager):
         drawing.enable_physical_resource_checking(True)
         piercing = ManufacturingProcess(env, f'P_PIERCE_{i}', f'{p_name}-Piercing', [press_machines[i]], [], {p_out.name: 1}, {p_out.name: 1}, [], 5, resource_manager=resource_manager)
         piercing.enable_physical_resource_checking(True)
-        piercing.add_output_buffer_mapping(
-            resource_id=p_out.name,
-            buffer=buffers1[i],
-            output_quantity=1,
-            resource_name=f"{p_out.name}_to_buffer1_line{i+1}",
-        )
+        # 자동 출력 버퍼를 사용하여 다음 공정으로 연결
+        # piercing의 자동 출력 버퍼에서 다음 공정이 자동으로 제품을 가져올 수 있음
+        print(f"[{p_name} 라인 {i}] piercing 자동 출력 버퍼: {piercing.auto_output_buffer.resource_id}")
 
         press_lines.append(blanking >> drawing >> piercing)
     return press_lines
@@ -327,28 +331,24 @@ def create_unit2_processes(env, all_resources, resource_manager):
         #                 buffer_mappings, processing_time, resource_manager=None)
         door_assembly = AssemblyProcess(env, f'P_DOOR_ASSY_{i}', f'도어쉘조립{i}', [assembly_robots[i]], [], {side_panel.name:1, back_panel.name:1, top_cover.name:1, top_support.name:1}, {door_shell.name:1}, [], 25, resource_manager=resource_manager)
 
+        # Unit1의 piercing 공정에서 자동 출력 버퍼로 제품을 가져옴
+        # 각 라인별로 해당하는 piercing 공정의 자동 출력 버퍼에서 제품 가져오기
         door_assembly.add_input_buffer_mapping(side_panel.name, buffers1[0], 1)
         door_assembly.add_input_buffer_mapping(back_panel.name, buffers1[1], 1)
         door_assembly.add_input_buffer_mapping(top_cover.name, buffers1[2], 1)
         door_assembly.add_input_buffer_mapping(top_support.name, buffers1[3], 1)
         door_assembly.enable_physical_resource_checking(True)
 
-        door_assembly.add_output_buffer_mapping(
-            resource_id=door_shell.name,
-            buffer=buffers2[i],
-            output_quantity=1,
-            resource_name=f"{door_shell.name}_to_buffer2_line{i+1}",
-        )
+        # 자동 출력 버퍼를 사용하여 다음 공정으로 연결
+        print(f"[라인 {i}] door_assembly 자동 출력 버퍼: {door_assembly.auto_output_buffer.resource_id}")
 
         foam_filling = ManufacturingProcess(env, f'P_FOAM_{i}', f'발포충진{i}', [filling_machines[i]], [], {door_shell.name:1}, {foamed_door_shell.name:1}, [], 50, resource_manager=resource_manager)
 
+        # door_assembly의 자동 출력 버퍼에서 제품을 가져옴
         foam_filling.add_input_buffer_mapping(door_shell.name, buffers2[i], 1).enable_physical_resource_checking(True)
-        foam_filling.add_output_buffer_mapping(
-            resource_id=foamed_door_shell.name,
-            buffer=buffers3[i],
-            output_quantity=1,
-            resource_name=f"{foamed_door_shell.name}_to_buffer3_line{i+1}",
-        )
+        
+        # 자동 출력 버퍼를 사용하여 다음 공정으로 연결
+        print(f"[라인 {i}] foam_filling 자동 출력 버퍼: {foam_filling.auto_output_buffer.resource_id}")
 
         unit2_lines.append(door_assembly >> foam_filling)
     return unit2_lines
@@ -393,12 +393,25 @@ def create_unit3_processes(env, all_resources, resource_manager):
     final_lines = []
     for i in range(4):
         main_assy = AssemblyProcess(env, f'P_MAIN_ASSY_{i}', f'본체조립{i}', [final_assembly_robots[i]], [], {foamed_door_shell.name:1, main_body.name:1}, {assembled_body.name:1}, [], 20, resource_manager=resource_manager)
+        # foam_filling의 자동 출력 버퍼에서 제품을 가져옴
         main_assy.add_input_buffer_mapping(foamed_door_shell.name, buffers3[i], 1).enable_physical_resource_checking(True)
+        
+        # 자동 출력 버퍼를 사용하여 다음 공정으로 연결
+        print(f"[라인 {i}] main_assy 자동 출력 버퍼: {main_assy.auto_output_buffer.resource_id}")
         hinge_inst = ManufacturingProcess(env, f'P_HINGE_{i}', f'힌지결합{i}', [final_assembly_robots[i]], [], {assembled_body.name:1, hinge.name:1}, {hinge_attached_body.name:1}, [], 15, resource_manager=resource_manager)
+        print(f"[라인 {i}] hinge_inst 자동 출력 버퍼: {hinge_inst.auto_output_buffer.resource_id}")
+        
         door_inst = ManufacturingProcess(env, f'P_DOOR_INST_{i}', f'도어결합{i}', [final_assembly_robots[i]], [], {hinge_attached_body.name:1}, {door_attached_body.name:1}, [], 15, resource_manager=resource_manager)
+        print(f"[라인 {i}] door_inst 자동 출력 버퍼: {door_inst.auto_output_buffer.resource_id}")
+        
         func_inst = ManufacturingProcess(env, f'P_FUNC_{i}', f'기능부품결합{i}', [final_assembly_robots[i]], [], {door_attached_body.name:1, functional_part.name:1}, {functional_body.name:1}, [], 20, resource_manager=resource_manager)
+        print(f"[라인 {i}] func_inst 자동 출력 버퍼: {func_inst.auto_output_buffer.resource_id}")
+        
         finishing = ManufacturingProcess(env, f'P_FINISH_{i}', f'최종마감{i}', [final_assembly_robots[i]], [], {functional_body.name:1}, {finished_refrigerator.name:1}, [], 10, resource_manager=resource_manager)
+        print(f"[라인 {i}] finishing 자동 출력 버퍼: {finishing.auto_output_buffer.resource_id}")
+        
         inspection = QualityControlProcess(env, f'P_INSPECT_{i}', f'품질검사{i}', [inspection_machines[i]], [inspection_workers[i]], {finished_refrigerator.name:1}, {complete_refrigerator.name:1}, [], 20)
+        print(f"[라인 {i}] inspection 자동 출력 버퍼: {inspection.auto_output_buffer.resource_id}")
 
         final_lines.append(
             main_assy >> hinge_inst >> door_inst >> func_inst >> finishing >> inspection
@@ -440,46 +453,57 @@ def create_transport_processes(env, all_resources, resource_manager):
         resource_manager.register_transport_process(f"transport_draw_pierce_l{i}", transport_draw_pierce)
         transport_count += 1
 
+        # Unit1의 piercing 공정에서 자동 출력 버퍼로 제품을 가져와서 Buffer1로 운송
         transport_u1_b1 = TransportProcess(env, f'T_U1_B1_L{i}_RM', f'Unit1→Buffer1-라인{i}-RM운송', [agvs_u1_b1[i]], [], {}, {}, [], 1.0, 3.0, 1.0, 0.5, from_location=f"PIERCE_{i}", to_location=f"BUFFER1_L{i}")
         resource_manager.register_transport_process(f"transport_u1_b1_l{i}", transport_u1_b1)
         transport_count += 1
 
+        # Buffer1에서 door_assembly 공정으로 제품 운송
         transport_b1_assy = TransportProcess(env, f'T_B1_ASSY_L{i}_RM', f'Buffer1→조립-라인{i}-RM운송', [agvs_b1_assy[i]], [], {}, {}, [], 1.0, 3.0, 1.0, 0.5, from_location=f"BUFFER1_L{i}", to_location=f"DOOR_ASSY_{i}")
         resource_manager.register_transport_process(f"transport_b1_assy_l{i}", transport_b1_assy)
         transport_count += 1
 
+        # door_assembly 공정에서 자동 출력 버퍼로 제품을 가져와서 Buffer2로 운송
         transport_assy_b2 = TransportProcess(env, f'T_ASSY_B2_L{i}_RM', f'조립→Buffer2-라인{i}-RM운송', [agvs_assy_b2[i]], [], {}, {}, [], 1.0, 3.0, 1.0, 0.5, from_location=f"DOOR_ASSY_{i}", to_location=f"BUFFER2_L{i}")
         resource_manager.register_transport_process(f"transport_assy_b2_l{i}", transport_assy_b2)
         transport_count += 1
 
+        # Buffer2에서 foam_filling 공정으로 제품 운송
         transport_b2_fill = TransportProcess(env, f'T_B2_FILL_L{i}_RM', f'Buffer2→충진-라인{i}-RM운송', [agvs_b2_fill[i]], [], {}, {}, [], 1.0, 3.0, 1.0, 0.5, from_location=f"BUFFER2_L{i}", to_location=f"FOAM_{i}")
         resource_manager.register_transport_process(f"transport_b2_fill_l{i}", transport_b2_fill)
         transport_count += 1
 
+        # foam_filling 공정에서 자동 출력 버퍼로 제품을 가져와서 Buffer3로 운송
         transport_fill_b3 = TransportProcess(env, f'T_FILL_B3_L{i}_RM', f'충진→Buffer3-라인{i}-RM운송', [agvs_fill_b3[i]], [], {}, {}, [], 1.0, 3.0, 1.0, 0.5, from_location=f"FOAM_{i}", to_location=f"BUFFER3_L{i}")
         resource_manager.register_transport_process(f"transport_fill_b3_l{i}", transport_fill_b3)
         transport_count += 1
 
+        # Buffer3에서 main_assy 공정으로 제품 운송
         transport_b3_u3 = TransportProcess(env, f'T_B3_U3_L{i}_RM', f'Buffer3→Unit3-라인{i}-RM운송', [agvs_b3_u3[i]], [], {}, {}, [], 1.0, 3.0, 1.0, 0.5, from_location=f"BUFFER3_L{i}", to_location=f"P_MAIN_ASSY_{i}")
         resource_manager.register_transport_process(f"transport_b3_u3_l{i}", transport_b3_u3)
         transport_count += 1
 
+        # main_assy 공정에서 자동 출력 버퍼로 제품을 가져와서 hinge_inst 공정으로 운송
         transport_main_hinge = TransportProcess(env, f'T_U3_L{i}_MH_RM', f'Unit3-라인{i}-본체조립→힌지결합-RM운송', [unit3_conveyors[i * 5]], [], {}, {}, [], 0, 1.5, 0, 0, from_location=f"P_MAIN_ASSY_{i}", to_location=f"P_HINGE_{i}")
         resource_manager.register_transport_process(f"transport_main_hinge_l{i}", transport_main_hinge)
         transport_count += 1
 
+        # hinge_inst 공정에서 자동 출력 버퍼로 제품을 가져와서 door_inst 공정으로 운송
         transport_hinge_door = TransportProcess(env, f'T_U3_L{i}_HD_RM', f'Unit3-라인{i}-힌지결합→도어결합-RM운송', [unit3_conveyors[i * 5 + 1]], [], {}, {}, [], 0, 1.5, 0, 0, from_location=f"P_HINGE_{i}", to_location=f"P_DOOR_INST_{i}")
         resource_manager.register_transport_process(f"transport_hinge_door_l{i}", transport_hinge_door)
         transport_count += 1
 
+        # door_inst 공정에서 자동 출력 버퍼로 제품을 가져와서 func_inst 공정으로 운송
         transport_door_func = TransportProcess(env, f'T_U3_L{i}_DF_RM', f'Unit3-라인{i}-도어결합→기능부품결합-RM운송', [unit3_conveyors[i * 5 + 2]], [], {}, {}, [], 0, 1.5, 0, 0, from_location=f"P_DOOR_INST_{i}", to_location=f"P_FUNC_{i}")
         resource_manager.register_transport_process(f"transport_door_func_l{i}", transport_door_func)
         transport_count += 1
 
+        # func_inst 공정에서 자동 출력 버퍼로 제품을 가져와서 finishing 공정으로 운송
         transport_func_finish = TransportProcess(env, f'T_U3_L{i}_FF_RM', f'Unit3-라인{i}-기능부품결합→최종마감-RM운송', [unit3_conveyors[i * 5 + 3]], [], {}, {}, [], 0, 1.5, 0, 0, from_location=f"P_FUNC_{i}", to_location=f"P_FINISH_{i}")
         resource_manager.register_transport_process(f"transport_func_finish_l{i}", transport_func_finish)
         transport_count += 1
 
+        # finishing 공정에서 자동 출력 버퍼로 제품을 가져와서 inspection 공정으로 운송
         transport_finish_inspect = TransportProcess(env, f'T_U3_L{i}_FI_RM', f'Unit3-라인{i}-최종마감→품질검사-RM운송', [unit3_conveyors[i * 5 + 4]], [], {}, {}, [], 0, 1.5, 0, 0, from_location=f"P_FINISH_{i}", to_location=f"P_INSPECT_{i}")
         resource_manager.register_transport_process(f"transport_finish_inspect_l{i}", transport_finish_inspect)
         transport_count += 1

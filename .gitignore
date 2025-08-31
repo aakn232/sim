@@ -118,9 +118,6 @@ cython_debug/
 ehthumbs.db
 Thumbs.db
 
-# Gemini 관련 파일 및 폴더 무시
-.gemini/
-gemini.ink
 
 # Logs
 logs

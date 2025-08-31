@@ -19,7 +19,7 @@ class AssemblyProcess(BaseProcess):
                  products_per_cycle: int = None,
                  failure_weight_machine: float = 1.0, 
                  failure_weight_worker: float = 1.0,
-                 resource_manager=None,
+                 resource_manager=True,  # 기본값을 True로 변경하여 자동 운송 활성화
                  transport_process: Optional['TransportProcess'] = None):
         """
         초기화 메서드입니다 (SimPy 환경 필수).
@@ -389,3 +389,44 @@ class AssemblyProcess(BaseProcess):
             print(f"[시간 {self.env.now:.1f}] {self.process_name} 배치 운송 요청 접수 실패")
             
         return success
+    
+    def get_assembled_products_from_buffer(self, quantity: int = 1) -> Generator[simpy.Event, None, List[Any]]:
+        """
+        자동 출력 버퍼에서 제품을 가져옵니다.
+        
+        Args:
+            quantity: 가져올 제품 수 (기본값: 1)
+            
+        Yields:
+            simpy.Event: SimPy 이벤트들
+            
+        Returns:
+            List[Any]: 가져온 제품 리스트
+        """
+        yield from self.get_from_auto_output_buffer(quantity)
+    
+    def get_assembly_buffer_status(self) -> Dict[str, Any]:
+        """
+        조립 공정의 자동 출력 버퍼 상태를 반환합니다.
+        
+        Returns:
+            Dict[str, Any]: 조립 버퍼 상태 정보
+        """
+        buffer_status = self.get_auto_output_buffer_status()
+        buffer_status['process_type'] = 'assembly'
+        buffer_status['execution_priority'] = self.execution_priority
+        buffer_status['auto_transport_enabled'] = self.auto_transport_enabled
+        return buffer_status
+    
+    def clear_assembly_buffer(self) -> int:
+        """
+        조립 공정의 자동 출력 버퍼를 비웁니다.
+        
+        Returns:
+            int: 제거된 제품 수
+        """
+        items_count = len(self.auto_output_buffer.store.items)
+        # SimPy Store의 items를 직접 비우기
+        self.auto_output_buffer.store.items.clear()
+        print(f"[{self.process_name}] 조립 버퍼 강제 초기화: {items_count}개 제품 제거")
+        return items_count

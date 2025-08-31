@@ -158,6 +158,10 @@ class ConfigParser:
         """조립 공정 목록을 반환합니다."""
         return self.get_processes().get('assembly_processes', [])
     
+    def get_quality_control_processes(self) -> list:
+        """품질 관리 공정 목록을 반환합니다."""
+        return self.get_processes().get('quality_control_processes', [])
+    
     def get_transport_processes(self) -> list:
         """운송 공정 목록을 반환합니다."""
         return self.get_processes().get('transport_processes', [])
