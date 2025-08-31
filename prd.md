@@ -1479,7 +1479,6 @@ auto_simulation_generator/
 ├── scenario_builder.py        # 시나리오 빌더
 ├── validator.py               # 검증 시스템
 ├── generator.py               # 메인 생성기
-└── templates/                 # 코드 템플릿
     ├── scenario_template.py
     ├── process_template.py
     └── resource_template.py
@@ -1594,7 +1593,6 @@ class Validator:
 
 ### 6.2 Phase 2: 코어 기능 개발 (2-3주)
 - [ ] ScenarioBuilder 완성
-- [ ] 코드 템플릿 시스템 구축
 - [ ] 검증 시스템 구현
 - [ ] 현재 시나리오 기반 테스트
 
@@ -1613,12 +1611,10 @@ class Validator:
 
 ### 7.1 데이터 형식
 - **설정 파일**: YAML (가독성 및 구조화에 유리)
-- **코드 템플릿**: Jinja2 템플릿 엔진 사용
 - **검증 규칙**: JSON Schema 기반 검증
 
 ### 7.2 확장성 고려
 - **플러그인 아키텍처**: 새로운 프로세스 타입 쉽게 추가 가능
-- **템플릿 시스템**: 다양한 코드 생성 패턴 지원
 - **설정 상속**: 기본 설정 상속 및 오버라이드 지원
 
 ## 8. 위험 요소 및 해결 방안
@@ -1649,7 +1645,6 @@ class Validator:
 ### 9.3 확장성 지표
 - [ ] 새로운 라인 추가: 설정 파일만 수정으로 가능
 - [ ] 새로운 공정 타입 추가: 플러그인 구조로 지원
-- [ ] 다양한 제조 공정 적용: 템플릿 재사용률 70% 이상
 
 
 

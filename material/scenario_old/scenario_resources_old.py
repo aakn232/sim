@@ -24,25 +24,25 @@ def create_products():
     """냉장고 제조에 필요한 모든 제품 및 원자재를 생성합니다."""
     
     # 원자재
-    side_panel_sheet = Product('R_SIDE_S', 'SidePanelSheet', '사이드패널시트', resource_type=ResourceType.RAW_MATERIAL)
-    back_sheet = Product('R_BACK_S', 'BackSheet', '백시트', resource_type=ResourceType.RAW_MATERIAL)
-    top_cover_sheet = Product('R_TOP_S', 'TopCoverSheet', '탑커버시트', resource_type=ResourceType.RAW_MATERIAL)
-    top_support_sheet = Product('R_SUPPORT_S', 'TopPanelSupportSheet', '탑패널서포트시트', resource_type=ResourceType.RAW_MATERIAL)
+    side_panel_sheet = Product('R_SIDE_S', 'SidePanelSheet', resource_type=ResourceType.RAW_MATERIAL)
+    back_sheet = Product('R_BACK_S', 'BackSheet', resource_type=ResourceType.RAW_MATERIAL)
+    top_cover_sheet = Product('R_TOP_S', 'TopCoverSheet', resource_type=ResourceType.RAW_MATERIAL)
+    top_support_sheet = Product('R_SUPPORT_S', 'TopPanelSupportSheet', resource_type=ResourceType.RAW_MATERIAL)
     
     # 반제품
-    side_panel = Product('R_SIDE_P', 'SidePanel', '사이드패널', resource_type=ResourceType.SEMI_FINISHED)
-    back_panel = Product('R_BACK_P', 'BackPanel', '백패널', resource_type=ResourceType.SEMI_FINISHED)
-    top_cover = Product('R_TOP_P', 'TopCover', '탑커버', resource_type=ResourceType.SEMI_FINISHED)
-    top_support = Product('R_SUPPORT_P', 'TopPanelSupport', '탑패널서포트', resource_type=ResourceType.SEMI_FINISHED)
+    side_panel = Product('R_SIDE_P', 'SidePanel', resource_type=ResourceType.SEMI_FINISHED)
+    back_panel = Product('R_BACK_P', 'BackPanel', resource_type=ResourceType.SEMI_FINISHED)
+    top_cover = Product('R_TOP_P', 'TopCover', resource_type=ResourceType.SEMI_FINISHED)
+    top_support = Product('R_SUPPORT_P', 'TopPanelSupport', resource_type=ResourceType.SEMI_FINISHED)
 
-    door_shell = Product('R_DOOR_SHELL', 'DoorShellAssembly', '도어쉘조립체', resource_type=ResourceType.SEMI_FINISHED)
+    door_shell = Product('R_DOOR_SHELL', 'DoorShellAssembly', resource_type=ResourceType.SEMI_FINISHED)
     
-    main_body = Product('R_MAIN_BODY', 'RefrigeratorMainBody', '냉장고본체', resource_type=ResourceType.SEMI_FINISHED)
-    hinge = Product('R_HINGE', 'Hinge', '힌지', resource_type=ResourceType.SEMI_FINISHED)
-    functional_part = Product('R_FUNC_PART', 'FunctionalPart', '기능부품', resource_type=ResourceType.SEMI_FINISHED)
+    main_body = Product('R_MAIN_BODY', 'RefrigeratorMainBody', resource_type=ResourceType.SEMI_FINISHED)
+    hinge = Product('R_HINGE', 'Hinge', resource_type=ResourceType.SEMI_FINISHED)
+    functional_part = Product('R_FUNC_PART', 'FunctionalPart', resource_type=ResourceType.SEMI_FINISHED)
 
     # 최종제품
-    final_refrigerator = Product('R_FINAL', 'FinishedRefrigerator', '완성냉장고', resource_type=ResourceType.FINISHED_PRODUCT)
+    complete_refrigerator = Product('R_COMPLETE', 'Complete_refrigerator', resource_type=ResourceType.FINISHED_PRODUCT)
 
     return {
         'raw_materials': {
@@ -62,7 +62,7 @@ def create_products():
             'functional_part': functional_part,
         },
         'finished_product': {
-            'final_refrigerator': final_refrigerator,
+            'complete_refrigerator': complete_refrigerator,
         }
     }
 

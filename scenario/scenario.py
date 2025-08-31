@@ -52,7 +52,7 @@ def create_pipeline_refrigerator_scenario():
     resource_manager.register_resource(
         "transport",
         capacity=10,
-        resource_type="TRANSPORT",
+        resource_type="abcd",
     )
 
     # --- 2. 모든 Resource 생성 (기존과 동일) ---
@@ -108,8 +108,8 @@ def main():
     print(f"\n### 파이프라인 시뮬레이션 실행 ###")
     print("파이프라인 효과 관찰을 위해 500시간 동안 실행합니다...")
 
-    # 파이프라인 효과를 충분히 관찰할 수 있도록 1000시간 실행
-    engine.run(until=1000)
+    # 파이프라인 효과를 충분히 관찰할 수 있도록 500시간 실행
+    engine.run(until=500)
     
     print(f"\n### 파이프라인 시뮬레이션 완료 ###")
     print(f"실행된 연속 주문 생성기: {len(generator_processes)}개")

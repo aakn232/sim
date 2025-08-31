@@ -9,7 +9,7 @@
         "testStrategy": "Produce a document outlining the required objects, their parameters, and their relationships, which will serve as the basis for the schema design.",
         "priority": "high",
         "dependencies": [],
-        "status": "pending",
+        "status": "done",
         "subtasks": []
       },
       {
@@ -22,14 +22,14 @@
         "dependencies": [
           1
         ],
-        "status": "pending",
+        "status": "done",
         "subtasks": [
           {
             "id": 1,
             "title": "Design Process Schema Section",
             "description": "Define schema for process information including ID, type, parameters, and process-specific attributes",
             "details": "Design JSON/YAML schema structure for ManufacturingProcess, AssemblyProcess, TransportProcess, QualityControlProcess with their respective parameters and validation rules",
-            "status": "pending",
+            "status": "done",
             "dependencies": [],
             "parentTaskId": 2
           },
@@ -38,7 +38,7 @@
             "title": "Design Resource Schema Section",
             "description": "Define schema for resource information including ID, type, capacity, and resource-specific attributes",
             "details": "Design JSON/YAML schema structure for Machine, Buffer, Worker, Transport resources with their respective parameters and validation rules",
-            "status": "pending",
+            "status": "done",
             "dependencies": [],
             "parentTaskId": 2
           },
@@ -47,7 +47,7 @@
             "title": "Design Flow Schema Section",
             "description": "Define schema for flow information including connections, dependencies, and workflow patterns",
             "details": "Design JSON/YAML schema structure for ProcessChain, MultiGroupFlow, AdvancedWorkflow with their respective parameters and validation rules",
-            "status": "pending",
+            "status": "done",
             "dependencies": [],
             "parentTaskId": 2
           },
@@ -56,7 +56,7 @@
             "title": "Create JSON Schema Definition and Sample Files",
             "description": "Write formal JSON Schema definition and create sample input files demonstrating the schema usage",
             "details": "Create schema.json file with complete validation rules, and create sample_process_info.json and sample_process_info.yaml files showing proper usage of the defined schema",
-            "status": "pending",
+            "status": "done",
             "dependencies": [],
             "parentTaskId": 2
           }
@@ -72,21 +72,53 @@
         "dependencies": [
           2
         ],
-        "status": "pending",
+        "status": "done",
         "subtasks": []
       },
       {
         "id": 4,
         "title": "Implement Simulation Resource Object Generator",
         "description": "Develop a component that automatically creates simulation resource objects based on the parsed process information.",
-        "details": "This generator will instantiate resource objects from the existing framework, such as Machine, Buffer, Worker, and Transport, using the data provided by the parser (Task 3).",
-        "testStrategy": "Verify that for a given input, the correct number and type of resource objects are created with the specified properties (e.g., capacity, name).",
-        "priority": "high",
+        "status": "done",
         "dependencies": [
           3
         ],
-        "status": "pending",
-        "subtasks": []
+        "priority": "high",
+        "details": "This generator will instantiate resource objects from the existing framework, such as Machine, Buffer, Worker, and Transport, using the data provided by the parser (Task 3).",
+        "testStrategy": "Verify that for a given input, the correct number and type of resource objects are created with the specified properties (e.g., capacity, name).",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Design Resource Generator Interface and Factory",
+            "description": "Define the core structure and factory logic for the resource generator, which will map parsed data to resource object classes.",
+            "status": "done",
+            "dependencies": [],
+            "details": "Design a factory pattern that takes parsed resource definitions from Task 3. The factory will be responsible for identifying the resource type (Machine, Buffer, Worker, Transport) and delegating the instantiation to the appropriate builder function or class.",
+            "testStrategy": "Write unit tests for the factory mapping logic to ensure it correctly identifies and selects the right constructor/builder for each resource type string (e.g., 'machine', 'buffer')."
+          },
+          {
+            "id": 2,
+            "title": "Implement Instantiation for Machine and Buffer Objects",
+            "description": "Write the implementation logic to create instances of `Machine` and `Buffer` objects from the parsed data.",
+            "status": "done",
+            "dependencies": [
+              1
+            ],
+            "details": "Using the factory designed in the previous subtask, implement the specific logic to read properties like 'name', 'capacity' (for Buffer), and other parameters from the parsed data and instantiate the `Machine` and `Buffer` classes from the simulation framework.",
+            "testStrategy": "Create unit tests using mock parsed data for various machines and buffers. Verify that the returned objects are of the correct class and that all their properties (e.g., `machine.name`, `buffer.capacity`) are initialized with the correct values."
+          },
+          {
+            "id": 3,
+            "title": "Implement Instantiation for Worker and Transport Objects",
+            "description": "Write the implementation logic to create instances of `Worker` and `Transport` objects from the parsed data.",
+            "status": "done",
+            "dependencies": [
+              1
+            ],
+            "details": "Extend the generator to handle the creation of mobile resources. Implement the logic to read properties specific to `Worker` and `Transport` entities (e.g., 'speed', 'quantity') and instantiate them accordingly.",
+            "testStrategy": "Write unit tests with mock parsed data for workers and transport units. Assert that the correct number of objects are created and that their attributes are set correctly based on the input data."
+          }
+        ]
       },
       {
         "id": 5,
@@ -98,14 +130,14 @@
         "dependencies": [
           4
         ],
-        "status": "pending",
+        "status": "done",
         "subtasks": [
           {
             "id": 1,
             "title": "Develop Process Object Generation Logic",
             "description": "Create logic to instantiate Process objects (ManufacturingProcess, AssemblyProcess, TransportProcess, QualityControlProcess) from parsed process information",
             "details": "Implement factory methods for different process types, handle process parameters, and validate process configurations",
-            "status": "pending",
+            "status": "done",
             "dependencies": [],
             "parentTaskId": 5
           },
@@ -114,7 +146,7 @@
             "title": "Develop Flow Object Generation Logic",
             "description": "Create logic to instantiate Flow objects (ProcessChain, MultiGroupFlow, AdvancedWorkflow) from parsed flow information",
             "details": "Implement factory methods for different flow types, handle flow parameters, and establish process sequencing logic",
-            "status": "pending",
+            "status": "done",
             "dependencies": [],
             "parentTaskId": 5
           },
@@ -123,7 +155,7 @@
             "title": "Implement Process-Flow Integration and Resource Assignment",
             "description": "Connect Process and Flow objects together and assign appropriate resources to processes",
             "details": "Implement logic to link processes with flows, assign resources created in Task 4 to processes, and validate the complete simulation object structure",
-            "status": "pending",
+            "status": "done",
             "dependencies": [],
             "parentTaskId": 5
           }
@@ -133,14 +165,46 @@
         "id": 6,
         "title": "Develop Simulation Execution Engine",
         "description": "Create the main engine that takes the generated objects, initializes the SimPy environment, and runs the simulation.",
-        "details": "This engine will orchestrate the entire simulation run, from setup to execution and result collection, using the objects generated in Tasks 4 and 5. This corresponds to '시뮬레이션 실행 엔진'.",
-        "testStrategy": "Run a simple, auto-generated simulation and confirm that the SimPy environment executes without errors and produces output logs.",
-        "priority": "high",
+        "status": "done",
         "dependencies": [
           5
         ],
-        "status": "pending",
-        "subtasks": []
+        "priority": "high",
+        "details": "This engine will orchestrate the entire simulation run, from setup to execution and result collection, using the objects generated in Tasks 4 and 5. This corresponds to '시뮬레이션 실행 엔진'.",
+        "testStrategy": "Run a simple, auto-generated simulation and confirm that the SimPy environment executes without errors and produces output logs.",
+        "subtasks": [
+          {
+            "id": 1,
+            "title": "Initialize and Configure SimPy Environment",
+            "description": "Create the core function to set up a new SimPy environment for each simulation run.",
+            "status": "done",
+            "dependencies": [],
+            "details": "This involves creating a `simpy.Environment()` instance and configuring any global simulation parameters, such as the simulation's end time.",
+            "testStrategy": "Write a unit test to ensure a SimPy environment object is created successfully and can be configured with a specific end time."
+          },
+          {
+            "id": 2,
+            "title": "Integrate Simulation Objects into SimPy Environment",
+            "description": "Develop the logic to take the generated process and resource objects and register them with the SimPy environment.",
+            "status": "done",
+            "dependencies": [
+              1
+            ],
+            "details": "This subtask will iterate through the objects created in Task 5 (processes, flows) and add their corresponding SimPy processes to the environment using `env.process()`.",
+            "testStrategy": "Using a mock set of simulation objects, verify that they are correctly registered as processes within a test SimPy environment."
+          },
+          {
+            "id": 3,
+            "title": "Implement Simulation Execution and Result Collection",
+            "description": "Implement the mechanism to run the simulation until completion and collect the results.",
+            "status": "done",
+            "dependencies": [
+              2
+            ],
+            "details": "This involves calling `env.run()` to start the simulation. It should also include logic to capture logs, metrics, or any other output generated during the run, storing them in a structured format.",
+            "testStrategy": "Run a simple, complete simulation. Verify that the `env.run()` command executes and that predefined output (e.g., log messages, completion time) is captured correctly."
+          }
+        ]
       },
       {
         "id": 7,
@@ -152,7 +216,7 @@
         "dependencies": [
           2
         ],
-        "status": "pending",
+        "status": "in-progress",
         "subtasks": []
       },
       {
@@ -263,7 +327,7 @@
     ],
     "metadata": {
       "created": "2025-08-29T20:18:34.660Z",
-      "updated": "2025-08-29T20:18:34.660Z",
+      "updated": "2025-08-29T21:20:32.206Z",
       "description": "Tasks for simulation-autogen context"
     }
   }

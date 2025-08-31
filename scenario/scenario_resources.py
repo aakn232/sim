@@ -17,6 +17,7 @@ from src.Resource.machine import Machine
 from src.Resource.transport import Transport
 from src.Resource.buffer import Buffer
 from src.Resource.product import Product
+from src.Resource.worker import Worker
 from src.Resource.resource_base import Resource, ResourceType
 
 
@@ -29,30 +30,30 @@ def create_products():
     Returns:
         dict: 'raw_materials', 'semi_finished', 'finished_product' 키를 가진 제품 사전
     """
-    side_panel_sheet = Product(
-        'R_SIDE_S', 'SidePanelSheet', '사이드패널시트', resource_type=ResourceType.RAW_MATERIAL
-    )
-    back_sheet = Product(
-        'R_BACK_S', 'BackSheet', '백시트', resource_type=ResourceType.RAW_MATERIAL
-    )
-    top_cover_sheet = Product(
-        'R_TOP_S', 'TopCoverSheet', '탑커버시트', resource_type=ResourceType.RAW_MATERIAL
-    )
-    top_support_sheet = Product(
-        'R_SUPPORT_S', 'TopPanelSupportSheet', '탑패널서포트시트', resource_type=ResourceType.RAW_MATERIAL
-    )
+    side_panel_sheet = Product('R_SIDE_S', 'SidePanelSheet', resource_type=ResourceType.RAW_MATERIAL)
+    back_sheet = Product('R_BACK_S', 'BackSheet', resource_type=ResourceType.RAW_MATERIAL)
+    top_cover_sheet = Product('R_TOP_S', 'TopCoverSheet', resource_type=ResourceType.RAW_MATERIAL)
+    top_support_sheet = Product('R_SUPPORT_S', 'TopPanelSupportSheet', resource_type=ResourceType.RAW_MATERIAL)
 
-    side_panel = Product('R_SIDE_P', 'SidePanel', '사이드패널', resource_type=ResourceType.SEMI_FINISHED)
-    back_panel = Product('R_BACK_P', 'BackPanel', '백패널', resource_type=ResourceType.SEMI_FINISHED)
-    top_cover = Product('R_TOP_P', 'TopCover', '탑커버', resource_type=ResourceType.SEMI_FINISHED)
-    top_support = Product('R_SUPPORT_P', 'TopPanelSupport', '탑패널서포트', resource_type=ResourceType.SEMI_FINISHED)
-    door_shell = Product('R_DOOR_SHELL', 'DoorShellAssembly', '도어쉘조립체', resource_type=ResourceType.SEMI_FINISHED)
-    main_body = Product('R_MAIN_BODY', 'RefrigeratorMainBody', '냉장고본체', resource_type=ResourceType.SEMI_FINISHED)
-    hinge = Product('R_HINGE', 'Hinge', '힌지', resource_type=ResourceType.SEMI_FINISHED)
-    functional_part = Product('R_FUNC_PART', 'FunctionalPart', '기능부품', resource_type=ResourceType.SEMI_FINISHED)
-    final_refrigerator = Product(
-        'R_FINAL', 'FinishedRefrigerator', '완성냉장고', resource_type=ResourceType.FINISHED_PRODUCT
-    )
+    side_panel = Product('R_SIDE_P', 'SidePanel', resource_type=ResourceType.SEMI_FINISHED)
+    back_panel = Product('R_BACK_P', 'BackPanel', resource_type=ResourceType.SEMI_FINISHED)
+    top_cover = Product('R_TOP_P', 'TopCover', resource_type=ResourceType.SEMI_FINISHED)
+    top_support = Product('R_SUPPORT_P', 'TopPanelSupport', resource_type=ResourceType.SEMI_FINISHED)
+    door_shell = Product('R_DOOR_SHELL', 'DoorShellAssembly', resource_type=ResourceType.SEMI_FINISHED)
+    foamed_door_shell = Product('R_FOAMED_DOOR_SHELL', 'FoamedDoorShell', resource_type=ResourceType.SEMI_FINISHED)
+    main_body = Product('R_MAIN_BODY', 'RefrigeratorMainBody', resource_type=ResourceType.SEMI_FINISHED)
+    hinge = Product('R_HINGE', 'Hinge', resource_type=ResourceType.SEMI_FINISHED)
+    functional_part = Product('R_FUNC_PART', 'FunctionalPart', resource_type=ResourceType.SEMI_FINISHED)
+    
+    # Unit3 중간 단계 제품들
+    assembled_body = Product('R_ASSEMBLED_BODY', 'AssembledBody', resource_type=ResourceType.SEMI_FINISHED)
+    hinge_attached_body = Product('R_HINGE_ATTACHED', 'HingeAttachedBody', resource_type=ResourceType.SEMI_FINISHED)
+    door_attached_body = Product('R_DOOR_ATTACHED', 'DoorAttachedBody', resource_type=ResourceType.SEMI_FINISHED)
+    functional_body = Product('R_FUNCTIONAL_BODY', 'FunctionalBody', resource_type=ResourceType.SEMI_FINISHED)
+
+    # Unit4 최종 제품ㄷ들
+    finished_refrigerator = Product('R_FINISHED', 'FinishedRefrigerator', resource_type=ResourceType.FINISHED_PRODUCT)
+    complete_refrigerator = Product('R_COMPLETE', 'Complete_refrigerator', resource_type=ResourceType.FINISHED_PRODUCT)
 
     return {
         'raw_materials': {
@@ -67,12 +68,18 @@ def create_products():
             'top_cover': top_cover,
             'top_support': top_support,
             'door_shell': door_shell,
+            'foamed_door_shell': foamed_door_shell,
             'main_body': main_body,
             'hinge': hinge,
             'functional_part': functional_part,
+            'assembled_body': assembled_body,
+            'hinge_attached_body': hinge_attached_body,
+            'door_attached_body': door_attached_body,
+            'functional_body': functional_body,
         },
         'finished_product': {
-            'final_refrigerator': final_refrigerator,
+            'complete_refrigerator': complete_refrigerator,
+            'finished_refrigerator': finished_refrigerator,
         },
     }
 
@@ -89,10 +96,10 @@ def create_buffers(env):
         dict: 'pallet_buffers' 및 'intermediate_buffers'를 포함한 버퍼 사전
     """
     # Pallet buffers (원자재 보관)
-    side_panel_pallet_buffer = Buffer(env, 'PALLET_SIDE', 'Side Panel Pallet Stack', 'raw_material', capacity=50)
-    back_sheet_pallet_buffer = Buffer(env, 'PALLET_BACK', 'Back Sheet Pallet Stack', 'raw_material', capacity=50)
-    top_cover_pallet_buffer = Buffer(env, 'PALLET_TOP', 'Top Cover Pallet Stack', 'raw_material', capacity=50)
-    lower_cover_pallet_buffer = Buffer(env, 'PALLET_LOWER', 'Lower Cover Pallet Stack', 'raw_material', capacity=50)
+    side_panel_pallet_buffer = Buffer(env, 'PALLET_SIDE', 'Side_Panel_Pallet_Stack', 'raw_material', capacity=50)
+    back_sheet_pallet_buffer = Buffer(env, 'PALLET_BACK', 'Back_Sheet_Pallet_Stack', 'raw_material', capacity=50)
+    top_cover_pallet_buffer = Buffer(env, 'PALLET_TOP', 'Top_Cover_Pallet_Stack', 'raw_material', capacity=50)
+    lower_cover_pallet_buffer = Buffer(env, 'PALLET_LOWER', 'Lower_Cover_Pallet_Stack', 'raw_material', capacity=50)
     pallet_buffers = [
         side_panel_pallet_buffer,
         back_sheet_pallet_buffer,
@@ -101,22 +108,22 @@ def create_buffers(env):
     ]
 
     # Unit 간 인터미디어트 버퍼 (4 라인)
-    buffer1_line1 = Buffer(env, 'BUFFER1_L1', 'Unit1->Unit2 Buffer Line1', 'intermediate', capacity=25)
-    buffer1_line2 = Buffer(env, 'BUFFER1_L2', 'Unit1->Unit2 Buffer Line2', 'intermediate', capacity=25)
-    buffer1_line3 = Buffer(env, 'BUFFER1_L3', 'Unit1->Unit2 Buffer Line3', 'intermediate', capacity=25)
-    buffer1_line4 = Buffer(env, 'BUFFER1_L4', 'Unit1->Unit2 Buffer Line4', 'intermediate', capacity=25)
+    buffer1_line1 = Buffer(env, 'BUFFER1_L1', 'Unit1_To_Unit2_Buffer_Line1', 'intermediate', capacity=25)
+    buffer1_line2 = Buffer(env, 'BUFFER1_L2', 'Unit1_To_Unit2_Buffer_Line2', 'intermediate', capacity=25)
+    buffer1_line3 = Buffer(env, 'BUFFER1_L3', 'Unit1_To_Unit2_Buffer_Line3', 'intermediate', capacity=25)
+    buffer1_line4 = Buffer(env, 'BUFFER1_L4', 'Unit1_To_Unit2_Buffer_Line4', 'intermediate', capacity=25)
     buffers1 = [buffer1_line1, buffer1_line2, buffer1_line3, buffer1_line4]
 
-    buffer2_line1 = Buffer(env, 'BUFFER2_L1', 'Unit2 Buffer Line1', 'intermediate', capacity=25)
-    buffer2_line2 = Buffer(env, 'BUFFER2_L2', 'Unit2 Buffer Line2', 'intermediate', capacity=25)
-    buffer2_line3 = Buffer(env, 'BUFFER2_L3', 'Unit2 Buffer Line3', 'intermediate', capacity=25)
-    buffer2_line4 = Buffer(env, 'BUFFER2_L4', 'Unit2 Buffer Line4', 'intermediate', capacity=25)
+    buffer2_line1 = Buffer(env, 'BUFFER2_L1', 'Unit2_Buffer_Line1', 'intermediate', capacity=25)
+    buffer2_line2 = Buffer(env, 'BUFFER2_L2', 'Unit2_Buffer_Line2', 'intermediate', capacity=25)
+    buffer2_line3 = Buffer(env, 'BUFFER2_L3', 'Unit2_Buffer_Line3', 'intermediate', capacity=25)
+    buffer2_line4 = Buffer(env, 'BUFFER2_L4', 'Unit2_Buffer_Line4', 'intermediate', capacity=25)
     buffers2 = [buffer2_line1, buffer2_line2, buffer2_line3, buffer2_line4]
 
-    buffer3_line1 = Buffer(env, 'BUFFER3_L1', 'Unit2->Unit3 Buffer Line1', 'intermediate', capacity=25)
-    buffer3_line2 = Buffer(env, 'BUFFER3_L2', 'Unit2->Unit3 Buffer Line2', 'intermediate', capacity=25)
-    buffer3_line3 = Buffer(env, 'BUFFER3_L3', 'Unit2->Unit3 Buffer Line3', 'intermediate', capacity=25)
-    buffer3_line4 = Buffer(env, 'BUFFER3_L4', 'Unit2->Unit3 Buffer Line4', 'intermediate', capacity=25)
+    buffer3_line1 = Buffer(env, 'BUFFER3_L1', 'Unit2_To_Unit3_Buffer_Line1', 'intermediate', capacity=25)
+    buffer3_line2 = Buffer(env, 'BUFFER3_L2', 'Unit2_To_Unit3_Buffer_Line2', 'intermediate', capacity=25)
+    buffer3_line3 = Buffer(env, 'BUFFER3_L3', 'Unit2_To_Unit3_Buffer_Line3', 'intermediate', capacity=25)
+    buffer3_line4 = Buffer(env, 'BUFFER3_L4', 'Unit2_To_Unit3_Buffer_Line4', 'intermediate', capacity=25)
     buffers3 = [buffer3_line1, buffer3_line2, buffer3_line3, buffer3_line4]
 
     return {
@@ -195,6 +202,27 @@ def create_machines(env):
         'final_assembly_robots': final_assembly_robots,
         'inspection_machines': inspection_machines,
         'warehouse_equipment': warehouse_equipment,
+    }
+
+
+def create_workers(env):
+    """공정에서 사용할 작업자(Worker) 인스턴스들을 생성하여 반환합니다.
+
+    품질 검사 등 특정 작업을 수행하는 작업자들을 생성합니다.
+
+    Args:
+        env: simpy.Environment 인스턴스
+
+    Returns:
+        dict: 작업자군을 키로 갖는 딕셔너리
+    """
+    inspection_workers = [
+        Worker(env, f'INSPECT_W{i}', f'품질검사작업자{i}', skills=['quality_inspection'], work_speed=1.0)
+        for i in range(1, 5)
+    ]
+
+    return {
+        'inspection_workers': inspection_workers,
     }
 
 
@@ -312,7 +340,7 @@ def create_transports(env):
 
 
 def create_all_resources(env):
-    """모든 자원(제품, 기계, 운송, 버퍼)을 생성하여 하나의 딕셔너리로 결합하여 반환합니다.
+    """모든 자원(제품, 기계, 운송, 버퍼, 작업자)을 생성하여 하나의 딕셔너리로 결합하여 반환합니다.
 
     이 함수는 시나리오 초기화 시 호출되어 시뮬레이션 전반에서 사용할
     리소스 구조를 일괄 생성합니다.
@@ -321,16 +349,18 @@ def create_all_resources(env):
         env: simpy.Environment 인스턴스
 
     Returns:
-        dict: 'products','machines','transports','buffers'를 포함한 전체 자원 딕셔너리
+        dict: 'products','machines','transports','buffers','workers'를 포함한 전체 자원 딕셔너리
     """
     products = create_products()
     machines = create_machines(env)
     transports = create_transports(env)
     buffers = create_buffers(env)
+    workers = create_workers(env)
 
     return {
         'products': products,
         'machines': machines,
         'transports': transports,
         'buffers': buffers,
+        'workers': workers,
     }

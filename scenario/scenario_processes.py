@@ -309,6 +309,7 @@ def create_unit2_processes(env, all_resources, resource_manager):
     top_cover = products['semi_finished']['top_cover']
     top_support = products['semi_finished']['top_support']
     door_shell = products['semi_finished']['door_shell']
+    foamed_door_shell = products['semi_finished']['foamed_door_shell']
     assembly_robots = machines['assembly_robots']
     filling_machines = machines['filling_machines']
     buffers1 = buffers['intermediate_buffers']['buffers1']
@@ -339,14 +340,14 @@ def create_unit2_processes(env, all_resources, resource_manager):
             resource_name=f"{door_shell.name}_to_buffer2_line{i+1}",
         )
 
-        foam_filling = ManufacturingProcess(env, f'P_FOAM_{i}', f'발포충진{i}', [filling_machines[i]], [], {door_shell.name:1}, {door_shell.name:1}, [], 50, resource_manager=resource_manager)
+        foam_filling = ManufacturingProcess(env, f'P_FOAM_{i}', f'발포충진{i}', [filling_machines[i]], [], {door_shell.name:1}, {foamed_door_shell.name:1}, [], 50, resource_manager=resource_manager)
 
         foam_filling.add_input_buffer_mapping(door_shell.name, buffers2[i], 1).enable_physical_resource_checking(True)
         foam_filling.add_output_buffer_mapping(
-            resource_id=door_shell.name,
+            resource_id=foamed_door_shell.name,
             buffer=buffers3[i],
             output_quantity=1,
-            resource_name=f"{door_shell.name}_to_buffer3_line{i+1}",
+            resource_name=f"{foamed_door_shell.name}_to_buffer3_line{i+1}",
         )
 
         unit2_lines.append(door_assembly >> foam_filling)
@@ -371,25 +372,33 @@ def create_unit3_processes(env, all_resources, resource_manager):
     machines = all_resources['machines']
     transports = all_resources['transports']
     buffers = all_resources['buffers']
+    workers = all_resources['workers']
     door_shell = products['semi_finished']['door_shell']
+    foamed_door_shell = products['semi_finished']['foamed_door_shell']
     main_body = products['semi_finished']['main_body']
     hinge = products['semi_finished']['hinge']
     functional_part = products['semi_finished']['functional_part']
-    final_refrigerator = products['finished_product']['final_refrigerator']
+    assembled_body = products['semi_finished']['assembled_body']
+    hinge_attached_body = products['semi_finished']['hinge_attached_body']
+    door_attached_body = products['semi_finished']['door_attached_body']
+    functional_body = products['semi_finished']['functional_body']
+    complete_refrigerator = products['finished_product']['complete_refrigerator']
+    finished_refrigerator = products['finished_product']['finished_refrigerator']
     final_assembly_robots = machines['final_assembly_robots']
     inspection_machines = machines['inspection_machines']
+    inspection_workers = workers['inspection_workers']
     buffers3 = buffers['intermediate_buffers']['buffers3']
     agvs_b3_u3 = transports['inter_unit_agvs']['agvs_b3_u3']
     unit3_conveyors = transports['process_conveyors']['unit3_conveyors']
     final_lines = []
     for i in range(4):
-        main_assy = AssemblyProcess(env, f'P_MAIN_ASSY_{i}', f'본체조립{i}', [final_assembly_robots[i]], [], {door_shell.name:1, main_body.name:1}, {final_refrigerator.name:1}, [], 20, resource_manager=resource_manager)
-        main_assy.add_input_buffer_mapping(door_shell.name, buffers3[i], 1).enable_physical_resource_checking(True)
-        hinge_inst = ManufacturingProcess(env, f'P_HINGE_{i}', f'힌지결합{i}', [final_assembly_robots[i]], [], {final_refrigerator.name:1, hinge.name:1}, {final_refrigerator.name:1}, [], 15, resource_manager=resource_manager)
-        door_inst = ManufacturingProcess(env, f'P_DOOR_INST_{i}', f'도어결합{i}', [final_assembly_robots[i]], [], {final_refrigerator.name:1}, {final_refrigerator.name:1}, [], 15, resource_manager=resource_manager)
-        func_inst = ManufacturingProcess(env, f'P_FUNC_{i}', f'기능부품결합{i}', [final_assembly_robots[i]], [], {final_refrigerator.name:1, functional_part.name:1}, {final_refrigerator.name:1}, [], 20, resource_manager=resource_manager)
-        finishing = ManufacturingProcess(env, f'P_FINISH_{i}', f'최종마감{i}', [final_assembly_robots[i]], [], {final_refrigerator.name:1}, {final_refrigerator.name:1}, [], 10, resource_manager=resource_manager)
-        inspection = QualityControlProcess(env, f'P_INSPECT_{i}', f'품질검사{i}', [inspection_machines[i]], [], {final_refrigerator.name:1}, {final_refrigerator.name:1}, [], 20)
+        main_assy = AssemblyProcess(env, f'P_MAIN_ASSY_{i}', f'본체조립{i}', [final_assembly_robots[i]], [], {foamed_door_shell.name:1, main_body.name:1}, {assembled_body.name:1}, [], 20, resource_manager=resource_manager)
+        main_assy.add_input_buffer_mapping(foamed_door_shell.name, buffers3[i], 1).enable_physical_resource_checking(True)
+        hinge_inst = ManufacturingProcess(env, f'P_HINGE_{i}', f'힌지결합{i}', [final_assembly_robots[i]], [], {assembled_body.name:1, hinge.name:1}, {hinge_attached_body.name:1}, [], 15, resource_manager=resource_manager)
+        door_inst = ManufacturingProcess(env, f'P_DOOR_INST_{i}', f'도어결합{i}', [final_assembly_robots[i]], [], {hinge_attached_body.name:1}, {door_attached_body.name:1}, [], 15, resource_manager=resource_manager)
+        func_inst = ManufacturingProcess(env, f'P_FUNC_{i}', f'기능부품결합{i}', [final_assembly_robots[i]], [], {door_attached_body.name:1, functional_part.name:1}, {functional_body.name:1}, [], 20, resource_manager=resource_manager)
+        finishing = ManufacturingProcess(env, f'P_FINISH_{i}', f'최종마감{i}', [final_assembly_robots[i]], [], {functional_body.name:1}, {finished_refrigerator.name:1}, [], 10, resource_manager=resource_manager)
+        inspection = QualityControlProcess(env, f'P_INSPECT_{i}', f'품질검사{i}', [inspection_machines[i]], [inspection_workers[i]], {finished_refrigerator.name:1}, {complete_refrigerator.name:1}, [], 20)
 
         final_lines.append(
             main_assy >> hinge_inst >> door_inst >> func_inst >> finishing >> inspection
@@ -451,27 +460,27 @@ def create_transport_processes(env, all_resources, resource_manager):
         resource_manager.register_transport_process(f"transport_fill_b3_l{i}", transport_fill_b3)
         transport_count += 1
 
-        transport_b3_u3 = TransportProcess(env, f'T_B3_U3_L{i}_RM', f'Buffer3→Unit3-라인{i}-RM운송', [agvs_b3_u3[i]], [], {}, {}, [], 1.0, 3.0, 1.0, 0.5, from_location=f"BUFFER3_L{i}", to_location=f"MAIN_ASSY_{i}")
+        transport_b3_u3 = TransportProcess(env, f'T_B3_U3_L{i}_RM', f'Buffer3→Unit3-라인{i}-RM운송', [agvs_b3_u3[i]], [], {}, {}, [], 1.0, 3.0, 1.0, 0.5, from_location=f"BUFFER3_L{i}", to_location=f"P_MAIN_ASSY_{i}")
         resource_manager.register_transport_process(f"transport_b3_u3_l{i}", transport_b3_u3)
         transport_count += 1
 
-        transport_main_hinge = TransportProcess(env, f'T_U3_L{i}_MH_RM', f'Unit3-라인{i}-본체조립→힌지결합-RM운송', [unit3_conveyors[i * 5]], [], {}, {}, [], 0, 1.5, 0, 0, from_location=f"MAIN_ASSY_{i}", to_location=f"HINGE_{i}")
+        transport_main_hinge = TransportProcess(env, f'T_U3_L{i}_MH_RM', f'Unit3-라인{i}-본체조립→힌지결합-RM운송', [unit3_conveyors[i * 5]], [], {}, {}, [], 0, 1.5, 0, 0, from_location=f"P_MAIN_ASSY_{i}", to_location=f"P_HINGE_{i}")
         resource_manager.register_transport_process(f"transport_main_hinge_l{i}", transport_main_hinge)
         transport_count += 1
 
-        transport_hinge_door = TransportProcess(env, f'T_U3_L{i}_HD_RM', f'Unit3-라인{i}-힌지결합→도어결합-RM운송', [unit3_conveyors[i * 5 + 1]], [], {}, {}, [], 0, 1.5, 0, 0, from_location=f"HINGE_{i}", to_location=f"DOOR_INST_{i}")
+        transport_hinge_door = TransportProcess(env, f'T_U3_L{i}_HD_RM', f'Unit3-라인{i}-힌지결합→도어결합-RM운송', [unit3_conveyors[i * 5 + 1]], [], {}, {}, [], 0, 1.5, 0, 0, from_location=f"P_HINGE_{i}", to_location=f"P_DOOR_INST_{i}")
         resource_manager.register_transport_process(f"transport_hinge_door_l{i}", transport_hinge_door)
         transport_count += 1
 
-        transport_door_func = TransportProcess(env, f'T_U3_L{i}_DF_RM', f'Unit3-라인{i}-도어결합→기능부품결합-RM운송', [unit3_conveyors[i * 5 + 2]], [], {}, {}, [], 0, 1.5, 0, 0, from_location=f"DOOR_INST_{i}", to_location=f"FUNC_{i}")
+        transport_door_func = TransportProcess(env, f'T_U3_L{i}_DF_RM', f'Unit3-라인{i}-도어결합→기능부품결합-RM운송', [unit3_conveyors[i * 5 + 2]], [], {}, {}, [], 0, 1.5, 0, 0, from_location=f"P_DOOR_INST_{i}", to_location=f"P_FUNC_{i}")
         resource_manager.register_transport_process(f"transport_door_func_l{i}", transport_door_func)
         transport_count += 1
 
-        transport_func_finish = TransportProcess(env, f'T_U3_L{i}_FF_RM', f'Unit3-라인{i}-기능부품결합→최종마감-RM운송', [unit3_conveyors[i * 5 + 3]], [], {}, {}, [], 0, 1.5, 0, 0, from_location=f"FUNC_{i}", to_location=f"FINISH_{i}")
+        transport_func_finish = TransportProcess(env, f'T_U3_L{i}_FF_RM', f'Unit3-라인{i}-기능부품결합→최종마감-RM운송', [unit3_conveyors[i * 5 + 3]], [], {}, {}, [], 0, 1.5, 0, 0, from_location=f"P_FUNC_{i}", to_location=f"P_FINISH_{i}")
         resource_manager.register_transport_process(f"transport_func_finish_l{i}", transport_func_finish)
         transport_count += 1
 
-        transport_finish_inspect = TransportProcess(env, f'T_U3_L{i}_FI_RM', f'Unit3-라인{i}-최종마감→품질검사-RM운송', [unit3_conveyors[i * 5 + 4]], [], {}, {}, [], 0, 1.5, 0, 0, from_location=f"FINISH_{i}", to_location=f"INSPECT_{i}")
+        transport_finish_inspect = TransportProcess(env, f'T_U3_L{i}_FI_RM', f'Unit3-라인{i}-최종마감→품질검사-RM운송', [unit3_conveyors[i * 5 + 4]], [], {}, {}, [], 0, 1.5, 0, 0, from_location=f"P_FINISH_{i}", to_location=f"P_INSPECT_{i}")
         resource_manager.register_transport_process(f"transport_finish_inspect_l{i}", transport_finish_inspect)
         transport_count += 1
     return {

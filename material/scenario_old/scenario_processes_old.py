@@ -330,7 +330,7 @@ def create_unit3_processes(env, all_resources, resource_manager):
     main_body = products['semi_finished']['main_body']
     hinge = products['semi_finished']['hinge']
     functional_part = products['semi_finished']['functional_part']
-    final_refrigerator = products['finished_product']['final_refrigerator']
+    complete_refrigerator = products['finished_product']['complete_refrigerator']
     
     final_assembly_robots = machines['final_assembly_robots']
     inspection_machines = machines['inspection_machines']
@@ -350,21 +350,21 @@ def create_unit3_processes(env, all_resources, resource_manager):
         
         # 공정들 생성 (완전 자동화)
         main_assy = AssemblyProcess(env, f'P_MAIN_ASSY_{i}', f'본체조립{i}', [final_assembly_robots[i]], [], 
-                                  {door_shell.name:1, main_body.name:1}, {final_refrigerator.name:1}, [], 20, resource_manager=resource_manager)
+                                  {door_shell.name:1, main_body.name:1}, {complete_refrigerator.name:1}, [], 20, resource_manager=resource_manager)
         
         # main_assy의 물리적 자원 체크 활성화 - door_shell은 buffer3에서, main_body는 무한 공급으로 가정
         main_assy.add_input_buffer_mapping(door_shell.name, buffers3[i], 1).enable_physical_resource_checking(True)
         
         hinge_inst = ManufacturingProcess(env, f'P_HINGE_{i}', f'힌지결합{i}', [final_assembly_robots[i]], [], 
-                                        {final_refrigerator.name:1, hinge.name:1}, {final_refrigerator.name:1}, [], 15, resource_manager=resource_manager)
+                                        {complete_refrigerator.name:1, hinge.name:1}, {complete_refrigerator.name:1}, [], 15, resource_manager=resource_manager)
         door_inst = ManufacturingProcess(env, f'P_DOOR_INST_{i}', f'도어결합{i}', [final_assembly_robots[i]], [], 
-                                       {final_refrigerator.name:1}, {final_refrigerator.name:1}, [], 15, resource_manager=resource_manager)
+                                       {complete_refrigerator.name:1}, {complete_refrigerator.name:1}, [], 15, resource_manager=resource_manager)
         func_inst = ManufacturingProcess(env, f'P_FUNC_{i}', f'기능부품결합{i}', [final_assembly_robots[i]], [], 
-                                       {final_refrigerator.name:1, functional_part.name:1}, {final_refrigerator.name:1}, [], 20, resource_manager=resource_manager)
+                                       {complete_refrigerator.name:1, functional_part.name:1}, {complete_refrigerator.name:1}, [], 20, resource_manager=resource_manager)
         finishing = ManufacturingProcess(env, f'P_FINISH_{i}', f'최종마감{i}', [final_assembly_robots[i]], [], 
-                                       {final_refrigerator.name:1}, {final_refrigerator.name:1}, [], 10, resource_manager=resource_manager)
+                                       {complete_refrigerator.name:1}, {complete_refrigerator.name:1}, [], 10, resource_manager=resource_manager)
         inspection = QualityControlProcess(env, f'P_INSPECT_{i}', f'품질검사{i}', [inspection_machines[i]], [], 
-                                         {final_refrigerator.name:1}, {final_refrigerator.name:1}, [], 20)
+                                         {complete_refrigerator.name:1}, {complete_refrigerator.name:1}, [], 20)
         
         # Unit3 공정간 운송 프로세스들 생성 (자동화된 컨베이어)
         transport_main_hinge = TransportProcess(env, f'T_U3_L{i}_MH', f'Unit3-라인{i}-본체조립→힌지결합운송', 

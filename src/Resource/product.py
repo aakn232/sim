@@ -6,7 +6,7 @@ from src.Resource.resource_base import Resource, ResourceType
 class Product(Resource):
     """SimPy 시뮬레이션을 위한 제품 모델을 정의하는 클래스입니다."""
 
-    def __init__(self, resource_id: str, name: str, product_type: str = "기본제품", 
+    def __init__(self, resource_id: str, name: str, 
                  specifications: Optional[Dict[str, Any]] = None,
                  resource_type: ResourceType = ResourceType.SEMI_FINISHED):
         """제품을 초기화합니다.
@@ -14,7 +14,6 @@ class Product(Resource):
         Args:
             resource_id (str): 제품의 고유 ID (필수)
             name (str): 제품의 이름 (필수)
-            product_type (str): 제품 유형 (선택적, 기본값: "기본제품")
             specifications (Optional[Dict[str, Any]]): 제품 사양 정보 (선택적, 기본값: None)
             resource_type (ResourceType): 제품의 자원 타입 (원자재/반제품/완제품, 선택적, 기본값: ResourceType.SEMI_FINISHED)
         """
@@ -26,7 +25,6 @@ class Product(Resource):
         )
         
         # 제품별 특성을 직접 어트리뷰트로 설정
-        self.product_type = product_type
         self.specifications = specifications or {}
         self.creation_time = None
         self.completion_time = None
@@ -135,7 +133,6 @@ class Product(Resource):
         """
         return {
             'resource_id': self.resource_id,
-            'product_type': self.product_type,
             'current_step': self.current_process_step,
             'quality_status': self.quality_status,
             'defect_count': self.defect_count,
@@ -149,13 +146,13 @@ class Product(Resource):
     def __str__(self):
         """제품 정보를 문자열로 반환합니다."""
         status = self.get_status_summary()
-        return (f"제품[{self.resource_id}] 유형:{self.product_type} "
+        return (f"제품[{self.resource_id}] "
                 f"단계:{self.current_process_step} 품질:{self.quality_status} "
                 f"완료:{status['is_completed']}")
                 
     def __repr__(self):
         """제품의 상세 정보를 반환합니다."""
-        return (f"Product(id='{self.resource_id}', type='{self.product_type}', "
+        return (f"Product(id='{self.resource_id}', "
                 f"step='{self.current_process_step}', quality='{self.quality_status}')")
 
 
