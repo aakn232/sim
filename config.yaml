@@ -1079,7 +1079,7 @@ process_info:
       - id: "P_HINGE_3"
         name: "HingeInstall_3"
         process_type: "MANUFACTURING"
-        machines: ["FINAL_R4"]
+        machines: ["FINAL_R3"]
         workers: []
         processing_time: 15.0
         batch_size: 1
@@ -1095,7 +1095,7 @@ process_info:
       - id: "P_DOOR_INST_3"
         name: "DoorInstall_3"
         process_type: "MANUFACTURING"
-        machines: ["FINAL_R4"]
+        machines: ["FINAL_R3"]
         workers: []
         processing_time: 15.0
         batch_size: 1
@@ -1109,7 +1109,7 @@ process_info:
       - id: "P_FUNC_3"
         name: "FunctionalInstall_3"
         process_type: "MANUFACTURING"
-        machines: ["FINAL_R4"]
+        machines: ["FINAL_R3"]
         workers: []
         processing_time: 20.0
         batch_size: 1
@@ -1125,187 +1125,7 @@ process_info:
       - id: "P_FINISH_3"
         name: "Finishing_3"
         process_type: "MANUFACTURING"
-        machines: ["FINAL_R4"]
-        workers: []
-        processing_time: 10.0
-        batch_size: 1
-        input_resources:
-          - product_id: "R_FUNCTIONAL_BODY"
-            quantity: 1
-        output_resources:
-          - product_id: "R_FINISHED"
-            quantity: 1
-
-      - id: "P_HINGE_1"
-        name: "HingeInstall_1"
-        process_type: "MANUFACTURING"
-        machines: ["FINAL_R2"]
-        workers: []
-        processing_time: 15.0
-        batch_size: 1
-        input_resources:
-          - product_id: "R_ASSEMBLED_BODY"
-            quantity: 1
-          - product_id: "R_HINGE"
-            quantity: 1
-        output_resources:
-          - product_id: "R_HINGE_ATTACHED"
-            quantity: 1
-
-      - id: "P_DOOR_INST_1"
-        name: "DoorInstall_1"
-        process_type: "MANUFACTURING"
-        machines: ["FINAL_R2"]
-        workers: []
-        processing_time: 15.0
-        batch_size: 1
-        input_resources:
-          - product_id: "R_HINGE_ATTACHED"
-            quantity: 1
-        output_resources:
-          - product_id: "R_DOOR_ATTACHED"
-            quantity: 1
-
-      - id: "P_FUNC_1"
-        name: "FunctionalInstall_1"
-        process_type: "MANUFACTURING"
-        machines: ["FINAL_R2"]
-        workers: []
-        processing_time: 20.0
-        batch_size: 1
-        input_resources:
-          - product_id: "R_DOOR_ATTACHED"
-            quantity: 1
-          - product_id: "R_FUNC_PART"
-            quantity: 1
-        output_resources:
-          - product_id: "R_FUNCTIONAL_BODY"
-            quantity: 1
-
-      - id: "P_FINISH_1"
-        name: "Finishing_1"
-        process_type: "MANUFACTURING"
-        machines: ["FINAL_R2"]
-        workers: []
-        processing_time: 10.0
-        batch_size: 1
-        input_resources:
-          - product_id: "R_FUNCTIONAL_BODY"
-            quantity: 1
-        output_resources:
-          - product_id: "R_FINISHED"
-            quantity: 1
-
-      - id: "P_HINGE_2"
-        name: "HingeInstall_2"
-        process_type: "MANUFACTURING"
         machines: ["FINAL_R3"]
-        workers: []
-        processing_time: 15.0
-        batch_size: 1
-        input_resources:
-          - product_id: "R_ASSEMBLED_BODY"
-            quantity: 1
-          - product_id: "R_HINGE"
-            quantity: 1
-        output_resources:
-          - product_id: "R_HINGE_ATTACHED"
-            quantity: 1
-
-      - id: "P_DOOR_INST_2"
-        name: "DoorInstall_2"
-        process_type: "MANUFACTURING"
-        machines: ["FINAL_R3"]
-        workers: []
-        processing_time: 15.0
-        batch_size: 1
-        input_resources:
-          - product_id: "R_HINGE_ATTACHED"
-            quantity: 1
-        output_resources:
-          - product_id: "R_DOOR_ATTACHED"
-            quantity: 1
-
-      - id: "P_FUNC_2"
-        name: "FunctionalInstall_2"
-        process_type: "MANUFACTURING"
-        machines: ["FINAL_R3"]
-        workers: []
-        processing_time: 20.0
-        batch_size: 1
-        input_resources:
-          - product_id: "R_DOOR_ATTACHED"
-            quantity: 1
-          - product_id: "R_FUNC_PART"
-            quantity: 1
-        output_resources:
-          - product_id: "R_FUNCTIONAL_BODY"
-            quantity: 1
-
-      - id: "P_FINISH_2"
-        name: "Finishing_2"
-        process_type: "MANUFACTURING"
-        machines: ["FINAL_R3"]
-        workers: []
-        processing_time: 10.0
-        batch_size: 1
-        input_resources:
-          - product_id: "R_FUNCTIONAL_BODY"
-            quantity: 1
-        output_resources:
-          - product_id: "R_FINISHED"
-            quantity: 1
-
-      - id: "P_HINGE_3"
-        name: "HingeInstall_3"
-        process_type: "MANUFACTURING"
-        machines: ["FINAL_R4"]
-        workers: []
-        processing_time: 15.0
-        batch_size: 1
-        input_resources:
-          - product_id: "R_ASSEMBLED_BODY"
-            quantity: 1
-          - product_id: "R_HINGE"
-            quantity: 1
-        output_resources:
-          - product_id: "R_HINGE_ATTACHED"
-            quantity: 1
-
-      - id: "P_DOOR_INST_3"
-        name: "DoorInstall_3"
-        process_type: "MANUFACTURING"
-        machines: ["FINAL_R4"]
-        workers: []
-        processing_time: 15.0
-        batch_size: 1
-        input_resources:
-          - product_id: "R_HINGE_ATTACHED"
-            quantity: 1
-        output_resources:
-          - product_id: "R_DOOR_ATTACHED"
-            quantity: 1
-
-      - id: "P_FUNC_3"
-        name: "FunctionalInstall_3"
-        process_type: "MANUFACTURING"
-        machines: ["FINAL_R4"]
-        workers: []
-        processing_time: 20.0
-        batch_size: 1
-        input_resources:
-          - product_id: "R_DOOR_ATTACHED"
-            quantity: 1
-          - product_id: "R_FUNC_PART"
-            quantity: 1
-        output_resources:
-          - product_id: "R_FUNCTIONAL_BODY"
-            quantity: 1
-
-      - id: "P_FINISH_3"
-        name: "Finishing_3"
-        process_type: "MANUFACTURING"
-        machines: ["FINAL_R4"]
         workers: []
         processing_time: 10.0
         batch_size: 1
@@ -1400,7 +1220,7 @@ process_info:
         processing_time: 20.0
         batch_size: 1
         input_resources:
-          - product_id: "R_FOAMED_BODY"
+          - product_id: "R_FOAMED_DOOR_SHELL"
             quantity: 1
           - product_id: "R_MAIN_BODY"
             quantity: 1
@@ -1560,7 +1380,7 @@ process_info:
       - id: "T_U1_L0_DRAW_PIERCE"
         name: "Unit1_L0_DrawToPierce"
         process_type: "TRANSPORT"
-        transports: ["CONV_U1_L0_2"]
+        transports: ["CONV_U1_L0_1"]
         loading_time: 0.0
         transport_time: 2.0
         unloading_time: 0.0
@@ -1582,7 +1402,7 @@ process_info:
       - id: "T_U1_L1_DRAW_PIERCE"
         name: "Unit1_L1_DrawToPierce"
         process_type: "TRANSPORT"
-        transports: ["CONV_U1_L1_2"]
+        transports: ["CONV_U1_L1_1"]
         loading_time: 0.0
         transport_time: 2.0
         unloading_time: 0.0
@@ -1604,7 +1424,7 @@ process_info:
       - id: "T_U1_L2_DRAW_PIERCE"
         name: "Unit1_L2_DrawToPierce"
         process_type: "TRANSPORT"
-        transports: ["CONV_U1_L2_2"]
+        transports: ["CONV_U1_L2_1"]
         loading_time: 0.0
         transport_time: 2.0
         unloading_time: 0.0
@@ -1626,7 +1446,7 @@ process_info:
       - id: "T_U1_L3_DRAW_PIERCE"
         name: "Unit1_L3_DrawToPierce"
         process_type: "TRANSPORT"
-        transports: ["CONV_U1_L3_2"]
+        transports: ["CONV_U1_L3_1"]
         loading_time: 0.0
         transport_time: 2.0
         unloading_time: 0.0

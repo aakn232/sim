@@ -319,13 +319,15 @@ class FlowBuilder:
                              resources: Dict[str, Any], 
                              processes: Dict[str, Any]):
         """자재 공급 네트워크를 구성합니다."""
-        # MaterialSupplyManager 설정
-        if 'material_supply_manager' in processes.get('supply', {}):
-            self.supply_network['manager'] = processes['supply']['material_supply_manager']
+        # MaterialSupplyManager 설정 (config.yaml의 supply_system에서 직접 가져옴)
+        if 'material_supply_manager' in network_config:
+            self.supply_network['manager'] = network_config['material_supply_manager']
         
-        # SupplyRoute들 설정
-        if 'supply_routes' in processes.get('supply', {}):
-            self.supply_network['routes'] = processes['supply']['supply_routes']
+        # SupplyRoute들 설정 (config.yaml의 supply_system에서 직접 가져옴)
+        if 'material_supply_manager' in network_config:
+            manager_config = network_config['material_supply_manager']
+            if 'supply_routes' in manager_config:
+                self.supply_network['routes'] = manager_config['supply_routes']
         
         # 자재 공급 패턴 설정
         if 'supply_patterns' in network_config:
