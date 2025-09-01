@@ -58,10 +58,17 @@ class FlowBuilder:
             # AdvancedWorkflow 구성
             if 'advanced_workflows' in process_info:
                 self._build_advanced_workflows(process_info['advanced_workflows'], resources, processes)
+            
+            # Workflows 구성 (config.yaml의 workflows 섹션)
+            if 'workflows' in process_info:
+                # workflows를 process_chains로도 변환하여 처리
+                self._build_process_chains_from_workflows(process_info['workflows'], resources, processes)
+                # workflows를 AdvancedWorkflowManager로도 변환하여 처리
+                self._build_workflows(process_info['workflows'], resources, processes)
                 
             # 자재 공급 네트워크 구성
-            if 'supply_network' in process_info:
-                self._build_supply_network(process_info['supply_network'], resources, processes)
+            if 'supply_system' in process_info:
+                self._build_supply_network(process_info['supply_system'], resources, processes)
         
         # 기존 구조도 지원 (하위 호환성)
         else:
@@ -217,6 +224,94 @@ class FlowBuilder:
             # 공정들을 워크플로우에 등록
             for process in step_processes:
                 workflow.register_process(process)
+        
+        return workflow
+    
+    def _build_process_chains_from_workflows(self, workflows_config: List[Dict[str, Any]], 
+                                           resources: Dict[str, Any], 
+                                           processes: Dict[str, Any]):
+        """workflows 설정으로부터 ProcessChain들을 생성합니다."""
+        for workflow_config in workflows_config:
+            workflow_id = workflow_config['id']
+            chain = self._create_process_chain_from_workflow(workflow_config, resources, processes)
+            self.process_chains[workflow_id] = chain
+    
+    def _create_process_chain_from_workflow(self, workflow_config: Dict[str, Any], 
+                                           resources: Dict[str, Any], 
+                                           processes: Dict[str, Any]) -> ProcessChain:
+        """workflow 설정으로부터 ProcessChain을 생성합니다."""
+        workflow_id = workflow_config['id']
+        workflow_name = workflow_config.get('name', f"Chain_{workflow_id}")
+        
+        # process_chain에서 공정들을 찾아서 체인에 추가
+        process_chain = workflow_config.get('process_chain', [])
+        chain_processes = []
+        
+        for process_info in process_chain:
+            process_id = process_info['process_id']
+            order = process_info.get('order', 0)
+            
+            # 공정 찾기
+            process = None
+            for process_type, process_dict in processes.items():
+                if process_id in process_dict:
+                    process = process_dict[process_id]
+                    break
+            
+            if process:
+                chain_processes.append(process)
+            else:
+                print(f"경고: 공정 {process_id}를 찾을 수 없습니다.")
+        
+        # ProcessChain 생성
+        chain = ProcessChain(processes=chain_processes)
+        
+        # 공정들을 체인에 추가
+        for process in chain_processes:
+            chain.add_process(process)
+        
+        return chain
+    
+    def _build_workflows(self, workflows_config: List[Dict[str, Any]], 
+                        resources: Dict[str, Any], 
+                        processes: Dict[str, Any]):
+        """workflows 설정으로부터 AdvancedWorkflowManager들을 생성합니다."""
+        for workflow_config in workflows_config:
+            workflow_id = workflow_config['id']
+            workflow = self._create_workflow_from_config(workflow_config, resources, processes)
+            self.workflows[f"workflow_{workflow_id}"] = workflow
+    
+    def _create_workflow_from_config(self, workflow_config: Dict[str, Any], 
+                                    resources: Dict[str, Any], 
+                                    processes: Dict[str, Any]) -> AdvancedWorkflowManager:
+        """workflow 설정으로부터 AdvancedWorkflowManager를 생성합니다."""
+        workflow_id = workflow_config['id']
+        workflow_name = workflow_config.get('name', f"Workflow_{workflow_id}")
+        
+        # SimPy 환경 생성
+        import simpy
+        env = simpy.Environment()
+        
+        # AdvancedWorkflowManager 생성
+        workflow = AdvancedWorkflowManager(env=env)
+        
+        # process_chain에서 공정들을 찾아서 워크플로우에 등록
+        process_chain = workflow_config.get('process_chain', [])
+        
+        for process_info in process_chain:
+            process_id = process_info['process_id']
+            
+            # 공정 찾기
+            process = None
+            for process_type, process_dict in processes.items():
+                if process_id in process_dict:
+                    process = process_dict[process_id]
+                    break
+            
+            if process:
+                workflow.register_process(process)
+            else:
+                print(f"경고: 공정 {process_id}를 찾을 수 없습니다.")
         
         return workflow
     

@@ -102,6 +102,11 @@ process_info:
     # 기계 자원 정의
     machines:
       # 프레스 기계들 (Unit1 - Blanking/Drawing/Piercing)
+      - id: "PRESS_M0"
+        name: "프레스기계0"
+        capacity: 1
+        processing_time: 1.0
+
       - id: "PRESS_M1"
         name: "프레스기계1"
         capacity: 1
@@ -117,12 +122,12 @@ process_info:
         capacity: 1
         processing_time: 1.0
 
-      - id: "PRESS_M4"
-        name: "프레스기계4"
-        capacity: 1
-        processing_time: 1.0
-
       # 조립 로봇들 (Unit2 - Door Assembly)
+      - id: "ASSEMBLY_R0"
+        name: "도어조립로봇0"
+        capacity: 1
+        processing_time: 25.0
+
       - id: "ASSEMBLY_R1"
         name: "도어조립로봇1"
         capacity: 1
@@ -138,12 +143,12 @@ process_info:
         capacity: 1
         processing_time: 25.0
 
-      - id: "ASSEMBLY_R4"
-        name: "도어조립로봇4"
-        capacity: 1
-        processing_time: 25.0
-
       # 발포 충진기들 (Unit2 - Foam Filling)
+      - id: "FILLING_M0"
+        name: "발포충진기0"
+        capacity: 1
+        processing_time: 50.0
+
       - id: "FILLING_M1"
         name: "발포충진기1"
         capacity: 1
@@ -159,12 +164,12 @@ process_info:
         capacity: 1
         processing_time: 50.0
 
-      - id: "FILLING_M4"
-        name: "발포충진기4"
-        capacity: 1
-        processing_time: 50.0
-
       # 최종 조립 로봇들 (Unit3 - Final Assembly)
+      - id: "FINAL_R0"
+        name: "최종조립로봇0"
+        capacity: 1
+        processing_time: 20.0
+
       - id: "FINAL_R1"
         name: "최종조립로봇1"
         capacity: 1
@@ -180,12 +185,12 @@ process_info:
         capacity: 1
         processing_time: 20.0
 
-      - id: "FINAL_R4"
-        name: "최종조립로봇4"
-        capacity: 1
-        processing_time: 20.0
-
       # 품질 검사 기계들 (Unit3 - Quality Inspection)
+      - id: "INSPECT_M0"
+        name: "품질검사기0"
+        capacity: 1
+        processing_time: 15.0
+
       - id: "INSPECT_M1"
         name: "품질검사기1"
         capacity: 1
@@ -201,11 +206,6 @@ process_info:
         capacity: 1
         processing_time: 15.0
 
-      - id: "INSPECT_M4"
-        name: "품질검사기4"
-        capacity: 1
-        processing_time: 15.0
-
       # 창고 장비
       - id: "WAREHOUSE_M1"
         name: "자재창고장비"
@@ -214,6 +214,11 @@ process_info:
     # 작업자 자원 정의
     workers:
       # 품질 검사 작업자 (scenario_resources.py 기준)
+      - id: "INSPECT_W0"
+        name: "품질검사작업자0"
+        skills: ["quality_inspection"]
+        work_speed: 1.0
+
       - id: "INSPECT_W1"
         name: "품질검사작업자1"
         skills: ["quality_inspection"]
@@ -226,11 +231,6 @@ process_info:
 
       - id: "INSPECT_W3"
         name: "품질검사작업자3"
-        skills: ["quality_inspection"]
-        work_speed: 1.0
-
-      - id: "INSPECT_W4"
-        name: "품질검사작업자4"
         skills: ["quality_inspection"]
         work_speed: 1.0
     # 운송 자원 정의
@@ -287,13 +287,18 @@ process_info:
         transport_type: "CONVEYOR"
 
       # Unit1 내부 컨베이어 (라인별, 2개씩)
+      - id: "CONV_U1_L0_0"
+        name: "Unit1-라인0-컨베이어0"
+        capacity: 10
+        speed: 1.5
+        transport_type: "CONVEYOR"
       - id: "CONV_U1_L0_1"
         name: "Unit1-라인0-컨베이어1"
         capacity: 10
         speed: 1.5
         transport_type: "CONVEYOR"
-      - id: "CONV_U1_L0_2"
-        name: "Unit1-라인0-컨베이어2"
+      - id: "CONV_U1_L1_0"
+        name: "Unit1-라인1-컨베이어0"
         capacity: 10
         speed: 1.5
         transport_type: "CONVEYOR"
@@ -302,8 +307,8 @@ process_info:
         capacity: 10
         speed: 1.5
         transport_type: "CONVEYOR"
-      - id: "CONV_U1_L1_2"
-        name: "Unit1-라인1-컨베이어2"
+      - id: "CONV_U1_L2_0"
+        name: "Unit1-라인2-컨베이어0"
         capacity: 10
         speed: 1.5
         transport_type: "CONVEYOR"
@@ -312,8 +317,8 @@ process_info:
         capacity: 10
         speed: 1.5
         transport_type: "CONVEYOR"
-      - id: "CONV_U1_L2_2"
-        name: "Unit1-라인2-컨베이어2"
+      - id: "CONV_U1_L3_0"
+        name: "Unit1-라인3-컨베이어0"
         capacity: 10
         speed: 1.5
         transport_type: "CONVEYOR"
@@ -322,13 +327,13 @@ process_info:
         capacity: 10
         speed: 1.5
         transport_type: "CONVEYOR"
-      - id: "CONV_U1_L3_2"
-        name: "Unit1-라인3-컨베이어2"
-        capacity: 10
-        speed: 1.5
-        transport_type: "CONVEYOR"
 
       # Unit3 내부 컨베이어 (라인별, 5개씩)
+      - id: "CONV_U3_L0_0"
+        name: "Unit3-라인0-컨베이어0"
+        capacity: 8
+        speed: 1.2
+        transport_type: "CONVEYOR"
       - id: "CONV_U3_L0_1"
         name: "Unit3-라인0-컨베이어1"
         capacity: 8
@@ -349,8 +354,8 @@ process_info:
         capacity: 8
         speed: 1.2
         transport_type: "CONVEYOR"
-      - id: "CONV_U3_L0_5"
-        name: "Unit3-라인0-컨베이어5"
+      - id: "CONV_U3_L1_0"
+        name: "Unit3-라인1-컨베이어0"
         capacity: 8
         speed: 1.2
         transport_type: "CONVEYOR"
@@ -374,8 +379,8 @@ process_info:
         capacity: 8
         speed: 1.2
         transport_type: "CONVEYOR"
-      - id: "CONV_U3_L1_5"
-        name: "Unit3-라인1-컨베이어5"
+      - id: "CONV_U3_L2_0"
+        name: "Unit3-라인2-컨베이어0"
         capacity: 8
         speed: 1.2
         transport_type: "CONVEYOR"
@@ -399,8 +404,8 @@ process_info:
         capacity: 8
         speed: 1.2
         transport_type: "CONVEYOR"
-      - id: "CONV_U3_L2_5"
-        name: "Unit3-라인2-컨베이어5"
+      - id: "CONV_U3_L3_0"
+        name: "Unit3-라인3-컨베이어0"
         capacity: 8
         speed: 1.2
         transport_type: "CONVEYOR"
@@ -424,13 +429,13 @@ process_info:
         capacity: 8
         speed: 1.2
         transport_type: "CONVEYOR"
-      - id: "CONV_U3_L3_5"
-        name: "Unit3-라인3-컨베이어5"
-        capacity: 8
-        speed: 1.2
-        transport_type: "CONVEYOR"
 
       # Unit 간 AGV (라인별)
+      - id: "AGV_U1_B1_L0"
+        name: "Unit1→Buffer1-라인0-AGV"
+        capacity: 3
+        speed: 2.0
+        transport_type: "AGV"
       - id: "AGV_U1_B1_L1"
         name: "Unit1→Buffer1-라인1-AGV"
         capacity: 3
@@ -446,13 +451,13 @@ process_info:
         capacity: 3
         speed: 2.0
         transport_type: "AGV"
-      - id: "AGV_U1_B1_L4"
-        name: "Unit1→Buffer1-라인4-AGV"
+
+      # Buffer1→조립 AGV
+      - id: "AGV_B1_ASSY_L0"
+        name: "Buffer1→조립-라인0-AGV"
         capacity: 3
         speed: 2.0
         transport_type: "AGV"
-
-      # Buffer1→조립 AGV
       - id: "AGV_B1_ASSY_L1"
         name: "Buffer1→조립-라인1-AGV"
         capacity: 3
@@ -468,13 +473,13 @@ process_info:
         capacity: 3
         speed: 2.0
         transport_type: "AGV"
-      - id: "AGV_B1_ASSY_L4"
-        name: "Buffer1→조립-라인4-AGV"
+
+      # 조립→Buffer2 AGV
+      - id: "AGV_ASSY_B2_L0"
+        name: "조립→Buffer2-라인0-AGV"
         capacity: 3
         speed: 2.0
         transport_type: "AGV"
-
-      # 조립→Buffer2 AGV
       - id: "AGV_ASSY_B2_L1"
         name: "조립→Buffer2-라인1-AGV"
         capacity: 3
@@ -490,13 +495,13 @@ process_info:
         capacity: 3
         speed: 2.0
         transport_type: "AGV"
-      - id: "AGV_ASSY_B2_L4"
-        name: "조립→Buffer2-라인4-AGV"
+
+      # Buffer2→충진 AGV
+      - id: "AGV_B2_FILL_L0"
+        name: "Buffer2→충진-라인0-AGV"
         capacity: 3
         speed: 2.0
         transport_type: "AGV"
-
-      # Buffer2→충진 AGV
       - id: "AGV_B2_FILL_L1"
         name: "Buffer2→충진-라인1-AGV"
         capacity: 3
@@ -512,13 +517,13 @@ process_info:
         capacity: 3
         speed: 2.0
         transport_type: "AGV"
-      - id: "AGV_B2_FILL_L4"
-        name: "Buffer2→충진-라인4-AGV"
+
+      # 충진→Buffer3 AGV
+      - id: "AGV_FILL_B3_L0"
+        name: "충진→Buffer3-라인0-AGV"
         capacity: 3
         speed: 2.0
         transport_type: "AGV"
-
-      # 충진→Buffer3 AGV
       - id: "AGV_FILL_B3_L1"
         name: "충진→Buffer3-라인1-AGV"
         capacity: 3
@@ -534,13 +539,13 @@ process_info:
         capacity: 3
         speed: 2.0
         transport_type: "AGV"
-      - id: "AGV_FILL_B3_L4"
-        name: "충진→Buffer3-라인4-AGV"
+
+      # Buffer3→Unit3 AGV
+      - id: "AGV_B3_U3_L0"
+        name: "Buffer3→Unit3-라인0-AGV"
         capacity: 3
         speed: 2.0
         transport_type: "AGV"
-
-      # Buffer3→Unit3 AGV
       - id: "AGV_B3_U3_L1"
         name: "Buffer3→Unit3-라인1-AGV"
         capacity: 3
@@ -556,135 +561,89 @@ process_info:
         capacity: 3
         speed: 2.0
         transport_type: "AGV"
-      - id: "AGV_B3_U3_L4"
-        name: "Buffer3→Unit3-라인4-AGV"
-        capacity: 3
-        speed: 2.0
-        transport_type: "AGV"
     # 버퍼 자원 정의
     buffers:
-      # 팔레트 버퍼 (원자재) - process에서 참조하는 이름으로 통일
-      - id: "BUF_SIDE_PALLET"
-        name: "Side_Panel_Pallet_Buffer"
+      # 팔레트 버퍼 (원자재) - scenario_resources.py와 일치
+      - id: "PALLET_SIDE"
+        name: "Side_Panel_Pallet_Stack"
         capacity: 50
         buffer_type: "RAW_MATERIAL"
 
-      - id: "BUF_BACK_PALLET"
-        name: "Back_Sheet_Pallet_Buffer"
+      - id: "PALLET_BACK"
+        name: "Back_Sheet_Pallet_Stack"
         capacity: 50
         buffer_type: "RAW_MATERIAL"
 
-      - id: "BUF_TOP_PALLET"
-        name: "Top_Cover_Pallet_Buffer"
+      - id: "PALLET_TOP"
+        name: "Top_Cover_Pallet_Stack"
         capacity: 50
         buffer_type: "RAW_MATERIAL"
 
-      - id: "BUF_LOWER_PALLET"
-        name: "Lower_Cover_Pallet_Buffer"
+      - id: "PALLET_LOWER"
+        name: "Lower_Cover_Pallet_Stack"
         capacity: 50
         buffer_type: "RAW_MATERIAL"
 
-      # 라인 1 중간 버퍼들 (process에서 참조하는 이름으로 통일)
-      - id: "BUF_L1_INTER_01"
-        name: "Line1_Intermediate_Buffer_01"
+      # Unit1 → Unit2 중간 버퍼들 (라인별)
+      - id: "BUFFER1_L0"
+        name: "Unit1_To_Unit2_Buffer_Line0"
         capacity: 25
         buffer_type: "INTERMEDIATE"
 
-      - id: "BUF_L1_INTER_02"
-        name: "Line1_Intermediate_Buffer_02"
+      - id: "BUFFER1_L1"
+        name: "Unit1_To_Unit2_Buffer_Line1"
         capacity: 25
         buffer_type: "INTERMEDIATE"
 
-      - id: "BUF_L1_INTER_03"
-        name: "Line1_Intermediate_Buffer_03"
+      - id: "BUFFER1_L2"
+        name: "Unit1_To_Unit2_Buffer_Line2"
         capacity: 25
         buffer_type: "INTERMEDIATE"
 
-      - id: "BUF_L1_INTER_04"
-        name: "Line1_Intermediate_Buffer_04"
+      - id: "BUFFER1_L3"
+        name: "Unit1_To_Unit2_Buffer_Line3"
         capacity: 25
         buffer_type: "INTERMEDIATE"
 
-      - id: "BUF_L1_INTER_05"
-        name: "Line1_Intermediate_Buffer_05"
+      # Unit2 중간 버퍼들 (라인별)
+      - id: "BUFFER2_L0"
+        name: "Unit2_Buffer_Line0"
         capacity: 25
         buffer_type: "INTERMEDIATE"
 
-      # 라인 2 중간 버퍼들
-      - id: "BUF_L2_INTER_01"
-        name: "Line2_Intermediate_Buffer_01"
+      - id: "BUFFER2_L1"
+        name: "Unit2_Buffer_Line1"
         capacity: 25
         buffer_type: "INTERMEDIATE"
 
-      - id: "BUF_L2_INTER_02"
-        name: "Line2_Intermediate_Buffer_02"
+      - id: "BUFFER2_L2"
+        name: "Unit2_Buffer_Line2"
         capacity: 25
         buffer_type: "INTERMEDIATE"
 
-      - id: "BUF_L2_INTER_03"
-        name: "Line2_Intermediate_Buffer_03"
+      - id: "BUFFER2_L3"
+        name: "Unit2_Buffer_Line3"
         capacity: 25
         buffer_type: "INTERMEDIATE"
 
-      - id: "BUF_L2_INTER_04"
-        name: "Line2_Intermediate_Buffer_04"
+      # Unit2 → Unit3 중간 버퍼들 (라인별)
+      - id: "BUFFER3_L0"
+        name: "Unit2_To_Unit3_Buffer_Line0"
         capacity: 25
         buffer_type: "INTERMEDIATE"
 
-      - id: "BUF_L2_INTER_05"
-        name: "Line2_Intermediate_Buffer_05"
+      - id: "BUFFER3_L1"
+        name: "Unit2_To_Unit3_Buffer_Line1"
         capacity: 25
         buffer_type: "INTERMEDIATE"
 
-      # 라인 3 중간 버퍼들
-      - id: "BUF_L3_INTER_01"
-        name: "Line3_Intermediate_Buffer_01"
+      - id: "BUFFER3_L2"
+        name: "Unit2_To_Unit3_Buffer_Line2"
         capacity: 25
         buffer_type: "INTERMEDIATE"
 
-      - id: "BUF_L3_INTER_02"
-        name: "Line3_Intermediate_Buffer_02"
-        capacity: 25
-        buffer_type: "INTERMEDIATE"
-
-      - id: "BUF_L3_INTER_03"
-        name: "Line3_Intermediate_Buffer_03"
-        capacity: 25
-        buffer_type: "INTERMEDIATE"
-
-      - id: "BUF_L3_INTER_04"
-        name: "Line3_Intermediate_Buffer_04"
-        capacity: 25
-        buffer_type: "INTERMEDIATE"
-
-      - id: "BUF_L3_INTER_05"
-        name: "Line3_Intermediate_Buffer_05"
-        capacity: 25
-        buffer_type: "INTERMEDIATE"
-
-      # 라인 4 중간 버퍼들
-      - id: "BUF_L4_INTER_01"
-        name: "Line4_Intermediate_Buffer_01"
-        capacity: 25
-        buffer_type: "INTERMEDIATE"
-
-      - id: "BUF_L4_INTER_02"
-        name: "Line4_Intermediate_Buffer_02"
-        capacity: 25
-        buffer_type: "INTERMEDIATE"
-
-      - id: "BUF_L4_INTER_03"
-        name: "Line4_Intermediate_Buffer_03"
-        capacity: 25
-        buffer_type: "INTERMEDIATE"
-
-      - id: "BUF_L4_INTER_04"
-        name: "Line4_Intermediate_Buffer_04"
-        capacity: 25
-        buffer_type: "INTERMEDIATE"
-
-      - id: "BUF_L4_INTER_05"
-        name: "Line4_Intermediate_Buffer_05"
+      - id: "BUFFER3_L3"
+        name: "Unit2_To_Unit3_Buffer_Line3"
         capacity: 25
         buffer_type: "INTERMEDIATE"
   # 모든 공정 정의
@@ -695,7 +654,7 @@ process_info:
       - id: "P_BLANK_0"
         name: "BlankingProcess_0"
         process_type: "MANUFACTURING"
-        machines: ["PRESS_M1"]
+        machines: ["PRESS_M0"]
         workers: []
         processing_time: 10.0
         batch_size: 1
@@ -710,7 +669,7 @@ process_info:
       - id: "P_DRAW_0"
         name: "DrawingProcess_0"
         process_type: "MANUFACTURING"
-        machines: ["PRESS_M1"]
+        machines: ["PRESS_M0"]
         workers: []
         processing_time: 15.0
         batch_size: 1
@@ -725,7 +684,7 @@ process_info:
       - id: "P_PIERCE_0"
         name: "PiercingProcess_0"
         process_type: "MANUFACTURING"
-        machines: ["PRESS_M1"]
+        machines: ["PRESS_M0"]
         workers: []
         processing_time: 8.0
         batch_size: 1
@@ -741,7 +700,7 @@ process_info:
       - id: "P_BLANK_1"
         name: "BlankingProcess_1"
         process_type: "MANUFACTURING"
-        machines: ["PRESS_M2"]
+        machines: ["PRESS_M1"]
         workers: []
         processing_time: 10.0
         batch_size: 1
@@ -756,7 +715,7 @@ process_info:
       - id: "P_DRAW_1"
         name: "DrawingProcess_1"
         process_type: "MANUFACTURING"
-        machines: ["PRESS_M2"]
+        machines: ["PRESS_M1"]
         workers: []
         processing_time: 15.0
         batch_size: 1
@@ -771,7 +730,7 @@ process_info:
       - id: "P_PIERCE_1"
         name: "PiercingProcess_1"
         process_type: "MANUFACTURING"
-        machines: ["PRESS_M2"]
+        machines: ["PRESS_M1"]
         workers: []
         processing_time: 8.0
         batch_size: 1
@@ -787,7 +746,7 @@ process_info:
       - id: "P_BLANK_2"
         name: "BlankingProcess_2"
         process_type: "MANUFACTURING"
-        machines: ["PRESS_M3"]
+        machines: ["PRESS_M2"]
         workers: []
         processing_time: 10.0
         batch_size: 1
@@ -802,7 +761,7 @@ process_info:
       - id: "P_DRAW_2"
         name: "DrawingProcess_2"
         process_type: "MANUFACTURING"
-        machines: ["PRESS_M3"]
+        machines: ["PRESS_M2"]
         workers: []
         processing_time: 15.0
         batch_size: 1
@@ -817,7 +776,7 @@ process_info:
       - id: "P_PIERCE_2"
         name: "PiercingProcess_2"
         process_type: "MANUFACTURING"
-        machines: ["PRESS_M3"]
+        machines: ["PRESS_M2"]
         workers: []
         processing_time: 8.0
         batch_size: 1
@@ -833,7 +792,7 @@ process_info:
       - id: "P_BLANK_3"
         name: "BlankingProcess_3"
         process_type: "MANUFACTURING"
-        machines: ["PRESS_M4"]
+        machines: ["PRESS_M3"]
         workers: []
         processing_time: 10.0
         batch_size: 1
@@ -848,7 +807,7 @@ process_info:
       - id: "P_DRAW_3"
         name: "DrawingProcess_3"
         process_type: "MANUFACTURING"
-        machines: ["PRESS_M4"]
+        machines: ["PRESS_M3"]
         workers: []
         processing_time: 15.0
         batch_size: 1
@@ -863,7 +822,7 @@ process_info:
       - id: "P_PIERCE_3"
         name: "PiercingProcess_3"
         process_type: "MANUFACTURING"
-        machines: ["PRESS_M4"]
+        machines: ["PRESS_M3"]
         workers: []
         processing_time: 8.0
         batch_size: 1
@@ -879,7 +838,7 @@ process_info:
       - id: "P_FOAM_0"
         name: "FoamFilling_0"
         process_type: "MANUFACTURING"
-        machines: ["FILLING_M1"]
+        machines: ["FILLING_M0"]
         workers: []
         processing_time: 50.0
         batch_size: 1
@@ -894,7 +853,7 @@ process_info:
       - id: "P_FOAM_1"
         name: "FoamFilling_1"
         process_type: "MANUFACTURING"
-        machines: ["FILLING_M2"]
+        machines: ["FILLING_M1"]
         workers: []
         processing_time: 50.0
         batch_size: 1
@@ -909,7 +868,7 @@ process_info:
       - id: "P_FOAM_2"
         name: "FoamFilling_2"
         process_type: "MANUFACTURING"
-        machines: ["FILLING_M3"]
+        machines: ["FILLING_M2"]
         workers: []
         processing_time: 50.0
         batch_size: 1
@@ -924,7 +883,7 @@ process_info:
       - id: "P_FOAM_3"
         name: "FoamFilling_3"
         process_type: "MANUFACTURING"
-        machines: ["FILLING_M4"]
+        machines: ["FILLING_M3"]
         workers: []
         processing_time: 50.0
         batch_size: 1
@@ -1363,7 +1322,7 @@ process_info:
       - id: "P_DOOR_ASSY_0"
         name: "DoorAssembly_0"
         process_type: "ASSEMBLY"
-        machines: ["ASSEMBLY_R1"]
+        machines: ["ASSEMBLY_R0"]
         workers: []
         processing_time: 25.0
         batch_size: 1
@@ -1377,7 +1336,7 @@ process_info:
       - id: "P_DOOR_ASSY_1"
         name: "DoorAssembly_1"
         process_type: "ASSEMBLY"
-        machines: ["ASSEMBLY_R2"]
+        machines: ["ASSEMBLY_R1"]
         workers: []
         processing_time: 25.0
         batch_size: 1
@@ -1391,7 +1350,7 @@ process_info:
       - id: "P_DOOR_ASSY_2"
         name: "DoorAssembly_2"
         process_type: "ASSEMBLY"
-        machines: ["ASSEMBLY_R3"]
+        machines: ["ASSEMBLY_R2"]
         workers: []
         processing_time: 25.0
         batch_size: 1
@@ -1405,7 +1364,7 @@ process_info:
       - id: "P_DOOR_ASSY_3"
         name: "DoorAssembly_3"
         process_type: "ASSEMBLY"
-        machines: ["ASSEMBLY_R4"]
+        machines: ["ASSEMBLY_R3"]
         workers: []
         processing_time: 25.0
         batch_size: 1
@@ -1420,7 +1379,7 @@ process_info:
       - id: "P_MAIN_ASSY_0"
         name: "MainAssembly_0"
         process_type: "ASSEMBLY"
-        machines: ["FINAL_R1"]
+        machines: ["FINAL_R0"]
         workers: []
         processing_time: 20.0
         batch_size: 1
@@ -1436,12 +1395,12 @@ process_info:
       - id: "P_MAIN_ASSY_1"
         name: "MainAssembly_1"
         process_type: "ASSEMBLY"
-        machines: ["FINAL_R2"]
+        machines: ["FINAL_R1"]
         workers: []
         processing_time: 20.0
         batch_size: 1
         input_resources:
-          - product_id: "R_FOAMED_DOOR_SHELL"
+          - product_id: "R_FOAMED_BODY"
             quantity: 1
           - product_id: "R_MAIN_BODY"
             quantity: 1
@@ -1452,7 +1411,7 @@ process_info:
       - id: "P_MAIN_ASSY_2"
         name: "MainAssembly_2"
         process_type: "ASSEMBLY"
-        machines: ["FINAL_R3"]
+        machines: ["FINAL_R2"]
         workers: []
         processing_time: 20.0
         batch_size: 1
@@ -1468,7 +1427,7 @@ process_info:
       - id: "P_MAIN_ASSY_3"
         name: "MainAssembly_3"
         process_type: "ASSEMBLY"
-        machines: ["FINAL_R4"]
+        machines: ["FINAL_R3"]
         workers: []
         processing_time: 20.0
         batch_size: 1
@@ -1486,7 +1445,7 @@ process_info:
       - id: "P_INSPECT_0"
         name: "Inspect_0"
         process_type: "QUALITY_CONTROL"
-        machines: ["INSPECT_M1"]
+        machines: ["INSPECT_M0"]
         workers: []
         processing_time: 20.0
         batch_size: 1
@@ -1500,7 +1459,7 @@ process_info:
       - id: "P_INSPECT_1"
         name: "Inspect_1"
         process_type: "QUALITY_CONTROL"
-        machines: ["INSPECT_M2"]
+        machines: ["INSPECT_M1"]
         workers: []
         processing_time: 20.0
         batch_size: 1
@@ -1514,7 +1473,7 @@ process_info:
       - id: "P_INSPECT_2"
         name: "Inspect_2"
         process_type: "QUALITY_CONTROL"
-        machines: ["INSPECT_M3"]
+        machines: ["INSPECT_M2"]
         workers: []
         processing_time: 20.0
         batch_size: 1
@@ -1528,7 +1487,7 @@ process_info:
       - id: "P_INSPECT_3"
         name: "Inspect_3"
         process_type: "QUALITY_CONTROL"
-        machines: ["INSPECT_M4"]
+        machines: ["INSPECT_M3"]
         workers: []
         processing_time: 20.0
         batch_size: 1

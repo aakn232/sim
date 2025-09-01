@@ -196,22 +196,34 @@ class ProcessBuilder:
         
         return errors
     
-    def get_process_sequence(self) -> List[str]:
+    def get_processes_by_category(self) -> List[dict]:
         """
-        공정 실행 순서를 반환합니다.
+        공정들을 카테고리별로 그룹화하여 반환합니다.
         
         Returns:
-            공정 ID의 순서 리스트
+            공정 분류별로 그룹화된 딕셔너리 리스트
         """
         sequence = []
         
-        # 제조 공정을 먼저 실행
-        sequence.extend(self.processes['manufacturing'].keys())
+        # 제조 공정
+        if self.processes['manufacturing']:
+            sequence.append({
+                'category': 'manufacturing',
+                'processes': list(self.processes['manufacturing'].keys())
+            })
         
-        # 조립 공정을 다음에 실행
-        sequence.extend(self.processes['assembly'].keys())
+        # 조립 공정
+        if self.processes['assembly']:
+            sequence.append({
+                'category': 'assembly',
+                'processes': list(self.processes['assembly'].keys())
+            })
         
-        # 품질 관리 공정을 마지막에 실행
-        sequence.extend(self.processes['quality_control'].keys())
+        # 품질 관리 공정
+        if self.processes['quality_control']:
+            sequence.append({
+                'category': 'quality_control',
+                'processes': list(self.processes['quality_control'].keys())
+            })
         
         return sequence

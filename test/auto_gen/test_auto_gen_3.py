@@ -102,9 +102,13 @@ def test_process_builder(object_factory, config_data):
                     auto_buffer_count += 1
         print(f"   ✅ {auto_buffer_count}개의 공정에서 auto_output_buffer 자동 생성됨")
         
-        # 공정 실행 순서 확인
-        process_sequence = process_builder.get_process_sequence()
-        print(f"📋 공정 실행 순서: {', '.join(process_sequence)}")
+        # 공정 카테고리별 그룹화 확인
+        process_sequence = process_builder.get_processes_by_category()
+        print(f"📋 공정 카테고리별 그룹화:")
+        for seq_item in process_sequence:
+            category = seq_item['category']
+            process_list = seq_item['processes']
+            print(f"    - {category}: {', '.join(process_list)}")
         
         # 특정 공정 조회 테스트
         if processes['manufacturing']:

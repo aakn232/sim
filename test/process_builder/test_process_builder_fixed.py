@@ -3,6 +3,9 @@ ProcessBuilder 정상 작동 테스트 (수정된 버전)
 
 ProcessBuilder 클래스의 모든 기능을 상세하게 테스트하며, 발견된 문제점들을 해결합니다.
 ResourceBuilder를 통해 자원을 받아오는 부분이 정상 작동하는 것을 확인했습니다.
+
+이 테스트는 log_util을 사용하여 모든 테스트 실행 과정을 자동으로 로깅합니다.
+로그는 'log' 디렉토리에 마크다운 형식으로 저장됩니다.
 """
 
 import sys
@@ -18,8 +21,17 @@ from src.auto_gen.config_parser.yaml_parser import ConfigParser
 from src.auto_gen.config_parser.object_factory import ObjectFactory
 from src.auto_gen.simulation_builder.process_builder import ProcessBuilder
 from src.auto_gen.simulation_builder.resource_builder import ResourceBuilder
+from src.utils.log_util import LogContext, LogManager, log_execution, quick_log
+
+# 로그 매니저 초기화 - 테스트 전용 로그 디렉토리 설정
+test_log_manager = LogManager(
+    log_dir="log/process_builder_tests",
+    filename_pattern="{name}_{timestamp}.md",
+    format_type="detailed_md"
+)
 
 
+@log_execution("1_초기화_테스트", log_manager=test_log_manager, metadata={"테스트_타입": "초기화", "대상_클래스": "ProcessBuilder"})
 def test_process_builder_initialization():
     """ProcessBuilder 초기화 테스트"""
     print("🔧 ProcessBuilder 초기화 테스트 시작...")
@@ -51,6 +63,7 @@ def test_process_builder_initialization():
         raise
 
 
+@log_execution("2_설정파일_테스트", log_manager=test_log_manager, metadata={"테스트_타입": "설정파일", "대상_클래스": "ProcessBuilder"})
 def test_process_builder_with_config():
     """설정 파일을 사용한 ProcessBuilder 테스트"""
     print("📋 설정 파일 기반 ProcessBuilder 테스트 시작...")
@@ -86,6 +99,7 @@ def test_process_builder_with_config():
         raise
 
 
+@log_execution("3_공정검증_테스트", log_manager=test_log_manager, metadata={"테스트_타입": "검증", "대상_클래스": "ProcessBuilder"})
 def test_process_validation():
     """공정 검증 기능 테스트"""
     print("\n✅ 공정 검증 테스트 시작...")
@@ -121,9 +135,11 @@ def test_process_validation():
         else:
             print("✅ 공정 검증 통과")
         
-        # 공정 실행 순서 확인
-        process_sequence = process_builder.get_process_sequence()
-        print(f"📋 공정 실행 순서: {', '.join(process_sequence)}")
+        # 공정 카테고리별 그룹화 확인
+        process_sequence = process_builder.get_processes_by_category()
+        print("📋 공정 카테고리별 그룹화:")
+        for seq_item in process_sequence:
+            print(f"    {seq_item['category']}: {', '.join(seq_item['processes'])}")
         
         return process_builder, resources
         
@@ -132,6 +148,7 @@ def test_process_validation():
         raise
 
 
+@log_execution("4_공정타입별생성_테스트", log_manager=test_log_manager, metadata={"테스트_타입": "공정생성", "대상_클래스": "ProcessBuilder"})
 def test_process_creation_by_type():
     """공정 타입별 생성 테스트 (수정된 버전)"""
     print("\n🏭 공정 타입별 생성 테스트 시작...")
@@ -196,6 +213,7 @@ def test_process_creation_by_type():
         raise
 
 
+@log_execution("5_오류처리_테스트", log_manager=test_log_manager, metadata={"테스트_타입": "오류처리", "대상_클래스": "ProcessBuilder"})
 def test_process_builder_error_handling():
     """ProcessBuilder 오류 처리 테스트"""
     print("\n⚠️ ProcessBuilder 오류 처리 테스트 시작...")
@@ -245,6 +263,7 @@ def test_process_builder_error_handling():
         raise
 
 
+@log_execution("6_통합_테스트", log_manager=test_log_manager, metadata={"테스트_타입": "통합", "대상_클래스": "ProcessBuilder"})
 def test_process_builder_integration():
     """ProcessBuilder 통합 테스트"""
     print("\n🔄 ProcessBuilder 통합 테스트 시작...")
@@ -305,9 +324,10 @@ def test_process_builder_integration():
                     auto_buffer_count += 1
         print(f"  ✅ {auto_buffer_count}개의 공정에서 auto_output_buffer 자동 생성됨")
         
-        # 공정 실행 순서
-        process_sequence = process_builder.get_process_sequence()
-        print(f"  📋 총 공정 수: {len(process_sequence)}")
+        # 공정 카테고리별 그룹화
+        process_sequence = process_builder.get_processes_by_category()
+        total_processes = sum(len(seq_item['processes']) for seq_item in process_sequence)
+        print(f"  📋 총 공정 수: {total_processes}")
         
         print("✅ ProcessBuilder 통합 테스트 통과")
         return process_builder, processes, resources
@@ -317,6 +337,7 @@ def test_process_builder_integration():
         raise
 
 
+@log_execution("7_견고성_테스트", log_manager=test_log_manager, metadata={"테스트_타입": "견고성", "대상_클래스": "ProcessBuilder"})
 def test_process_builder_robustness():
     """ProcessBuilder 견고성 테스트"""
     print("\n🛡️ ProcessBuilder 견고성 테스트 시작...")
@@ -376,6 +397,7 @@ def test_process_builder_robustness():
         raise
 
 
+@log_execution("8_문제점분석_테스트", log_manager=test_log_manager, metadata={"테스트_타입": "문제점분석", "대상_클래스": "ProcessBuilder"})
 def analyze_process_creation_issues():
     """공정 생성 문제점 분석"""
     print("\n🔍 공정 생성 문제점 상세 분석...")
@@ -443,6 +465,7 @@ def analyze_process_creation_issues():
         raise
 
 
+@log_execution("9_자원통합_테스트", log_manager=test_log_manager, metadata={"테스트_타입": "자원통합", "대상_클래스": "ProcessBuilder"})
 def test_resource_integration():
     """자원과 공정의 통합 테스트"""
     print("\n🔗 자원과 공정의 통합 테스트 시작...")
@@ -547,6 +570,8 @@ def main():
         print(f"  ✅ 버퍼: {len(resources.get('buffers', {}))}개")
         print(f"  ✅ 작업자: {len(resources.get('workers', {}))}개")
         print(f"  ✅ 운송 수단: {len(resources.get('transports', {}))}개")
+        
+
         
     except Exception as e:
         print(f"\n💥 테스트 실패: {e}")

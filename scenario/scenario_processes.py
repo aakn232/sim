@@ -345,7 +345,8 @@ def create_unit2_processes(env, all_resources, resource_manager):
         foam_filling = ManufacturingProcess(env, f'P_FOAM_{i}', f'발포충진{i}', [filling_machines[i]], [], {door_shell.name:1}, {foamed_door_shell.name:1}, [], 50, resource_manager=resource_manager)
 
         # door_assembly의 자동 출력 버퍼에서 제품을 가져옴
-        foam_filling.add_input_buffer_mapping(door_shell.name, buffers2[i], 1).enable_physical_resource_checking(True)
+        foam_filling.add_input_buffer_mapping(door_shell.name, buffers2[i], 1)
+        foam_filling.enable_physical_resource_checking(True)
         
         # 자동 출력 버퍼를 사용하여 다음 공정으로 연결
         print(f"[라인 {i}] foam_filling 자동 출력 버퍼: {foam_filling.auto_output_buffer.resource_id}")
@@ -394,7 +395,8 @@ def create_unit3_processes(env, all_resources, resource_manager):
     for i in range(4):
         main_assy = AssemblyProcess(env, f'P_MAIN_ASSY_{i}', f'본체조립{i}', [final_assembly_robots[i]], [], {foamed_door_shell.name:1, main_body.name:1}, {assembled_body.name:1}, [], 20, resource_manager=resource_manager)
         # foam_filling의 자동 출력 버퍼에서 제품을 가져옴
-        main_assy.add_input_buffer_mapping(foamed_door_shell.name, buffers3[i], 1).enable_physical_resource_checking(True)
+        main_assy.add_input_buffer_mapping(foamed_door_shell.name, buffers3[i], 1)
+        main_assy.enable_physical_resource_checking(True)
         
         # 자동 출력 버퍼를 사용하여 다음 공정으로 연결
         print(f"[라인 {i}] main_assy 자동 출력 버퍼: {main_assy.auto_output_buffer.resource_id}")

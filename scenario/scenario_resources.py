@@ -113,23 +113,23 @@ def create_buffers(env):
     ]
 
     # Unit 간 인터미디어트 버퍼 (4 라인)
+    buffer1_line0 = Buffer(env, 'BUFFER1_L0', 'Unit1_To_Unit2_Buffer_Line0', 'intermediate', capacity=25)
     buffer1_line1 = Buffer(env, 'BUFFER1_L1', 'Unit1_To_Unit2_Buffer_Line1', 'intermediate', capacity=25)
     buffer1_line2 = Buffer(env, 'BUFFER1_L2', 'Unit1_To_Unit2_Buffer_Line2', 'intermediate', capacity=25)
     buffer1_line3 = Buffer(env, 'BUFFER1_L3', 'Unit1_To_Unit2_Buffer_Line3', 'intermediate', capacity=25)
-    buffer1_line4 = Buffer(env, 'BUFFER1_L4', 'Unit1_To_Unit2_Buffer_Line4', 'intermediate', capacity=25)
-    buffers1 = [buffer1_line1, buffer1_line2, buffer1_line3, buffer1_line4]
+    buffers1 = [buffer1_line0, buffer1_line1, buffer1_line2, buffer1_line3]
 
+    buffer2_line0 = Buffer(env, 'BUFFER2_L0', 'Unit2_Buffer_Line0', 'intermediate', capacity=25)
     buffer2_line1 = Buffer(env, 'BUFFER2_L1', 'Unit2_Buffer_Line1', 'intermediate', capacity=25)
     buffer2_line2 = Buffer(env, 'BUFFER2_L2', 'Unit2_Buffer_Line2', 'intermediate', capacity=25)
     buffer2_line3 = Buffer(env, 'BUFFER2_L3', 'Unit2_Buffer_Line3', 'intermediate', capacity=25)
-    buffer2_line4 = Buffer(env, 'BUFFER2_L4', 'Unit2_Buffer_Line4', 'intermediate', capacity=25)
-    buffers2 = [buffer2_line1, buffer2_line2, buffer2_line3, buffer2_line4]
+    buffers2 = [buffer2_line0, buffer2_line1, buffer2_line2, buffer2_line3]
 
+    buffer3_line0 = Buffer(env, 'BUFFER3_L0', 'Unit2_To_Unit3_Buffer_Line0', 'intermediate', capacity=25)
     buffer3_line1 = Buffer(env, 'BUFFER3_L1', 'Unit2_To_Unit3_Buffer_Line1', 'intermediate', capacity=25)
     buffer3_line2 = Buffer(env, 'BUFFER3_L2', 'Unit2_To_Unit3_Buffer_Line2', 'intermediate', capacity=25)
     buffer3_line3 = Buffer(env, 'BUFFER3_L3', 'Unit2_To_Unit3_Buffer_Line3', 'intermediate', capacity=25)
-    buffer3_line4 = Buffer(env, 'BUFFER3_L4', 'Unit2_To_Unit3_Buffer_Line4', 'intermediate', capacity=25)
-    buffers3 = [buffer3_line1, buffer3_line2, buffer3_line3, buffer3_line4]
+    buffers3 = [buffer3_line0, buffer3_line1, buffer3_line2, buffer3_line3]
 
     return {
         'pallet_buffers': {
@@ -144,18 +144,18 @@ def create_buffers(env):
             'buffers2': buffers2,
             'buffers3': buffers3,
             'individual': {
+                'buffer1_line0': buffer1_line0,
                 'buffer1_line1': buffer1_line1,
                 'buffer1_line2': buffer1_line2,
                 'buffer1_line3': buffer1_line3,
-                'buffer1_line4': buffer1_line4,
+                'buffer2_line0': buffer2_line0,
                 'buffer2_line1': buffer2_line1,
                 'buffer2_line2': buffer2_line2,
                 'buffer2_line3': buffer2_line3,
-                'buffer2_line4': buffer2_line4,
+                'buffer3_line0': buffer3_line0,
                 'buffer3_line1': buffer3_line1,
                 'buffer3_line2': buffer3_line2,
                 'buffer3_line3': buffer3_line3,
-                'buffer3_line4': buffer3_line4,
             },
         },
     }
@@ -175,27 +175,27 @@ def create_machines(env):
     """
     press_machines = [
         Machine(env, f'PRESS_M{i}', f'프레스기계{i}', capacity=1, processing_time=1)
-        for i in range(1, 5)
+        for i in range(0, 4)
     ]
 
     assembly_robots = [
         Machine(env, f'ASSEMBLY_R{i}', f'도어조립로봇{i}', capacity=1, processing_time=25)
-        for i in range(1, 5)
+        for i in range(0, 4)
     ]
 
     filling_machines = [
         Machine(env, f'FILLING_M{i}', f'발포충진기{i}', capacity=1, processing_time=50)
-        for i in range(1, 5)
+        for i in range(0, 4)
     ]
 
     final_assembly_robots = [
         Machine(env, f'FINAL_R{i}', f'최종조립로봇{i}', capacity=1, processing_time=20)
-        for i in range(1, 5)
+        for i in range(0, 4)
     ]
 
     inspection_machines = [
         Machine(env, f'INSPECT_M{i}', f'품질검사기{i}', capacity=1, processing_time=15)
-        for i in range(1, 5)
+        for i in range(0, 4)
     ]
 
     warehouse_equipment = [Machine(env, 'WAREHOUSE_M1', '자재창고장비', capacity=1, processing_time=2.0)]
@@ -223,7 +223,7 @@ def create_workers(env):
     """
     inspection_workers = [
         Worker(env, f'INSPECT_W{i}', f'품질검사작업자{i}', skills=['quality_inspection'], work_speed=1.0)
-        for i in range(1, 5)
+        for i in range(0, 4)
     ]
 
     return {
@@ -267,51 +267,51 @@ def create_transports(env):
     # Unit1 -> Buffer1 AGV (라인별)
     agvs_u1_b1 = [
         Transport(env, f'AGV_U1_B1_L{i}', f'Unit1→Buffer1-라인{i}-AGV', capacity=3, transport_speed=2.0, transport_type="agv")
-        for i in range(1, 5)
+        for i in range(0, 4)
     ]
 
     # Buffer1 -> 조립 AGV
     agvs_b1_assy = [
         Transport(env, f'AGV_B1_ASSY_L{i}', f'Buffer1→조립-라인{i}-AGV', capacity=3, transport_speed=2.0, transport_type="agv")
-        for i in range(1, 5)
+        for i in range(0, 4)
     ]
 
     # 조립 -> Buffer2 AGV
     agvs_assy_b2 = [
         Transport(env, f'AGV_ASSY_B2_L{i}', f'조립→Buffer2-라인{i}-AGV', capacity=3, transport_speed=2.0, transport_type="agv")
-        for i in range(1, 5)
+        for i in range(0, 4)
     ]
 
     # Buffer2 -> 충진 AGV
     agvs_b2_fill = [
         Transport(env, f'AGV_B2_FILL_L{i}', f'Buffer2→충진-라인{i}-AGV', capacity=3, transport_speed=2.0, transport_type="agv")
-        for i in range(1, 5)
+        for i in range(0, 4)
     ]
 
     # 충진 -> Buffer3 AGV
     agvs_fill_b3 = [
         Transport(env, f'AGV_FILL_B3_L{i}', f'충진→Buffer3-라인{i}-AGV', capacity=3, transport_speed=2.0, transport_type="agv")
-        for i in range(1, 5)
+        for i in range(0, 4)
     ]
 
     # Buffer3 -> Unit3 AGV
     agvs_b3_u3 = [
         Transport(env, f'AGV_B3_U3_L{i}', f'Buffer3→Unit3-라인{i}-AGV', capacity=3, transport_speed=2.0, transport_type="agv")
-        for i in range(1, 5)
+        for i in range(0, 4)
     ]
 
     # Unit1 내부 컨베이어 (라인별, 2개씩)
     unit1_conveyors = []
     for i in range(4):
-        conv1 = Transport(env, f'CONV_U1_L{i}_1', f'Unit1-라인{i}-컨베이어1', capacity=10, transport_speed=1.5, transport_type="conveyor")
-        conv2 = Transport(env, f'CONV_U1_L{i}_2', f'Unit1-라인{i}-컨베이어2', capacity=10, transport_speed=1.5, transport_type="conveyor")
+        conv1 = Transport(env, f'CONV_U1_L{i}_0', f'Unit1-라인{i}-컨베이어0', capacity=10, transport_speed=1.5, transport_type="conveyor")
+        conv2 = Transport(env, f'CONV_U1_L{i}_1', f'Unit1-라인{i}-컨베이어1', capacity=10, transport_speed=1.5, transport_type="conveyor")
         unit1_conveyors.extend([conv1, conv2])
 
     # Unit3 내부 컨베이어 (라인별, 5개씩)
     unit3_conveyors = []
     for i in range(4):
         for j in range(5):
-            conv = Transport(env, f'CONV_U3_L{i}_{j+1}', f'Unit3-라인{i}-컨베이어{j+1}', capacity=8, transport_speed=1.2, transport_type="conveyor")
+            conv = Transport(env, f'CONV_U3_L{i}_{j}', f'Unit3-라인{i}-컨베이어{j}', capacity=8, transport_speed=1.2, transport_type="conveyor")
             unit3_conveyors.append(conv)
 
     return {
