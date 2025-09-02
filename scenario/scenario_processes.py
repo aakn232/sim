@@ -278,9 +278,15 @@ def create_unit1_processes(env, all_resources, resource_manager):
         #                      buffer_mappings, processing_time, resource_manager=None)
         blanking = ManufacturingProcess(env, f'P_BLANK_{i}', f'{p_name}-Blanking', [press_machines[i]], [], {p_in.name: 1}, {p_out.name: 1}, [], 10, resource_manager=resource_manager)
         blanking.enable_physical_resource_checking(True)
+        
         drawing = ManufacturingProcess(env, f'P_DRAW_{i}', f'{p_name}-Drawing', [press_machines[i]], [], {p_out.name: 1}, {p_out.name: 1}, [], 15, resource_manager=resource_manager)
+        # blanking의 자동 출력 버퍼에서 제품을 가져오도록 설정
+        drawing.add_input_buffer_mapping(p_out.name, blanking.auto_output_buffer, 1)
         drawing.enable_physical_resource_checking(True)
+        
         piercing = ManufacturingProcess(env, f'P_PIERCE_{i}', f'{p_name}-Piercing', [press_machines[i]], [], {p_out.name: 1}, {p_out.name: 1}, [], 5, resource_manager=resource_manager)
+        # drawing의 자동 출력 버퍼에서 제품을 가져오도록 설정
+        piercing.add_input_buffer_mapping(p_out.name, drawing.auto_output_buffer, 1)
         piercing.enable_physical_resource_checking(True)
         # 자동 출력 버퍼를 사용하여 다음 공정으로 연결
         # piercing의 자동 출력 버퍼에서 다음 공정이 자동으로 제품을 가져올 수 있음
@@ -376,9 +382,9 @@ def create_unit3_processes(env, all_resources, resource_manager):
     workers = all_resources['workers']
     door_shell = products['semi_finished']['door_shell']
     foamed_door_shell = products['semi_finished']['foamed_door_shell']
-    main_body = products['semi_finished']['main_body']
-    hinge = products['semi_finished']['hinge']
-    functional_part = products['semi_finished']['functional_part']
+    main_body = products['raw_materials']['main_body']
+    hinge = products['raw_materials']['hinge']
+    functional_part = products['raw_materials']['functional_part']
     assembled_body = products['semi_finished']['assembled_body']
     hinge_attached_body = products['semi_finished']['hinge_attached_body']
     door_attached_body = products['semi_finished']['door_attached_body']
