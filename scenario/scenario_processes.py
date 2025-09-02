@@ -463,6 +463,17 @@ def create_transport_processes(env, all_resources, resource_manager):
 
         # Unit1의 piercing 공정에서 자동 출력 버퍼로 제품을 가져와서 Buffer1로 운송
         transport_u1_b1 = TransportProcess(env, f'T_U1_B1_L{i}_RM', f'Unit1→Buffer1-라인{i}-RM운송', [agvs_u1_b1[i]], [], {}, {}, [], 1.0, 3.0, 1.0, 0.5, from_location=f"PIERCE_{i}", to_location=f"BUFFER1_L{i}")
+        
+        # 현실적인 적재 모드 설정 예시 (주석 처리됨):
+        # TransportProcess가 적재 시점에 버퍼에서 직접 아이템을 가져오도록 설정
+        # transport_u1_b1.add_source_buffer_mapping(piercing.auto_output_buffer, 1, f"Unit1-라인{i}-Piercing제품")
+        # transport_u1_b1.enable_realistic_loading_mode(True)
+        # 
+        # 이렇게 설정하면:
+        # 1. TransportProcess 실행 시 piercing.auto_output_buffer에서 1개 아이템을 직접 가져옴
+        # 2. 버퍼 재고가 적재 시점에 감소 (현실적인 시뮬레이션)
+        # 3. 제조 공정의 물리적 자원 소비는 비활성화해야 함
+        
         resource_manager.register_transport_process(f"transport_u1_b1_l{i}", transport_u1_b1)
         transport_count += 1
 

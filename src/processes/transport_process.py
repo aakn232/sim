@@ -96,6 +96,10 @@ class TransportProcess(BaseProcess):
             self.auto_output_buffer = None
             print(f"[{self.process_name}] 자동 출력 버퍼 비활성화 (TransportProcess는 불필요)")
         
+        # TransportProcess 특화 속성들
+        self.source_buffers = []  # 적재할 소스 버퍼들 (현실적인 적재를 위해)
+        self.enable_realistic_loading = False  # 현실적인 적재 모드 (기본값: 비활성화)
+        
         # 운송 시간 구성 요소 (시뮬레이션 시간 단위)
         self.loading_time = loading_time      # 적재 시간: 출발지에서 운송 수단에 제품 적재
         self.transport_time = transport_time  # 운송 시간: 출발지에서 도착지까지 실제 운송
@@ -161,6 +165,46 @@ class TransportProcess(BaseProcess):
             return self.machines[0].transport_type == "conveyor"
         return False
         
+    def add_source_buffer_mapping(self, buffer: 'Buffer', required_quantity: int, 
+                                 resource_name: str = None) -> 'TransportProcess':
+        """
+        적재할 소스 버퍼를 추가합니다 (현실적인 적재를 위해).
+        
+        Args:
+            buffer: 적재할 소스 버퍼
+            required_quantity: 적재할 수량
+            resource_name: 자원 이름 (선택적)
+            
+        Returns:
+            TransportProcess: 자기 자신 (메서드 체이닝용)
+        """
+        mapping = {
+            'buffer': buffer,
+            'required_quantity': required_quantity,
+            'resource_name': resource_name or buffer.name
+        }
+        self.source_buffers.append(mapping)
+        
+        print(f"[{self.process_name}] 소스 버퍼 매핑 추가: {mapping['resource_name']} "
+              f"({mapping['required_quantity']}개) - {buffer.resource_id}")
+        return self
+    
+    def enable_realistic_loading_mode(self, enable: bool = True) -> 'TransportProcess':
+        """
+        현실적인 적재 모드를 활성화/비활성화합니다.
+        활성화 시 적재 시점에 소스 버퍼에서 직접 아이템을 가져옵니다.
+        
+        Args:
+            enable: 현실적인 적재 모드 활성화 여부
+            
+        Returns:
+            TransportProcess: 자기 자신 (메서드 체이닝용)
+        """
+        self.enable_realistic_loading = enable
+        status = "활성화" if enable else "비활성화"
+        print(f"[{self.process_name}] 현실적인 적재 모드: {status}")
+        return self
+    
     def add_to_transport_queue(self, item):
         """
         운송 대기열에 아이템 추가 (BaseProcess의 배치 기능 활용)
@@ -177,6 +221,123 @@ class TransportProcess(BaseProcess):
         else:
             print(f"[{self.process_name}] 배치가 가득 참. 현재 배치를 먼저 운송하세요.")
         return success
+    
+    def realistic_load_from_buffers(self) -> Generator[simpy.Event, None, List[Any]]:
+        """
+        현실적인 적재: 소스 버퍼에서 직접 아이템을 가져와서 적재합니다.
+        적재 시점에 버퍼 재고가 감소합니다.
+        
+        Yields:
+            simpy.Event: SimPy 이벤트들
+            
+        Returns:
+            List[Any]: 적재된 아이템들
+        """
+        if not self.enable_realistic_loading:
+            print(f"[{self.process_name}] 현실적인 적재 모드 비활성화됨 - 건너뜀")
+            return []
+        
+        if not self.source_buffers:
+            print(f"[{self.process_name}] 소스 버퍼 매핑이 없음 - 건너뜀")
+            return []
+        
+        loaded_items = []
+        
+        print(f"[시간 {self.env.now:.1f}] {self.process_name} 현실적인 적재 시작")
+        
+        for mapping in self.source_buffers:
+            buffer = mapping['buffer']
+            required_qty = mapping['required_quantity']
+            resource_name = mapping['resource_name']
+            
+            print(f"[시간 {self.env.now:.1f}] {self.process_name} {resource_name} {required_qty}개 적재 시도...")
+            
+            # 현재 버퍼 상태 확인
+            current_qty = len(buffer.store.items)
+            if current_qty < required_qty:
+                print(f"[시간 {self.env.now:.1f}] {self.process_name} {resource_name} 부족 "
+                      f"(현재: {current_qty}, 필요: {required_qty}) - 대기 중...")
+            
+            # 실제로 버퍼에서 자원 가져오기 (부족하면 자동 대기)
+            items = []
+            for i in range(required_qty):
+                item = yield from buffer.get()  # 여기서 버퍼 재고가 감소!
+                items.append(item)
+            
+            loaded_items.extend(items)
+            print(f"[시간 {self.env.now:.1f}] {self.process_name} {resource_name}({required_qty}개) 적재 완료")
+        
+        print(f"[시간 {self.env.now:.1f}] {self.process_name} 모든 적재 완료: {len(loaded_items)}개")
+        return loaded_items
+    
+    def run(self, input_data: Any = None) -> Generator[simpy.Event, None, Any]:
+        """
+        TransportProcess 실행 메서드 (BaseProcess 오버라이드).
+        현실적인 적재 모드가 활성화된 경우 소스 버퍼에서 직접 적재합니다.
+        
+        Args:
+            input_data: 입력 데이터 (TransportProcess에서는 사용하지 않음)
+            
+        Yields:
+            simpy.Event: SimPy 이벤트들
+            
+        Returns:
+            Any: 운송 결과
+        """
+        print(f"[시간 {self.env.now:.1f}] {self.process_name} 운송 실행 시작")
+        
+        # 현실적인 적재 모드가 활성화된 경우
+        if self.enable_realistic_loading and self.source_buffers:
+            # 소스 버퍼에서 직접 적재
+            loaded_items = yield from self.realistic_load_from_buffers()
+            
+            # 적재된 아이템들을 배치에 추가
+            for item in loaded_items:
+                self.add_to_batch(item)
+            
+            print(f"[시간 {self.env.now:.1f}] {self.process_name} 현실적인 적재 완료: {len(loaded_items)}개")
+        
+        # BaseProcess의 기본 run 로직 실행 (물리적 자원 소비는 건너뜀)
+        # TransportProcess는 물리적 자원 소비가 아닌 적재를 사용
+        print(f"[시간 {self.env.now:.1f}] {self.process_name} 실행 조건 확인")
+        
+        # 실행 가능 여부 확인
+        if not self.can_execute(input_data):
+            raise RuntimeError(f"{self.process_name} 실행 조건을 만족하지 않습니다.")
+        
+        # 출력 버퍼가 가득 찬 경우 운송 대기 (BaseProcess 로직)
+        if self.enable_output_blocking and self.current_output_count >= self.output_buffer_capacity:
+            print(f"[시간 {self.env.now:.1f}] {self.process_name} 출력 버퍼 가득참. 운송 대기 중...")
+            self.waiting_for_transport = True
+            
+            # 운송 준비 이벤트 생성 및 대기
+            if self.transport_ready_event is None:
+                self.transport_ready_event = self.env.event()
+            
+            yield self.transport_ready_event  # 운송이 완료될 때까지 대기
+            print(f"[시간 {self.env.now:.1f}] {self.process_name} 운송 완료, 공정 재개")
+            
+            # 이벤트 초기화
+            self.transport_ready_event = None
+            self.waiting_for_transport = False
+        
+        # 배치 처리 활성화된 경우 배치 처리
+        if self.enable_batch_processing:
+            # 배치가 준비되면 처리
+            if self.is_batch_ready():
+                batch_items = self.get_current_batch()
+                result = yield from self.process_batch(batch_items)
+                self.current_batch = []  # 배치 초기화
+                yield from self._store_output_to_buffers(result)
+                return result
+            else:
+                # 배치가 아직 준비되지 않음
+                return None
+        else:
+            # 단일 아이템 처리
+            result = yield from self.process_logic(input_data)
+            yield from self._store_output_to_buffers(result)
+            return result
     
     def get_transport_queue_status(self):
         """
@@ -442,7 +603,19 @@ class TransportProcess(BaseProcess):
                 'batch_ready': queue_status['is_batch_ready'],
                 'batch_status': queue_status['batch_status']
             },
-            'transport_mode': 'conveyor_optimized' if is_conveyor else 'full_process'
+            'transport_mode': 'conveyor_optimized' if is_conveyor else 'full_process',
+            'realistic_loading': {
+                'enabled': self.enable_realistic_loading,
+                'source_buffers': [
+                    {
+                        'buffer_id': mapping['buffer'].resource_id,
+                        'resource_name': mapping['resource_name'],
+                        'required_quantity': mapping['required_quantity'],
+                        'current_stock': len(mapping['buffer'].store.items)
+                    }
+                    for mapping in self.source_buffers
+                ]
+            }
         }
     
     def set_transport_settings(self, loading_time: float = None, transport_time: float = None, 
