@@ -8,7 +8,8 @@ class Product(Resource):
 
     def __init__(self, resource_id: str, name: str, 
                  specifications: Optional[Dict[str, Any]] = None,
-                 resource_type: ResourceType = ResourceType.SEMI_FINISHED):
+                 resource_type: ResourceType = ResourceType.SEMI_FINISHED,
+                 resource_manager=None):
         """제품을 초기화합니다.
         
         Args:
@@ -16,6 +17,7 @@ class Product(Resource):
             name (str): 제품의 이름 (필수)
             specifications (Optional[Dict[str, Any]]): 제품 사양 정보 (선택적, 기본값: None)
             resource_type (ResourceType): 제품의 자원 타입 (원자재/반제품/완제품, 선택적, 기본값: ResourceType.SEMI_FINISHED)
+            resource_manager: 리소스매니저 (선택적, 제공되면 자동 등록)
         """
         # Resource 기본 클래스 초기화
         super().__init__(
@@ -35,6 +37,17 @@ class Product(Resource):
         self.process_history = []
         self.total_processing_time = 0.0
         self.total_waiting_time = 0.0
+        
+        # 리소스매니저에 자동 등록 (Product 인스턴스를 템플릿으로 등록)
+        if resource_manager:
+            resource_manager.register_resource(
+                resource_id=name,  # name을 resource_id로 명시적 사용
+                capacity=1,  # Product는 개별 객체이므로 용량 1
+                resource_type=resource_type,
+                product_instance=self,  # 자기 자신을 템플릿으로 등록
+                name=name
+            )
+            print(f"[시간 0.0] Product 템플릿 등록 완료: {name} (ID: {resource_id})")
         
     def start_process_step(self, step_name: str, start_time: float):
         """새로운 공정 단계를 시작합니다.

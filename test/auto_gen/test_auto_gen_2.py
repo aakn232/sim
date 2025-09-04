@@ -129,14 +129,14 @@ def test_object_factory(config_parser):
         manufacturing_processes_data = config_parser.get_manufacturing_processes()
         if manufacturing_processes_data:
             test_process_data = manufacturing_processes_data[0]  # 첫 번째 제조 공정으로 테스트
-            # buffer_mappings 관련 코드는 제거되었으므로, BaseProcess의 자동 auto_output_buffer 생성 기능 활용
+            # buffer_mappings 관련 코드는 제거되었으므로, BaseProcess의 자동 output_store 생성 기능 활용
             process = object_factory.create_manufacturing_process(test_process_data)
             print(f"✅ ManufacturingProcess 객체 생성 성공: {process.process_id}")
-            # auto_output_buffer가 자동으로 생성되었는지 확인
-            if hasattr(process, 'auto_output_buffer') and process.auto_output_buffer:
-                print(f"   ✅ 자동 출력 버퍼 생성됨: {process.auto_output_buffer.resource_id}")
+            # output_store가 자동으로 생성되었는지 확인
+            if hasattr(process, 'output_store') and process.output_store:
+                print(f"   ✅ 자동 출력 스토어 생성됨: {process.output_store}")
             else:
-                print("   ⚠️ 자동 출력 버퍼가 생성되지 않음")
+                print("   ⚠️ 자동 출력 스토어가 생성되지 않음")
         
         # 생성된 객체 수 확인
         created_objects = object_factory.get_all_created_objects()

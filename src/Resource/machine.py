@@ -10,7 +10,7 @@ class Machine(Resource):
     def __init__(self, env: simpy.Environment, resource_id: str, name: str, 
                  capacity: int = 1, processing_time: float = 1.0,
                  failure_probability: Optional[float] = None, mean_time_to_failure: Optional[float] = None,
-                 mean_time_to_repair: Optional[float] = None):
+                 mean_time_to_repair: Optional[float] = None, resource_manager=None):
         """기계의 ID, 유형, 용량 및 고장 관련 매개변수를 초기화합니다.
         
         Args:
@@ -22,6 +22,7 @@ class Machine(Resource):
             failure_probability (Optional[float]): 작업당 고장 확률 (0.0~1.0, None=비활성화, 선택적, 기본값: None)
             mean_time_to_failure (Optional[float]): 평균 고장 간격 시간 (None=비활성화, 선택적, 기본값: None)
             mean_time_to_repair (Optional[float]): 평균 수리 시간 (None=비활성화, 선택적, 기본값: None)
+            resource_manager: 리소스매니저 (선택적, 제공되면 자동 등록)
         """
         # Resource 기본 클래스 초기화
         super().__init__(
@@ -46,6 +47,19 @@ class Machine(Resource):
         # SimPy 관련 속성
         self.env = env  # 시뮬레이션 환경
         self.simpy_resource = simpy.Resource(env, capacity=capacity)  # SimPy 리소스
+        
+        # 리소스매니저에 자동 등록
+        if resource_manager:
+            resource_manager.register_resource(
+                resource_id=resource_id,
+                capacity=capacity,
+                resource_type=ResourceType.MACHINE,
+                name=name,
+                processing_time=processing_time
+            )
+            # 리소스매니저의 Machine에 실제 Resource 객체 등록
+            resource_manager.machines[resource_id] = self.simpy_resource
+            print(f"[시간 {env.now:.1f}] Machine 자동 등록 완료: {resource_id}")
         
     def operate(self, product, processing_time: Optional[float] = None) -> Generator[simpy.Event, None, None]:
         """기계가 제품을 처리하는 프로세스입니다.

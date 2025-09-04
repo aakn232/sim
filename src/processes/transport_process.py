@@ -24,15 +24,16 @@ class TransportProcess(BaseProcess):
 
     def __init__(self, env: simpy.Environment, process_id: str, process_name: str,
                  machines, workers, 
-                 input_resources: Union[List[Resource], Dict[str, float], None], 
-                 output_resources: Union[List[Resource], Dict[str, float], None],
+                 input_resources: Union[Dict[str, float], None], 
+                 output_resources: Union[Dict[str, float], None],
                  resource_requirements: List[ResourceRequirement],
                  loading_time: float,
                  transport_time: float,
                  unloading_time: float,
                  cooldown_time: float = 0.0,
-                 from_location: str = None,
-                 to_location: str = None,
+                 from_location=None,
+                 to_location=None,
+                 capacity: int = 1,
                  failure_weight_machine: float = 1.0, 
                  failure_weight_worker: float = 1.0):
         """
@@ -41,8 +42,8 @@ class TransportProcess(BaseProcess):
         :param env: SimPy 환경 객체 (필수)
         :param machines: 운송에 사용될 기계 목록 (machine 또는 worker 중 하나는 필수)
         :param workers: 운송 작업을 수행할 작업자 목록 (machine 또는 worker 중 하나는 필수)
-        :param input_resources: 입력 자원 (List[Resource] 또는 Dict[str, float]로 자원량 지정, 예: {"화물": 10})
-        :param output_resources: 출력 자원 (List[Resource] 또는 Dict[str, float]로 자원량 지정, 예: {"배송완료": 10})
+        :param input_resources: 입력 자원 (Dict[str, float]로 자원량 지정, 예: {"화물": 10})
+        :param output_resources: 출력 자원 (Dict[str, float]로 자원량 지정, 예: {"배송완료": 10})
         :param resource_requirements: 자원 요구사항 목록 (필수)
         :param process_id: 공정 고유 ID (필수)
         :param process_name: 공정 이름 (필수)
@@ -59,8 +60,9 @@ class TransportProcess(BaseProcess):
             - 하역 장비, 작업자 수에 따라 조정 가능
             - 예시: 0.5 = 30분, 1.0 = 1시간
         :param cooldown_time: 대기 시간 (시뮬레이션 시간 단위)
-        :param from_location: 출발지 위치 ID (선택사항, 자동 매칭을 위해 사용)
-        :param to_location: 도착지 위치 ID (선택사항, 자동 매칭을 위해 사용)
+        :param from_location: 출발지 (버퍼 또는 공정) (적재 시 재고 감소)
+        :param to_location: 도착지 (버퍼 또는 공정) (하역 시 재고 증가 또는 직접 입력)
+        :param capacity: 운송 용량 (기본값: 1)
         :param failure_weight_machine: 기계 고장률 가중치 (기본값: 1.0)
         :param failure_weight_worker: 작업자 실수율 가중치 (기본값: 1.0)
         """
@@ -90,11 +92,11 @@ class TransportProcess(BaseProcess):
         # BaseProcess의 배치 처리 기능 활용 (transport_queue 대신)
         # self.transport_queue는 BaseProcess.current_batch로 대체됨
         
-        # TransportProcess는 자동 출력 버퍼가 필요하지 않음 - 비활성화
-        if hasattr(self, 'auto_output_buffer'):
-            # 자동 출력 버퍼를 None으로 설정하여 사용하지 않음
-            self.auto_output_buffer = None
-            print(f"[{self.process_name}] 자동 출력 버퍼 비활성화 (TransportProcess는 불필요)")
+        # TransportProcess는 자동 출력 스토어가 필요하지 않음 - 비활성화
+        if hasattr(self, 'output_store'):
+            # 자동 출력 스토어를 None으로 설정하여 사용하지 않음
+            self.output_store = None
+            print(f"[{self.process_name}] 자동 출력 스토어 비활성화 (TransportProcess는 불필요)")
         
         # 운송 시간 구성 요소 (시뮬레이션 시간 단위)
         self.loading_time = loading_time      # 적재 시간: 출발지에서 운송 수단에 제품 적재
@@ -102,11 +104,24 @@ class TransportProcess(BaseProcess):
         self.unloading_time = unloading_time  # 하역 시간: 도착지에서 운송 수단에서 제품 하역
         self.cooldown_time = cooldown_time    # 대기 시간: 다음 운송 준비를 위한 대기
         
-        # 운송 경로 정보
-        self.from_location = from_location    # 출발지 위치 ID
-        self.to_location = to_location        # 도착지 위치 ID
-        self.route = f"{from_location} → {to_location}" if from_location and to_location else None  # 운송 경로 문자열
+        # 목적지 매핑 (현실적인 재고 관리용)
+        self.from_buffer = from_location      # 출발지 (버퍼 또는 공정) (적재 시 재고 감소)
+        self.to_destination = to_location     # 도착지 (버퍼 또는 공정)
+        self.transport_quantity = max(1, capacity)  # 운송할 수량 (최소 1)
+        
+        # 운송 경로 정보 (디버깅 및 로깅용)
+        from_name = getattr(from_location, 'name', str(from_location)) if from_location else "None"
+        to_name = getattr(to_location, 'name', str(to_location)) if to_location else "None"
+        self.route = f"{from_name} → {to_name}"  # 운송 경로 문자열
         self.transport_status = "대기"  # 운송 상태: 대기, 적재중, 운송중, 하역중
+        
+        # 생성자에서 운송 경로가 설정된 경우 로그 출력
+        if from_location and to_location:
+            destination_type = "버퍼" if hasattr(to_location, 'put') else "공정"
+            print(f"[{self.process_name}] 생성자에서 운송 경로 설정:")
+            print(f"  - 출발지: {from_name}")
+            print(f"  - 도착지: {to_name} ({destination_type})")
+            print(f"  - 운송 수량: {self.transport_quantity}개")
         
         # 운송 공정 특화 자원 설정 (인라인 처리)
         # 기본 자원 설정 (BaseProcess에서 처리됨)
@@ -132,9 +147,9 @@ class TransportProcess(BaseProcess):
         )
         self.add_resource_requirement(transport_vehicle_req)
         
-        # BaseProcess의 고급 기능들 활용
-        self.apply_failure_weight_to_machines()
-        self.apply_failure_weight_to_workers()
+        # BaseProcess의 고급 기능들 활용 (주석 처리된 메서드들은 제거)
+        # self.apply_failure_weight_to_machines()
+        # self.apply_failure_weight_to_workers()
         
         # 운송 수단 타입 확인 및 최적화
         self._optimize_for_transport_type()
@@ -173,7 +188,12 @@ class TransportProcess(BaseProcess):
         """
         success = self.add_to_batch(item)
         if success:
-            print(f"[{self.process_name}] 운송 대기열에 아이템 추가: {item} (배치: {len(self.current_batch)}/{self.batch_size})")
+            # input_resources 딕셔너리 기반으로 배치 크기 계산
+            if isinstance(self.input_resources, dict):
+                batch_size = sum(self.input_resources.values())
+            else:
+                batch_size = 1
+            print(f"[{self.process_name}] 운송 대기열에 아이템 추가: {item} (배치: {len(self.current_batch)}/{batch_size})")
         else:
             print(f"[{self.process_name}] 배치가 가득 참. 현재 배치를 먼저 운송하세요.")
         return success
@@ -194,34 +214,59 @@ class TransportProcess(BaseProcess):
             'process_info': self.get_process_info()
         }
     
-    def set_transport_batch_size(self, batch_size: int):
-        """
-        운송 배치 크기 설정
-        
-        Args:
-            batch_size: 배치 크기 (1 이상)
-        """
-        self.batch_size = max(1, batch_size)
-        self.enable_batch_processing = batch_size > 1
-        print(f"[{self.process_name}] 운송 배치 크기 설정: {self.batch_size}")
+
     
-    def add_transport_condition(self, condition):
-        """
-        운송 실행 조건 추가 (BaseProcess 기능 활용)
-        
-        Args:
-            condition: 실행 조건 함수
-        """
-        return self.add_execution_condition(condition)
+
     
-    def set_parallel_transport(self, safe: bool):
+
+    
+    def set_transport_route(self, from_location, to_location, quantity: int = 1) -> 'TransportProcess':
         """
-        병렬 운송 안전성 설정 (BaseProcess 기능 활용)
+        운송 경로 설정 (현실적인 재고 관리용)
+        
+        생성자에서 이미 설정된 경우에도 이 메서드로 경로를 변경할 수 있습니다.
         
         Args:
-            safe: 병렬 실행 안전 여부
+            from_location: 출발지 (버퍼 또는 공정) (적재 시 재고 감소)
+            to_location: 도착지 (버퍼 또는 공정) (하역 시 재고 증가 또는 직접 입력)
+            quantity: 운송 용량 (기본값: 1)
+            
+        Returns:
+            TransportProcess: 자기 자신 (메서드 체이닝용)
         """
-        return self.set_parallel_safe(safe)
+        self.from_buffer = from_location
+        self.to_destination = to_location
+        self.transport_quantity = max(1, quantity)
+        
+        # 운송 경로 정보 업데이트
+        from_name = getattr(from_location, 'name', str(from_location)) if from_location else "None"
+        to_name = getattr(to_location, 'name', str(to_location)) if to_location else "None"
+        self.route = f"{from_name} → {to_name}"
+        
+        # 도착지 타입 확인
+        destination_type = "버퍼" if hasattr(to_location, 'put') else "공정"
+        destination_name = getattr(to_location, 'name', str(to_location))
+        
+        print(f"[{self.process_name}] 운송 경로 설정 완료:")
+        print(f"  - 출발지: {from_name}")
+        print(f"  - 도착지: {destination_name} ({destination_type})")
+        print(f"  - 운송 수량: {self.transport_quantity}개")
+        
+        return self
+    
+    def set_transport_buffers(self, from_location, to_location, quantity: int = 1) -> 'TransportProcess':
+        """
+        운송 버퍼 설정 (하위 호환성용 - 버퍼 간 운송)
+        
+        Args:
+            from_location: 출발지 (버퍼 또는 공정) (적재 시 재고 감소)
+            to_location: 도착지 (버퍼 또는 공정) (하역 시 재고 증가)
+            quantity: 운송 용량 (기본값: 1)
+            
+        Returns:
+            TransportProcess: 자기 자신 (메서드 체이닝용)
+        """
+        return self.set_transport_route(from_location, to_location, quantity)
     
     # ========== 운송 특화 출하품 Transport 관리 ==========
     
@@ -235,7 +280,21 @@ class TransportProcess(BaseProcess):
         Returns:
             TransportProcess: 자기 자신 (메서드 체이닝용)
         """
-        self.set_batch_size(capacity)
+        # set_batch_size 메서드가 제거되었으므로 직접 처리
+        # input_resources 딕셔너리 기반으로 배치 크기 설정
+        if isinstance(self.input_resources, dict):
+            # 기존 딕셔너리 값들을 capacity로 조정
+            for key in self.input_resources:
+                self.input_resources[key] = capacity
+        else:
+            # 딕셔너리가 아닌 경우 기본 딕셔너리 생성
+            self.input_resources = {"운송물품": capacity}
+        
+        # 출력 스토어 용량도 동기화
+        if self.output_store:
+            self.output_store = simpy.Store(self.env, capacity=capacity)
+        
+        print(f"[{self.process_name}] 운송 배치 용량 설정: {capacity}")
         return self
     
     def execute_transport_delivery(self, count: int = None) -> int:
@@ -252,45 +311,11 @@ class TransportProcess(BaseProcess):
         print(f"[{self.process_name}] 운송 배송 완료: {delivered}개")
         return delivered
     
-    def get_transport_buffer_status(self) -> Dict[str, Any]:
-        """
-        운송 버퍼 상태 조회 (BaseProcess 기능 활용)
-        
-        Returns:
-            Dict: 운송 버퍼 상태 정보
-        """
-        buffer_status = self.get_output_buffer_status()
-        return {
-            'transport_buffer': buffer_status,
-            'items_in_buffer': buffer_status['current_count'],
-            'buffer_capacity': buffer_status['capacity'],
-            'transport_blocked': buffer_status['waiting_for_transport'],
-            'batch_info': self.get_batch_status(),
-            'transport_status': self.transport_status,
-            'route': self.route
-        }
+
     
-    def is_transport_blocked(self) -> bool:
-        """
-        운송이 배송 대기로 막혀있는지 확인 (BaseProcess 기능 활용)
-        
-        Returns:
-            bool: 운송이 막혀있으면 True
-        """
-        return self.waiting_for_transport or self.is_output_buffer_full()
+
     
-    def enable_transport_blocking(self, enable: bool = True) -> 'TransportProcess':
-        """
-        운송 blocking 기능 활성화/비활성화 (BaseProcess 기능 활용)
-        
-        Args:
-            enable: blocking 활성화 여부
-            
-        Returns:
-            TransportProcess: 자기 자신 (메서드 체이닝용)
-        """
-        self.enable_output_blocking_feature(enable)
-        return self
+
         
     def set_route(self, route: str):
         """운송 경로 설정"""
@@ -301,25 +326,13 @@ class TransportProcess(BaseProcess):
         """운송 시작"""
         print(f"[{self.process_name}] 운송 시작")
         
-    def clear_transport_queue(self):
-        """
-        운송 대기열 정리 (BaseProcess의 배치 기능 활용)
-        """
-        self.current_batch.clear()
-        print(f"[{self.process_name}] 운송 대기열 정리 완료")
+
         
-    def get_transport_queue_count(self):
-        """
-        운송 대기열 개수 조회 (BaseProcess 기능 활용)
+
         
-        Returns:
-            int: 현재 배치의 아이템 수
+    def 르(self, input_data: Any = None) -> Generator[simpy.Event, None, Any]:
         """
-        return len(self.current_batch)
-        
-    def process_logic(self, input_data: Any = None) -> Generator[simpy.Event, None, Any]:
-        """
-        운송 공정의 핵심 로직 (SimPy generator 방식)
+        운송 공정의 핵심 로직 (SimPy generator 방식) - 현실적인 재고 관리
         
         Args:
             input_data: 입력 데이터 (운송할 제품 정보 + ResourceManager 정보)
@@ -342,6 +355,9 @@ class TransportProcess(BaseProcess):
             original_allocation_id = input_data.get('original_allocation_id')
             requester_id = input_data.get('requester_id')
         
+        # 운송할 아이템들 (적재 시점에 버퍼에서 가져옴)
+        transported_items = []
+        
         # 컨베이어 타입인지 확인
         if self.is_using_conveyor():
             print(f"[시간 {self.env.now:.1f}] {self.process_name} 컨베이어 운송 모드 - transport_time만 사용")
@@ -361,9 +377,25 @@ class TransportProcess(BaseProcess):
         else:
             print(f"[시간 {self.env.now:.1f}] {self.process_name} 일반 운송 모드 - 전체 프로세스 사용")
             
-            # 1. 적재 단계 (loading_time)
+            # 1. 적재 단계 (loading_time) - 🎯 여기서 버퍼에서 실제로 재고를 가져감
             if self.loading_time > 0:
-                print(f"[시간 {self.env.now:.1f}] {self.process_name} 적재 중... (소요시간: {self.loading_time:.1f})")
+                print(f"[시간 {self.env.now:.1f}] {self.process_name} 적재 시작...")
+                
+                # 버퍼가 설정된 경우 실제로 재고를 가져감
+                if self.from_buffer is not None:
+                    print(f"[시간 {self.env.now:.1f}] {self.process_name} {self.from_buffer.name}에서 {self.transport_quantity}개 적재 중...")
+                    
+                    # 실제로 버퍼에서 아이템들을 가져옴 (재고 즉시 감소)
+                    for i in range(self.transport_quantity):
+                        item = yield from self.from_buffer.get()  # 🎯 여기서 재고 감소!
+                        transported_items.append(item)
+                        print(f"[시간 {self.env.now:.1f}] {self.process_name} {self.from_buffer.name}에서 아이템 {i+1}개 적재 완료 (재고 감소)")
+                    
+                    print(f"[시간 {self.env.now:.1f}] {self.process_name} 적재 완료: {len(transported_items)}개 (버퍼 재고 감소됨)")
+                else:
+                    print(f"[시간 {self.env.now:.1f}] {self.process_name} 출발지 버퍼가 설정되지 않음 - 가상 적재")
+                
+                # 적재 시간 소요
                 yield self.env.timeout(self.loading_time)
             
             # 🚛 적재 완료 시점에 ResourceManager에게 알림 전송
@@ -378,9 +410,53 @@ class TransportProcess(BaseProcess):
             print(f"[시간 {self.env.now:.1f}] {self.process_name} 운송 중... (소요시간: {self.transport_time:.1f})")
             yield self.env.timeout(self.transport_time)
             
-            # 3. 하역 단계 (unloading_time)
+            # 3. 하역 단계 (unloading_time) - 🎯 여기서 목적지에 재고를 추가하거나 직접 입력
             if self.unloading_time > 0:
-                print(f"[시간 {self.env.now:.1f}] {self.process_name} 하역 중... (소요시간: {self.unloading_time:.1f})")
+                print(f"[시간 {self.env.now:.1f}] {self.process_name} 하역 시작...")
+                
+                # 목적지가 설정된 경우 실제로 하역 처리
+                if self.to_destination is not None and transported_items:
+                    destination_name = getattr(self.to_destination, 'name', str(self.to_destination))
+                    
+                    # 목적지가 버퍼인 경우 (put 메서드가 있음)
+                    if hasattr(self.to_destination, 'put'):
+                        print(f"[시간 {self.env.now:.1f}] {self.process_name} {destination_name} 버퍼에 {len(transported_items)}개 하역 중...")
+                        
+                        # 실제로 목적지 버퍼에 아이템들을 추가 (재고 즉시 증가)
+                        for i, item in enumerate(transported_items):
+                            yield from self.to_destination.put(item)  # 🎯 여기서 재고 증가!
+                            print(f"[시간 {self.env.now:.1f}] {self.process_name} {destination_name}에 아이템 {i+1}개 하역 완료 (재고 증가)")
+                        
+                        print(f"[시간 {self.env.now:.1f}] {self.process_name} 하역 완료: {len(transported_items)}개 (버퍼 재고 증가됨)")
+                    
+                    # 목적지가 공정인 경우 (직접 입력)
+                    elif hasattr(self.to_destination, 'execute'):
+                        print(f"[시간 {self.env.now:.1f}] {self.process_name} {destination_name} 공정에 {len(transported_items)}개 직접 입력 중...")
+                        
+                        # 각 아이템을 공정에 직접 입력
+                        for i, item in enumerate(transported_items):
+                            # 공정에 직접 아이템을 전달하여 실행
+                            try:
+                                # 공정의 execute 메서드를 호출하여 아이템을 직접 입력
+                                # 이는 공정이 TransportProcess로부터 직접 입력을 받는 방식
+                                print(f"[시간 {self.env.now:.1f}] {self.process_name} {destination_name}에 아이템 {i+1}개 직접 입력 중...")
+                                
+                                # 공정 실행 (아이템을 입력으로 전달)
+                                # 공정은 TransportProcess로부터 받은 아이템을 처리
+                                yield from self.to_destination.execute(item)
+                                
+                                print(f"[시간 {self.env.now:.1f}] {self.process_name} {destination_name}에 아이템 {i+1}개 직접 입력 완료")
+                            except Exception as e:
+                                print(f"[시간 {self.env.now:.1f}] {self.process_name} {destination_name}에 아이템 {i+1}개 입력 실패: {e}")
+                        
+                        print(f"[시간 {self.env.now:.1f}] {self.process_name} 하역 완료: {len(transported_items)}개 (공정 직접 입력됨)")
+                    
+                    else:
+                        print(f"[시간 {self.env.now:.1f}] {self.process_name} 알 수 없는 목적지 타입 - 가상 하역")
+                else:
+                    print(f"[시간 {self.env.now:.1f}] {self.process_name} 목적지가 설정되지 않거나 운송 아이템 없음 - 가상 하역")
+                
+                # 하역 시간 소요
                 yield self.env.timeout(self.unloading_time)
             
             # 4. 대기 단계 (cooldown_time) - 다음 운송 준비
@@ -390,7 +466,7 @@ class TransportProcess(BaseProcess):
         
         print(f"[시간 {self.env.now:.1f}] {self.process_name} 운송 로직 완료")
         
-        return input_data  # 운송된 자원 반환
+        return transported_items if transported_items else input_data  # 운송된 자원 반환
     
     def enable_auto_transport(self, enable: bool = True):
         """

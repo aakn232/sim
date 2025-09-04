@@ -302,8 +302,8 @@ class ProcessPerformanceMonitor:
             metrics['processing_time'] = process_obj.processing_time
         if hasattr(process_obj, 'current_output_count'):
             metrics['current_output_count'] = process_obj.current_output_count
-        if hasattr(process_obj, 'output_buffer_capacity'):
-            metrics['output_buffer_capacity'] = process_obj.output_buffer_capacity
+        if hasattr(process_obj, 'output_store_capacity'):
+            metrics['output_store_capacity'] = process_obj.output_store_capacity
             
         # 배치 처리 메트릭
         if hasattr(process_obj, 'batch_size'):
@@ -324,7 +324,7 @@ class ProcessPerformanceMonitor:
             return "운송_대기"
         elif hasattr(process_obj, 'current_batch') and len(process_obj.current_batch) > 0:
             return "배치_처리중"
-        elif hasattr(process_obj, 'is_output_buffer_full') and process_obj.is_output_buffer_full():
+        elif hasattr(process_obj, 'is_output_store_full') and process_obj.is_output_store_full():
             return "출력_버퍼_가득참"
         else:
             return "대기"
@@ -371,7 +371,7 @@ class ProcessPerformanceMonitor:
                 })
                 
             # 출력 버퍼 가득참 감지
-            if hasattr(process_obj, 'is_output_buffer_full') and process_obj.is_output_buffer_full():
+            if hasattr(process_obj, 'is_output_store_full') and process_obj.is_output_store_full():
                 anomalies.append({
                     'process_id': process_id,
                     'type': 'buffer_full',
@@ -1232,7 +1232,7 @@ class ReportManager:
         # 출력 버퍼 가득참
         if snapshot.current_status == "출력_버퍼_가득참":
             bottlenecks.append({
-                'type': 'output_buffer',
+                'type': 'output_store',
                 'severity': 'high',
                 'message': '출력 버퍼가 가득 차서 처리가 지연됩니다'
             })

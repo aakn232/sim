@@ -65,7 +65,7 @@ class MaterialSupplyManager(BaseProcess):
             resource_id=f"{process_id}_worker",
             name=f"{process_name} 작업자",
             skills=["supply_management"],
-            work_speed=1.0
+            processing_time=1.0
         )
         
         # BaseProcess 초기화
@@ -76,15 +76,15 @@ class MaterialSupplyManager(BaseProcess):
             machines=None,
             workers=[dummy_worker],  # 더미 worker 전달
             processing_time=processing_time,
-            batch_size=1,  # 공급은 배치 처리하지 않음
-            products_per_cycle=1
+            input_resources={"DummyInput": 1},  # 자재보충관리자는 입력 자원이 없지만 더미 값 필요
+            output_resources={"SidePanelSheet": 1, "BackSheet": 1, "TopCoverSheet": 1, "TopPanelSupportSheet": 1}  # 4가지 원자재 공급
         )
         
-        # MaterialSupplyManager는 자동 출력 버퍼가 필요하지 않음 - 비활성화
-        if hasattr(self, 'auto_output_buffer'):
-            # 자동 출력 버퍼를 None으로 설정하여 사용하지 않음
-            self.auto_output_buffer = None
-            print(f"[{self.process_name}] 자동 출력 버퍼 비활성화 (MaterialSupplyManager는 불필요)")
+        # MaterialSupplyManager는 자동 출력 스토어가 필요하지 않음 - 비활성화
+        if hasattr(self, 'output_store'):
+            # 자동 출력 스토어를 None으로 설정하여 사용하지 않음
+            self.output_store = None
+            print(f"[{self.process_name}] 자동 출력 스토어 비활성화 (MaterialSupplyManager는 불필요)")
         
         # MaterialSupplyManager 고유 속성들
         self.report_manager = report_manager or ReportManager(env)

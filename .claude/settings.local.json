@@ -7,7 +7,10 @@
       "Read(src/**)",
       "Read(scenario/**)",
       "WebSearch",
-      "WebFetch(domain:owlready2.readthedocs.io)"
+      "WebFetch(domain:owlready2.readthedocs.io)",
+      "WebFetch(domain:simpy.readthedocs.io)",
+      "WebFetch(domain:realpython.com)",
+      "WebFetch(domain:medium.com)"
     ],
     "deny": [
       "Read(README.md)",
@@ -18,7 +21,7 @@
       "Read(**/__pycache__/**)",
       "Read(visualizations/**)",
       "Read(docs/**)",
-      "Read(자료/**)",
+      "Read(material/**)",
       "Read(swrl_rules.pdf)",
       "Read(.github/**)",
       "Read(.cursor/**)",

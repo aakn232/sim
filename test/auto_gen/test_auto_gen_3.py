@@ -93,14 +93,14 @@ def test_process_builder(object_factory, config_data):
         else:
             print("   ✅ 공정 검증 통과")
         
-        # auto_output_buffer 자동 생성 확인
-        print("   🔍 auto_output_buffer 자동 생성 확인...")
-        auto_buffer_count = 0
+        # output_store 자동 생성 확인
+        print("   🔍 output_store 자동 생성 확인...")
+        output_store_count = 0
         for process_type, process_list in processes.items():
             for process_id, process in process_list.items():
-                if hasattr(process, 'auto_output_buffer') and process.auto_output_buffer:
-                    auto_buffer_count += 1
-        print(f"   ✅ {auto_buffer_count}개의 공정에서 auto_output_buffer 자동 생성됨")
+                if hasattr(process, 'output_store') and process.output_store:
+                    output_store_count += 1
+        print(f"   ✅ {output_store_count}개의 공정에서 output_store 자동 생성됨")
         
         # 공정 카테고리별 그룹화 확인
         process_sequence = process_builder.get_processes_by_category()

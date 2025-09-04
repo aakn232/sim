@@ -56,7 +56,7 @@ def create_pipeline_refrigerator_scenario():
     )
 
     # --- 2. 모든 Resource 생성 (기존과 동일) ---
-    all_resources = create_all_resources(env)
+    all_resources = create_all_resources(env, resource_manager)
 
     # --- 3. 파이프라인 컴포넌트 생성 ---
     pipeline_components = create_pipeline_scenario_components(

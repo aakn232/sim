@@ -8,8 +8,8 @@ process_info:
     description: "4라인 파이프라인 기반 냉장고 제조 시뮬레이션 (자동 출력 버퍼 사용)"
     author: "시뮬레이션 자동생성 시스템"
     created_at: "2025-01-30"
-    auto_output_buffer: true
-    notes: "모든 제조 공정은 자동으로 auto_output_buffer를 생성하여 제품 흐름을 자동화"
+    output_store: true
+    notes: "모든 제조 공정은 자동으로 output_store를 생성하여 제품 흐름을 자동화"
 
   global_config:
     simulation_time: 1000
@@ -217,22 +217,22 @@ process_info:
       - id: "INSPECT_W0"
         name: "품질검사작업자0"
         skills: ["quality_inspection"]
-        work_speed: 1.0
+        processing_time: 1.0
 
       - id: "INSPECT_W1"
         name: "품질검사작업자1"
         skills: ["quality_inspection"]
-        work_speed: 1.0
+        processing_time: 1.0
 
       - id: "INSPECT_W2"
         name: "품질검사작업자2"
         skills: ["quality_inspection"]
-        work_speed: 1.0
+        processing_time: 1.0
 
       - id: "INSPECT_W3"
         name: "품질검사작업자3"
         skills: ["quality_inspection"]
-        work_speed: 1.0
+        processing_time: 1.0
     # 운송 자원 정의
     transports:
       # scenario_resources.py 기준 transport 전체 목록
@@ -657,7 +657,7 @@ process_info:
         machines: ["PRESS_M0"]
         workers: []
         processing_time: 10.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_SIDE_S"
             quantity: 1
@@ -672,7 +672,7 @@ process_info:
         machines: ["PRESS_M0"]
         workers: []
         processing_time: 15.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_SIDE_P"
             quantity: 1
@@ -687,7 +687,7 @@ process_info:
         machines: ["PRESS_M0"]
         workers: []
         processing_time: 8.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_BACK_P"
             quantity: 1
@@ -703,7 +703,7 @@ process_info:
         machines: ["PRESS_M1"]
         workers: []
         processing_time: 10.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_BACK_S"
             quantity: 1
@@ -718,7 +718,7 @@ process_info:
         machines: ["PRESS_M1"]
         workers: []
         processing_time: 15.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_SIDE_P"
             quantity: 1
@@ -733,7 +733,7 @@ process_info:
         machines: ["PRESS_M1"]
         workers: []
         processing_time: 8.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_BACK_P"
             quantity: 1
@@ -749,7 +749,7 @@ process_info:
         machines: ["PRESS_M2"]
         workers: []
         processing_time: 10.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_TOP_S"
             quantity: 1
@@ -764,7 +764,7 @@ process_info:
         machines: ["PRESS_M2"]
         workers: []
         processing_time: 15.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_SIDE_P"
             quantity: 1
@@ -779,7 +779,7 @@ process_info:
         machines: ["PRESS_M2"]
         workers: []
         processing_time: 8.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_BACK_P"
             quantity: 1
@@ -795,7 +795,7 @@ process_info:
         machines: ["PRESS_M3"]
         workers: []
         processing_time: 10.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_SUPPORT_S"
             quantity: 1
@@ -810,7 +810,7 @@ process_info:
         machines: ["PRESS_M3"]
         workers: []
         processing_time: 15.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_SIDE_P"
             quantity: 1
@@ -825,7 +825,7 @@ process_info:
         machines: ["PRESS_M3"]
         workers: []
         processing_time: 8.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_BACK_P"
             quantity: 1
@@ -841,7 +841,7 @@ process_info:
         machines: ["FILLING_M0"]
         workers: []
         processing_time: 50.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_DOOR_SHELL"
             quantity: 1
@@ -856,7 +856,7 @@ process_info:
         machines: ["FILLING_M1"]
         workers: []
         processing_time: 50.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_DOOR_SHELL"
             quantity: 1
@@ -871,7 +871,7 @@ process_info:
         machines: ["FILLING_M2"]
         workers: []
         processing_time: 50.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_DOOR_SHELL"
             quantity: 1
@@ -886,7 +886,7 @@ process_info:
         machines: ["FILLING_M3"]
         workers: []
         processing_time: 50.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_DOOR_SHELL"
             quantity: 1
@@ -902,7 +902,7 @@ process_info:
         machines: ["FINAL_R1"]
         workers: []
         processing_time: 15.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_ASSEMBLED_BODY"
             quantity: 1
@@ -918,7 +918,7 @@ process_info:
         machines: ["FINAL_R1"]
         workers: []
         processing_time: 15.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_HINGE_ATTACHED"
             quantity: 1
@@ -932,7 +932,7 @@ process_info:
         machines: ["FINAL_R1"]
         workers: []
         processing_time: 20.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_DOOR_ATTACHED"
             quantity: 1
@@ -948,7 +948,7 @@ process_info:
         machines: ["FINAL_R1"]
         workers: []
         processing_time: 10.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_FUNCTIONAL_BODY"
             quantity: 1
@@ -962,7 +962,7 @@ process_info:
         machines: ["FINAL_R2"]
         workers: []
         processing_time: 15.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_ASSEMBLED_BODY"
             quantity: 1
@@ -978,7 +978,7 @@ process_info:
         machines: ["FINAL_R2"]
         workers: []
         processing_time: 15.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_HINGE_ATTACHED"
             quantity: 1
@@ -992,7 +992,7 @@ process_info:
         machines: ["FINAL_R2"]
         workers: []
         processing_time: 20.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_DOOR_ATTACHED"
             quantity: 1
@@ -1008,7 +1008,7 @@ process_info:
         machines: ["FINAL_R2"]
         workers: []
         processing_time: 10.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_FUNCTIONAL_BODY"
             quantity: 1
@@ -1022,7 +1022,7 @@ process_info:
         machines: ["FINAL_R3"]
         workers: []
         processing_time: 15.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_ASSEMBLED_BODY"
             quantity: 1
@@ -1038,7 +1038,7 @@ process_info:
         machines: ["FINAL_R3"]
         workers: []
         processing_time: 15.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_HINGE_ATTACHED"
             quantity: 1
@@ -1052,7 +1052,7 @@ process_info:
         machines: ["FINAL_R3"]
         workers: []
         processing_time: 20.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_DOOR_ATTACHED"
             quantity: 1
@@ -1068,7 +1068,7 @@ process_info:
         machines: ["FINAL_R3"]
         workers: []
         processing_time: 10.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_FUNCTIONAL_BODY"
             quantity: 1
@@ -1082,7 +1082,7 @@ process_info:
         machines: ["FINAL_R3"]
         workers: []
         processing_time: 15.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_ASSEMBLED_BODY"
             quantity: 1
@@ -1098,7 +1098,7 @@ process_info:
         machines: ["FINAL_R3"]
         workers: []
         processing_time: 15.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_HINGE_ATTACHED"
             quantity: 1
@@ -1112,7 +1112,7 @@ process_info:
         machines: ["FINAL_R3"]
         workers: []
         processing_time: 20.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_DOOR_ATTACHED"
             quantity: 1
@@ -1128,7 +1128,7 @@ process_info:
         machines: ["FINAL_R3"]
         workers: []
         processing_time: 10.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_FUNCTIONAL_BODY"
             quantity: 1
@@ -1145,7 +1145,7 @@ process_info:
         machines: ["ASSEMBLY_R0"]
         workers: []
         processing_time: 25.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_TOP_P"
             quantity: 1
@@ -1159,7 +1159,7 @@ process_info:
         machines: ["ASSEMBLY_R1"]
         workers: []
         processing_time: 25.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_TOP_P"
             quantity: 1
@@ -1173,7 +1173,7 @@ process_info:
         machines: ["ASSEMBLY_R2"]
         workers: []
         processing_time: 25.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_TOP_P"
             quantity: 1
@@ -1187,7 +1187,7 @@ process_info:
         machines: ["ASSEMBLY_R3"]
         workers: []
         processing_time: 25.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_TOP_P"
             quantity: 1
@@ -1202,7 +1202,7 @@ process_info:
         machines: ["FINAL_R0"]
         workers: []
         processing_time: 20.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_FOAMED_DOOR_SHELL"
             quantity: 1
@@ -1218,7 +1218,7 @@ process_info:
         machines: ["FINAL_R1"]
         workers: []
         processing_time: 20.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_FOAMED_DOOR_SHELL"
             quantity: 1
@@ -1234,7 +1234,7 @@ process_info:
         machines: ["FINAL_R2"]
         workers: []
         processing_time: 20.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_FOAMED_DOOR_SHELL"
             quantity: 1
@@ -1250,7 +1250,7 @@ process_info:
         machines: ["FINAL_R3"]
         workers: []
         processing_time: 20.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_FOAMED_DOOR_SHELL"
             quantity: 1
@@ -1268,7 +1268,7 @@ process_info:
         machines: ["INSPECT_M0"]
         workers: []
         processing_time: 20.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_FINISHED"
             quantity: 1
@@ -1282,7 +1282,7 @@ process_info:
         machines: ["INSPECT_M1"]
         workers: []
         processing_time: 20.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_FINISHED"
             quantity: 1
@@ -1296,7 +1296,7 @@ process_info:
         machines: ["INSPECT_M2"]
         workers: []
         processing_time: 20.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_FINISHED"
             quantity: 1
@@ -1310,7 +1310,7 @@ process_info:
         machines: ["INSPECT_M3"]
         workers: []
         processing_time: 20.0
-        batch_size: 1
+
         input_resources:
           - product_id: "R_FINISHED"
             quantity: 1
@@ -1320,445 +1320,445 @@ process_info:
 
     # 운송 공정들
     transport_processes:
-      # 자재 보충 운송
+      # 자재 보충 운송 (창고 → 팰릿 버퍼)
       - id: "T_REPLENISH_SIDE"
-        name: "ReplenishTransport_Side"
+        name: "창고→사이드팰릿보충운송"
         process_type: "TRANSPORT"
         transports: ["AGV_WH_SIDE"]
         loading_time: 1.0
         transport_time: 3.0
         unloading_time: 1.0
         cooldown_time: 0.5
-        from_location: "WAREHOUSE"
-        to_location: "PRODUCTION_FLOOR"
+        from_location: null  # 창고에서 자재 생성
+        to_location: "PALLET_SIDE"  # 사이드팰릿 버퍼로
 
       - id: "T_REPLENISH_BACK"
-        name: "ReplenishTransport_Back"
+        name: "창고→백시트팰릿보충운송"
         process_type: "TRANSPORT"
         transports: ["AGV_WH_BACK"]
         loading_time: 1.0
         transport_time: 3.0
         unloading_time: 1.0
         cooldown_time: 0.5
-        from_location: "WAREHOUSE"
-        to_location: "PRODUCTION_FLOOR"
+        from_location: null  # 창고에서 자재 생성
+        to_location: "PALLET_BACK"  # 백시트팰릿 버퍼로
 
       - id: "T_REPLENISH_TOP"
-        name: "ReplenishTransport_Top"
+        name: "창고→탑커버팰릿보충운송"
         process_type: "TRANSPORT"
         transports: ["AGV_WH_TOP"]
         loading_time: 1.0
         transport_time: 3.0
         unloading_time: 1.0
         cooldown_time: 0.5
-        from_location: "WAREHOUSE"
-        to_location: "PRODUCTION_FLOOR"
+        from_location: null  # 창고에서 자재 생성
+        to_location: "PALLET_TOP"  # 탑커버팰릿 버퍼로
 
       - id: "T_REPLENISH_LOWER"
-        name: "ReplenishTransport_Lower"
+        name: "창고→로워커버팰릿보충운송"
         process_type: "TRANSPORT"
         transports: ["AGV_WH_LOWER"]
         loading_time: 1.0
         transport_time: 3.0
         unloading_time: 1.0
         cooldown_time: 0.5
-        from_location: "WAREHOUSE"
-        to_location: "PRODUCTION_FLOOR"
+        from_location: null  # 창고에서 자재 생성
+        to_location: "PALLET_LOWER"  # 로워커버팰릿 버퍼로
 
-      # Unit1 내부 운송 (라인별)
-      - id: "T_U1_L0_BLANK_DRAW"
-        name: "Unit1_L0_BlankToDraw"
+      # Unit1 내부 운송 (라인별) - 자동 출력 버퍼 사용
+      - id: "T_U1_L0_BD_RM"
+        name: "Unit1-라인0-Blanking→Drawing-RM운송"
+        process_type: "TRANSPORT"
+        transports: ["CONV_U1_L0_0"]
+        loading_time: 0.0
+        transport_time: 2.0
+        unloading_time: 0.0
+        cooldown_time: 0.0
+        from_location: "P_BLANK_0_output_store"  # blanking 자동 출력 버퍼
+        to_location: "P_DRAW_0"  # drawing 공정으로
+
+      - id: "T_U1_L0_DP_RM"
+        name: "Unit1-라인0-Drawing→Piercing-RM운송"
         process_type: "TRANSPORT"
         transports: ["CONV_U1_L0_1"]
         loading_time: 0.0
         transport_time: 2.0
         unloading_time: 0.0
         cooldown_time: 0.0
-        from_location: "BLANK_0"
-        to_location: "DRAW_0"
+        from_location: "P_DRAW_0_output_store"  # drawing 자동 출력 버퍼
+        to_location: "P_PIERCE_0"  # piercing 공정으로
 
-      - id: "T_U1_L0_DRAW_PIERCE"
-        name: "Unit1_L0_DrawToPierce"
+      - id: "T_U1_L1_BD_RM"
+        name: "Unit1-라인1-Blanking→Drawing-RM운송"
         process_type: "TRANSPORT"
-        transports: ["CONV_U1_L0_1"]
+        transports: ["CONV_U1_L1_0"]
         loading_time: 0.0
         transport_time: 2.0
         unloading_time: 0.0
         cooldown_time: 0.0
-        from_location: "DRAW_0"
-        to_location: "PIERCE_0"
+        from_location: "P_BLANK_1_output_store"
+        to_location: "P_DRAW_1"
 
-      - id: "T_U1_L1_BLANK_DRAW"
-        name: "Unit1_L1_BlankToDraw"
-        process_type: "TRANSPORT"
-        transports: ["CONV_U1_L1_1"]
-        loading_time: 0.0
-        transport_time: 2.0
-        unloading_time: 0.0
-        cooldown_time: 0.0
-        from_location: "BLANK_1"
-        to_location: "DRAW_1"
-
-      - id: "T_U1_L1_DRAW_PIERCE"
-        name: "Unit1_L1_DrawToPierce"
+      - id: "T_U1_L1_DP_RM"
+        name: "Unit1-라인1-Drawing→Piercing-RM운송"
         process_type: "TRANSPORT"
         transports: ["CONV_U1_L1_1"]
         loading_time: 0.0
         transport_time: 2.0
         unloading_time: 0.0
         cooldown_time: 0.0
-        from_location: "DRAW_1"
-        to_location: "PIERCE_1"
+        from_location: "P_DRAW_1_output_store"
+        to_location: "P_PIERCE_1"
 
-      - id: "T_U1_L2_BLANK_DRAW"
-        name: "Unit1_L2_BlankToDraw"
+      - id: "T_U1_L2_BD_RM"
+        name: "Unit1-라인2-Blanking→Drawing-RM운송"
+        process_type: "TRANSPORT"
+        transports: ["CONV_U1_L2_0"]
+        loading_time: 0.0
+        transport_time: 2.0
+        unloading_time: 0.0
+        cooldown_time: 0.0
+        from_location: "P_BLANK_2_output_store"
+        to_location: "P_DRAW_2"
+
+      - id: "T_U1_L2_DP_RM"
+        name: "Unit1-라인2-Drawing→Piercing-RM운송"
         process_type: "TRANSPORT"
         transports: ["CONV_U1_L2_1"]
         loading_time: 0.0
         transport_time: 2.0
         unloading_time: 0.0
         cooldown_time: 0.0
-        from_location: "BLANK_2"
-        to_location: "DRAW_2"
+        from_location: "P_DRAW_2_output_store"
+        to_location: "P_PIERCE_2"
 
-      - id: "T_U1_L2_DRAW_PIERCE"
-        name: "Unit1_L2_DrawToPierce"
+      - id: "T_U1_L3_BD_RM"
+        name: "Unit1-라인3-Blanking→Drawing-RM운송"
         process_type: "TRANSPORT"
-        transports: ["CONV_U1_L2_1"]
+        transports: ["CONV_U1_L3_0"]
         loading_time: 0.0
         transport_time: 2.0
         unloading_time: 0.0
         cooldown_time: 0.0
-        from_location: "DRAW_2"
-        to_location: "PIERCE_2"
+        from_location: "P_BLANK_3_output_store"
+        to_location: "P_DRAW_3"
 
-      - id: "T_U1_L3_BLANK_DRAW"
-        name: "Unit1_L3_BlankToDraw"
-        process_type: "TRANSPORT"
-        transports: ["CONV_U1_L3_1"]
-        loading_time: 0.0
-        transport_time: 2.0
-        unloading_time: 0.0
-        cooldown_time: 0.0
-        from_location: "BLANK_3"
-        to_location: "DRAW_3"
-
-      - id: "T_U1_L3_DRAW_PIERCE"
-        name: "Unit1_L3_DrawToPierce"
+      - id: "T_U1_L3_DP_RM"
+        name: "Unit1-라인3-Drawing→Piercing-RM운송"
         process_type: "TRANSPORT"
         transports: ["CONV_U1_L3_1"]
         loading_time: 0.0
         transport_time: 2.0
         unloading_time: 0.0
         cooldown_time: 0.0
-        from_location: "DRAW_3"
-        to_location: "PIERCE_3"
+        from_location: "P_DRAW_3_output_store"
+        to_location: "P_PIERCE_3"
 
-      # Unit 간 운송 (라인별)
-      - id: "T_U1_B1_L0"
-        name: "Unit1_Buffer1_L0"
+      # Unit 간 운송 (라인별) - 자동 출력 버퍼 사용
+      - id: "T_U1_B1_L0_RM"
+        name: "Unit1→Buffer1-라인0-RM운송"
         process_type: "TRANSPORT"
         transports: ["AGV_U1_B1_L0"]
         loading_time: 1.0
         transport_time: 3.0
         unloading_time: 1.0
         cooldown_time: 0.5
-        from_location: "PIERCE_0"
-        to_location: "BUFFER1_L0"
+        from_location: "P_PIERCE_0_output_store"  # piercing 자동 출력 버퍼
+        to_location: "BUFFER1_L0"  # Buffer1로
 
-      - id: "T_B1_ASSY_L0"
-        name: "Buffer1_Assembly_L0"
+      - id: "T_B1_ASSY_L0_RM"
+        name: "Buffer1→조립-라인0-RM운송"
         process_type: "TRANSPORT"
         transports: ["AGV_B1_ASSY_L0"]
         loading_time: 1.0
         transport_time: 3.0
         unloading_time: 1.0
         cooldown_time: 0.5
-        from_location: "BUFFER1_L0"
-        to_location: "DOOR_ASSY_0"
+        from_location: "BUFFER1_L0"  # Buffer1에서
+        to_location: "P_DOOR_ASSY_0"  # door_assembly 공정으로
 
-      - id: "T_ASSY_B2_L0"
-        name: "Assembly_Buffer2_L0"
+      - id: "T_ASSY_B2_L0_RM"
+        name: "조립→Buffer2-라인0-RM운송"
         process_type: "TRANSPORT"
         transports: ["AGV_ASSY_B2_L0"]
         loading_time: 1.0
         transport_time: 3.0
         unloading_time: 1.0
         cooldown_time: 0.5
-        from_location: "DOOR_ASSY_0"
-        to_location: "BUFFER2_L0"
+        from_location: "P_DOOR_ASSY_0_output_store"  # door_assembly 자동 출력 버퍼
+        to_location: "BUFFER2_L0"  # Buffer2로
 
-      - id: "T_B2_FILL_L0"
-        name: "Buffer2_Filling_L0"
+      - id: "T_B2_FILL_L0_RM"
+        name: "Buffer2→충진-라인0-RM운송"
         process_type: "TRANSPORT"
         transports: ["AGV_B2_FILL_L0"]
         loading_time: 1.0
         transport_time: 3.0
         unloading_time: 1.0
         cooldown_time: 0.5
-        from_location: "BUFFER2_L0"
-        to_location: "FOAM_0"
+        from_location: "BUFFER2_L0"  # Buffer2에서
+        to_location: "P_FOAM_0"  # foam_filling 공정으로
 
-      - id: "T_FILL_B3_L0"
-        name: "Filling_Buffer3_L0"
+      - id: "T_FILL_B3_L0_RM"
+        name: "충진→Buffer3-라인0-RM운송"
         process_type: "TRANSPORT"
         transports: ["AGV_FILL_B3_L0"]
         loading_time: 1.0
         transport_time: 3.0
         unloading_time: 1.0
         cooldown_time: 0.5
-        from_location: "FOAM_0"
-        to_location: "BUFFER3_L0"
+        from_location: "P_FOAM_0_output_store"  # foam_filling 자동 출력 버퍼
+        to_location: "BUFFER3_L0"  # Buffer3으로
 
-      - id: "T_B3_U3_L0"
-        name: "Buffer3_Unit3_L0"
+      - id: "T_B3_U3_L0_RM"
+        name: "Buffer3→Unit3-라인0-RM운송"
         process_type: "TRANSPORT"
         transports: ["AGV_B3_U3_L0"]
         loading_time: 1.0
         transport_time: 3.0
         unloading_time: 1.0
         cooldown_time: 0.5
-        from_location: "BUFFER3_L0"
-        to_location: "MAIN_ASSY_0"
+        from_location: "BUFFER3_L0"  # Buffer3에서
+        to_location: "P_MAIN_ASSY_0"  # main_assy 공정으로
 
-      # Unit3 내부 운송 (라인별)
-      - id: "T_U3_L0_MAIN_HINGE"
-        name: "Unit3_L0_MainToHinge"
+      # Unit3 내부 운송 (라인별) - 자동 출력 버퍼 사용
+      - id: "T_U3_L0_MH_RM"
+        name: "Unit3-라인0-본체조립→힌지결합-RM운송"
         process_type: "TRANSPORT"
         transports: ["CONV_U3_L0_0"]
         loading_time: 0.0
         transport_time: 1.5
         unloading_time: 0.0
         cooldown_time: 0.0
-        from_location: "MAIN_ASSY_0"
-        to_location: "HINGE_0"
+        from_location: "P_MAIN_ASSY_0_output_store"  # main_assy 자동 출력 버퍼
+        to_location: "P_HINGE_0"  # hinge_inst 공정으로
 
-      - id: "T_U3_L0_HINGE_DOOR"
-        name: "Unit3_L0_HingeToDoor"
+      - id: "T_U3_L0_HD_RM"
+        name: "Unit3-라인0-힌지결합→도어결합-RM운송"
         process_type: "TRANSPORT"
         transports: ["CONV_U3_L0_1"]
         loading_time: 0.0
         transport_time: 1.5
         unloading_time: 0.0
         cooldown_time: 0.0
-        from_location: "HINGE_0"
-        to_location: "DOOR_INST_0"
+        from_location: "P_HINGE_0_output_store"  # hinge_inst 자동 출력 버퍼
+        to_location: "P_DOOR_INST_0"  # door_inst 공정으로
 
-      - id: "T_U3_L0_DOOR_FUNC"
-        name: "Unit3_L0_DoorToFunc"
+      - id: "T_U3_L0_DF_RM"
+        name: "Unit3-라인0-도어결합→기능부품결합-RM운송"
         process_type: "TRANSPORT"
         transports: ["CONV_U3_L0_2"]
         loading_time: 0.0
         transport_time: 1.5
         unloading_time: 0.0
         cooldown_time: 0.0
-        from_location: "DOOR_INST_0"
-        to_location: "FUNC_0"
+        from_location: "P_DOOR_INST_0_output_store"  # door_inst 자동 출력 버퍼
+        to_location: "P_FUNC_0"  # func_inst 공정으로
 
-      - id: "T_U3_L0_FUNC_FINISH"
-        name: "Unit3_L0_FuncToFinish"
+      - id: "T_U3_L0_FF_RM"
+        name: "Unit3-라인0-기능부품결합→최종마감-RM운송"
         process_type: "TRANSPORT"
         transports: ["CONV_U3_L0_3"]
         loading_time: 0.0
         transport_time: 1.5
         unloading_time: 0.0
         cooldown_time: 0.0
-        from_location: "FUNC_0"
-        to_location: "FINISH_0"
+        from_location: "P_FUNC_0_output_store"  # func_inst 자동 출력 버퍼
+        to_location: "P_FINISH_0"  # finishing 공정으로
 
-      - id: "T_U3_L0_FINISH_INSPECT"
-        name: "Unit3_L0_FinishToInspect"
+      - id: "T_U3_L0_FI_RM"
+        name: "Unit3-라인0-최종마감→품질검사-RM운송"
         process_type: "TRANSPORT"
         transports: ["CONV_U3_L0_4"]
         loading_time: 0.0
         transport_time: 1.5
         unloading_time: 0.0
         cooldown_time: 0.0
-        from_location: "FINISH_0"
-        to_location: "INSPECT_0"
+        from_location: "P_FINISH_0_output_store"  # finishing 자동 출력 버퍼
+        to_location: "P_INSPECT_0"  # inspection 공정으로
 
-      # 라인1 Unit3 내부 운송
-      - id: "T_U3_L1_MAIN_HINGE"
-        name: "Unit3_L1_MainToHinge"
+      # 라인1 Unit3 내부 운송 - 자동 출력 버퍼 사용
+      - id: "T_U3_L1_MH_RM"
+        name: "Unit3-라인1-본체조립→힌지결합-RM운송"
         process_type: "TRANSPORT"
         transports: ["CONV_U3_L1_0"]
         loading_time: 0.0
         transport_time: 1.5
         unloading_time: 0.0
         cooldown_time: 0.0
-        from_location: "MAIN_ASSY_1"
-        to_location: "HINGE_1"
+        from_location: "P_MAIN_ASSY_1_output_store"
+        to_location: "P_HINGE_1"
 
-      - id: "T_U3_L1_HINGE_DOOR"
-        name: "Unit3_L1_HingeToDoor"
+      - id: "T_U3_L1_HD_RM"
+        name: "Unit3-라인1-힌지결합→도어결합-RM운송"
         process_type: "TRANSPORT"
         transports: ["CONV_U3_L1_1"]
         loading_time: 0.0
         transport_time: 1.5
         unloading_time: 0.0
         cooldown_time: 0.0
-        from_location: "HINGE_1"
-        to_location: "DOOR_INST_1"
+        from_location: "P_HINGE_1_output_store"
+        to_location: "P_DOOR_INST_1"
 
-      - id: "T_U3_L1_DOOR_FUNC"
-        name: "Unit3_L1_DoorToFunc"
+      - id: "T_U3_L1_DF_RM"
+        name: "Unit3-라인1-도어결합→기능부품결합-RM운송"
         process_type: "TRANSPORT"
         transports: ["CONV_U3_L1_2"]
         loading_time: 0.0
         transport_time: 1.5
         unloading_time: 0.0
         cooldown_time: 0.0
-        from_location: "DOOR_INST_1"
-        to_location: "FUNC_1"
+        from_location: "P_DOOR_INST_1_output_store"
+        to_location: "P_FUNC_1"
 
-      - id: "T_U3_L1_FUNC_FINISH"
-        name: "Unit3_L1_FuncToFinish"
+      - id: "T_U3_L1_FF_RM"
+        name: "Unit3-라인1-기능부품결합→최종마감-RM운송"
         process_type: "TRANSPORT"
         transports: ["CONV_U3_L1_3"]
         loading_time: 0.0
         transport_time: 1.5
         unloading_time: 0.0
         cooldown_time: 0.0
-        from_location: "FUNC_1"
-        to_location: "FINISH_1"
+        from_location: "P_FUNC_1_output_store"
+        to_location: "P_FINISH_1"
 
-      - id: "T_U3_L1_FINISH_INSPECT"
-        name: "Unit3_L1_FinishToInspect"
+      - id: "T_U3_L1_FI_RM"
+        name: "Unit3-라인1-최종마감→품질검사-RM운송"
         process_type: "TRANSPORT"
         transports: ["CONV_U3_L1_4"]
         loading_time: 0.0
         transport_time: 1.5
         unloading_time: 0.0
         cooldown_time: 0.0
-        from_location: "FINISH_1"
-        to_location: "INSPECT_1"
+        from_location: "P_FINISH_1_output_store"
+        to_location: "P_INSPECT_1"
 
-      # 라인2 Unit3 내부 운송
-      - id: "T_U3_L2_MAIN_HINGE"
-        name: "Unit3_L2_MainToHinge"
+      # 라인2 Unit3 내부 운송 - 자동 출력 버퍼 사용
+      - id: "T_U3_L2_MH_RM"
+        name: "Unit3-라인2-본체조립→힌지결합-RM운송"
         process_type: "TRANSPORT"
         transports: ["CONV_U3_L2_0"]
         loading_time: 0.0
         transport_time: 1.5
         unloading_time: 0.0
         cooldown_time: 0.0
-        from_location: "MAIN_ASSY_2"
-        to_location: "HINGE_2"
+        from_location: "P_MAIN_ASSY_2_output_store"
+        to_location: "P_HINGE_2"
 
-      - id: "T_U3_L2_HINGE_DOOR"
-        name: "Unit3_L2_HingeToDoor"
+      - id: "T_U3_L2_HD_RM"
+        name: "Unit3-라인2-힌지결합→도어결합-RM운송"
         process_type: "TRANSPORT"
         transports: ["CONV_U3_L2_1"]
         loading_time: 0.0
         transport_time: 1.5
         unloading_time: 0.0
         cooldown_time: 0.0
-        from_location: "HINGE_2"
-        to_location: "DOOR_INST_2"
+        from_location: "P_HINGE_2_output_store"
+        to_location: "P_DOOR_INST_2"
 
-      - id: "T_U3_L2_DOOR_FUNC"
-        name: "Unit3_L2_DoorToFunc"
+      - id: "T_U3_L2_DF_RM"
+        name: "Unit3-라인2-도어결합→기능부품결합-RM운송"
         process_type: "TRANSPORT"
         transports: ["CONV_U3_L2_2"]
         loading_time: 0.0
         transport_time: 1.5
         unloading_time: 0.0
         cooldown_time: 0.0
-        from_location: "DOOR_INST_2"
-        to_location: "FUNC_2"
+        from_location: "P_DOOR_INST_2_output_store"
+        to_location: "P_FUNC_2"
 
-      - id: "T_U3_L2_FUNC_FINISH"
-        name: "Unit3_L2_FuncToFinish"
+      - id: "T_U3_L2_FF_RM"
+        name: "Unit3-라인2-기능부품결합→최종마감-RM운송"
         process_type: "TRANSPORT"
         transports: ["CONV_U3_L2_3"]
         loading_time: 0.0
         transport_time: 1.5
         unloading_time: 0.0
         cooldown_time: 0.0
-        from_location: "FUNC_2"
-        to_location: "FINISH_2"
+        from_location: "P_FUNC_2_output_store"
+        to_location: "P_FINISH_2"
 
-      - id: "T_U3_L2_FINISH_INSPECT"
-        name: "Unit3_L2_FinishToInspect"
+      - id: "T_U3_L2_FI_RM"
+        name: "Unit3-라인2-최종마감→품질검사-RM운송"
         process_type: "TRANSPORT"
         transports: ["CONV_U3_L2_4"]
         loading_time: 0.0
         transport_time: 1.5
         unloading_time: 0.0
         cooldown_time: 0.0
-        from_location: "FINISH_2"
-        to_location: "INSPECT_2"
+        from_location: "P_FINISH_2_output_store"
+        to_location: "P_INSPECT_2"
 
-      # 라인3 Unit3 내부 운송
-      - id: "T_U3_L3_MAIN_HINGE"
-        name: "Unit3_L3_MainToHinge"
+      # 라인3 Unit3 내부 운송 - 자동 출력 버퍼 사용
+      - id: "T_U3_L3_MH_RM"
+        name: "Unit3-라인3-본체조립→힌지결합-RM운송"
         process_type: "TRANSPORT"
         transports: ["CONV_U3_L3_0"]
         loading_time: 0.0
         transport_time: 1.5
         unloading_time: 0.0
         cooldown_time: 0.0
-        from_location: "MAIN_ASSY_3"
-        to_location: "HINGE_3"
+        from_location: "P_MAIN_ASSY_3_output_store"
+        to_location: "P_HINGE_3"
 
-      - id: "T_U3_L3_HINGE_DOOR"
-        name: "Unit3_L3_HingeToDoor"
+      - id: "T_U3_L3_HD_RM"
+        name: "Unit3-라인3-힌지결합→도어결합-RM운송"
         process_type: "TRANSPORT"
         transports: ["CONV_U3_L3_1"]
         loading_time: 0.0
         transport_time: 1.5
         unloading_time: 0.0
         cooldown_time: 0.0
-        from_location: "HINGE_3"
-        to_location: "DOOR_INST_3"
+        from_location: "P_HINGE_3_output_store"
+        to_location: "P_DOOR_INST_3"
 
-      - id: "T_U3_L3_DOOR_FUNC"
-        name: "Unit3_L3_DoorToFunc"
+      - id: "T_U3_L3_DF_RM"
+        name: "Unit3-라인3-도어결합→기능부품결합-RM운송"
         process_type: "TRANSPORT"
         transports: ["CONV_U3_L3_2"]
         loading_time: 0.0
         transport_time: 1.5
         unloading_time: 0.0
         cooldown_time: 0.0
-        from_location: "DOOR_INST_3"
-        to_location: "FUNC_3"
+        from_location: "P_DOOR_INST_3_output_store"
+        to_location: "P_FUNC_3"
 
-      - id: "T_U3_L3_FUNC_FINISH"
-        name: "Unit3_L3_FuncToFinish"
+      - id: "T_U3_L3_FF_RM"
+        name: "Unit3-라인3-기능부품결합→최종마감-RM운송"
         process_type: "TRANSPORT"
         transports: ["CONV_U3_L3_3"]
         loading_time: 0.0
         transport_time: 1.5
         unloading_time: 0.0
         cooldown_time: 0.0
-        from_location: "FUNC_3"
-        to_location: "FINISH_3"
+        from_location: "P_FUNC_3_output_store"
+        to_location: "P_FINISH_3"
 
-      - id: "T_U3_L3_FINISH_INSPECT"
-        name: "Unit3_L3_FinishToInspect"
+      - id: "T_U3_L3_FI_RM"
+        name: "Unit3-라인3-최종마감→품질검사-RM운송"
         process_type: "TRANSPORT"
         transports: ["CONV_U3_L3_4"]
         loading_time: 0.0
         transport_time: 1.5
         unloading_time: 0.0
         cooldown_time: 0.0
-        from_location: "FINISH_3"
-        to_location: "INSPECT_3"
+        from_location: "P_FINISH_3_output_store"
+        to_location: "P_INSPECT_3"
 
-      # 라인1 Unit 간 운송
-      - id: "T_U1_B1_L1"
-        name: "Unit1_Buffer1_L1"
+      # 라인1 Unit 간 운송 - 자동 출력 버퍼 사용
+      - id: "T_U1_B1_L1_RM"
+        name: "Unit1→Buffer1-라인1-RM운송"
         process_type: "TRANSPORT"
         transports: ["AGV_U1_B1_L1"]
         loading_time: 1.0
         transport_time: 3.0
         unloading_time: 1.0
         cooldown_time: 0.5
-        from_location: "PIERCE_1"
+        from_location: "P_PIERCE_1_output_store"
         to_location: "BUFFER1_L1"
 
-      - id: "T_B1_ASSY_L1"
-        name: "Buffer1_Assembly_L1"
+      - id: "T_B1_ASSY_L1_RM"
+        name: "Buffer1→조립-라인1-RM운송"
         process_type: "TRANSPORT"
         transports: ["AGV_B1_ASSY_L1"]
         loading_time: 1.0
@@ -1766,21 +1766,21 @@ process_info:
         unloading_time: 1.0
         cooldown_time: 0.5
         from_location: "BUFFER1_L1"
-        to_location: "DOOR_ASSY_1"
+        to_location: "P_DOOR_ASSY_1"
 
-      - id: "T_ASSY_B2_L1"
-        name: "Assembly_Buffer2_L1"
+      - id: "T_ASSY_B2_L1_RM"
+        name: "조립→Buffer2-라인1-RM운송"
         process_type: "TRANSPORT"
         transports: ["AGV_ASSY_B2_L1"]
         loading_time: 1.0
         transport_time: 3.0
         unloading_time: 1.0
         cooldown_time: 0.5
-        from_location: "DOOR_ASSY_1"
+        from_location: "P_DOOR_ASSY_1_output_store"
         to_location: "BUFFER2_L1"
 
-      - id: "T_B2_FILL_L1"
-        name: "Buffer2_Filling_L1"
+      - id: "T_B2_FILL_L1_RM"
+        name: "Buffer2→충진-라인1-RM운송"
         process_type: "TRANSPORT"
         transports: ["AGV_B2_FILL_L1"]
         loading_time: 1.0
@@ -1788,21 +1788,21 @@ process_info:
         unloading_time: 1.0
         cooldown_time: 0.5
         from_location: "BUFFER2_L1"
-        to_location: "FOAM_1"
+        to_location: "P_FOAM_1"
 
-      - id: "T_FILL_B3_L1"
-        name: "Filling_Buffer3_L1"
+      - id: "T_FILL_B3_L1_RM"
+        name: "충진→Buffer3-라인1-RM운송"
         process_type: "TRANSPORT"
         transports: ["AGV_FILL_B3_L1"]
         loading_time: 1.0
         transport_time: 3.0
         unloading_time: 1.0
         cooldown_time: 0.5
-        from_location: "FOAM_1"
+        from_location: "P_FOAM_1_output_store"
         to_location: "BUFFER3_L1"
 
-      - id: "T_B3_U3_L1"
-        name: "Buffer3_Unit3_L1"
+      - id: "T_B3_U3_L1_RM"
+        name: "Buffer3→Unit3-라인1-RM운송"
         process_type: "TRANSPORT"
         transports: ["AGV_B3_U3_L1"]
         loading_time: 1.0
@@ -1810,22 +1810,22 @@ process_info:
         unloading_time: 1.0
         cooldown_time: 0.5
         from_location: "BUFFER3_L1"
-        to_location: "MAIN_ASSY_1"
+        to_location: "P_MAIN_ASSY_1"
 
-      # 라인2 Unit 간 운송
-      - id: "T_U1_B1_L2"
-        name: "Unit1_Buffer1_L2"
+      # 라인2 Unit 간 운송 - 자동 출력 버퍼 사용
+      - id: "T_U1_B1_L2_RM"
+        name: "Unit1→Buffer1-라인2-RM운송"
         process_type: "TRANSPORT"
         transports: ["AGV_U1_B1_L2"]
         loading_time: 1.0
         transport_time: 3.0
         unloading_time: 1.0
         cooldown_time: 0.5
-        from_location: "PIERCE_2"
+        from_location: "P_PIERCE_2_output_store"
         to_location: "BUFFER1_L2"
 
-      - id: "T_B1_ASSY_L2"
-        name: "Buffer1_Assembly_L2"
+      - id: "T_B1_ASSY_L2_RM"
+        name: "Buffer1→조립-라인2-RM운송"
         process_type: "TRANSPORT"
         transports: ["AGV_B1_ASSY_L2"]
         loading_time: 1.0
@@ -1833,21 +1833,21 @@ process_info:
         unloading_time: 1.0
         cooldown_time: 0.5
         from_location: "BUFFER1_L2"
-        to_location: "DOOR_ASSY_2"
+        to_location: "P_DOOR_ASSY_2"
 
-      - id: "T_ASSY_B2_L2"
-        name: "Assembly_Buffer2_L2"
+      - id: "T_ASSY_B2_L2_RM"
+        name: "조립→Buffer2-라인2-RM운송"
         process_type: "TRANSPORT"
         transports: ["AGV_ASSY_B2_L2"]
         loading_time: 1.0
         transport_time: 3.0
         unloading_time: 1.0
         cooldown_time: 0.5
-        from_location: "DOOR_ASSY_2"
+        from_location: "P_DOOR_ASSY_2_output_store"
         to_location: "BUFFER2_L2"
 
-      - id: "T_B2_FILL_L2"
-        name: "Buffer2_Filling_L2"
+      - id: "T_B2_FILL_L2_RM"
+        name: "Buffer2→충진-라인2-RM운송"
         process_type: "TRANSPORT"
         transports: ["AGV_B2_FILL_L2"]
         loading_time: 1.0
@@ -1855,21 +1855,21 @@ process_info:
         unloading_time: 1.0
         cooldown_time: 0.5
         from_location: "BUFFER2_L2"
-        to_location: "FOAM_2"
+        to_location: "P_FOAM_2"
 
-      - id: "T_FILL_B3_L2"
-        name: "Filling_Buffer3_L2"
+      - id: "T_FILL_B3_L2_RM"
+        name: "충진→Buffer3-라인2-RM운송"
         process_type: "TRANSPORT"
         transports: ["AGV_FILL_B3_L2"]
         loading_time: 1.0
         transport_time: 3.0
         unloading_time: 1.0
         cooldown_time: 0.5
-        from_location: "FOAM_2"
+        from_location: "P_FOAM_2_output_store"
         to_location: "BUFFER3_L2"
 
-      - id: "T_B3_U3_L2"
-        name: "Buffer3_Unit3_L2"
+      - id: "T_B3_U3_L2_RM"
+        name: "Buffer3→Unit3-라인2-RM운송"
         process_type: "TRANSPORT"
         transports: ["AGV_B3_U3_L2"]
         loading_time: 1.0
@@ -1877,22 +1877,22 @@ process_info:
         unloading_time: 1.0
         cooldown_time: 0.5
         from_location: "BUFFER3_L2"
-        to_location: "MAIN_ASSY_2"
+        to_location: "P_MAIN_ASSY_2"
 
-      # 라인3 Unit 간 운송
-      - id: "T_U1_B1_L3"
-        name: "Unit1_Buffer1_L3"
+      # 라인3 Unit 간 운송 - 자동 출력 버퍼 사용
+      - id: "T_U1_B1_L3_RM"
+        name: "Unit1→Buffer1-라인3-RM운송"
         process_type: "TRANSPORT"
         transports: ["AGV_U1_B1_L3"]
         loading_time: 1.0
         transport_time: 3.0
         unloading_time: 1.0
         cooldown_time: 0.5
-        from_location: "PIERCE_3"
+        from_location: "P_PIERCE_3_output_store"
         to_location: "BUFFER1_L3"
 
-      - id: "T_B1_ASSY_L3"
-        name: "Buffer1_Assembly_L3"
+      - id: "T_B1_ASSY_L3_RM"
+        name: "Buffer1→조립-라인3-RM운송"
         process_type: "TRANSPORT"
         transports: ["AGV_B1_ASSY_L3"]
         loading_time: 1.0
@@ -1900,21 +1900,21 @@ process_info:
         unloading_time: 1.0
         cooldown_time: 0.5
         from_location: "BUFFER1_L3"
-        to_location: "DOOR_ASSY_3"
+        to_location: "P_DOOR_ASSY_3"
 
-      - id: "T_ASSY_B2_L3"
-        name: "Assembly_Buffer2_L3"
+      - id: "T_ASSY_B2_L3_RM"
+        name: "조립→Buffer2-라인3-RM운송"
         process_type: "TRANSPORT"
         transports: ["AGV_ASSY_B2_L3"]
         loading_time: 1.0
         transport_time: 3.0
         unloading_time: 1.0
         cooldown_time: 0.5
-        from_location: "DOOR_ASSY_3"
+        from_location: "P_DOOR_ASSY_3_output_store"
         to_location: "BUFFER2_L3"
 
-      - id: "T_B2_FILL_L3"
-        name: "Buffer2_Filling_L3"
+      - id: "T_B2_FILL_L3_RM"
+        name: "Buffer2→충진-라인3-RM운송"
         process_type: "TRANSPORT"
         transports: ["AGV_B2_FILL_L3"]
         loading_time: 1.0
@@ -1922,21 +1922,21 @@ process_info:
         unloading_time: 1.0
         cooldown_time: 0.5
         from_location: "BUFFER2_L3"
-        to_location: "FOAM_3"
+        to_location: "P_FOAM_3"
 
-      - id: "T_FILL_B3_L3"
-        name: "Filling_Buffer3_L3"
+      - id: "T_FILL_B3_L3_RM"
+        name: "충진→Buffer3-라인3-RM운송"
         process_type: "TRANSPORT"
         transports: ["AGV_FILL_B3_L3"]
         loading_time: 1.0
         transport_time: 3.0
         unloading_time: 1.0
         cooldown_time: 0.5
-        from_location: "FOAM_3"
+        from_location: "P_FOAM_3_output_store"
         to_location: "BUFFER3_L3"
 
-      - id: "T_B3_U3_L3"
-        name: "Buffer3_Unit3_L3"
+      - id: "T_B3_U3_L3_RM"
+        name: "Buffer3→Unit3-라인3-RM운송"
         process_type: "TRANSPORT"
         transports: ["AGV_B3_U3_L3"]
         loading_time: 1.0
@@ -1944,7 +1944,7 @@ process_info:
         unloading_time: 1.0
         cooldown_time: 0.5
         from_location: "BUFFER3_L3"
-        to_location: "MAIN_ASSY_3"
+        to_location: "P_MAIN_ASSY_3"
 
   # 워크플로우 정의 (공정 연결 및 흐름)
   workflows:

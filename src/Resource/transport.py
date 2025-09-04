@@ -7,7 +7,8 @@ class Transport(Resource):
     """SimPy 기반 운송 모델 클래스입니다. 제품의 이동을 시뮬레이션합니다."""
 
     def __init__(self, env: simpy.Environment, resource_id: str, name: str, capacity: int = 10, 
-                 transport_speed: float = 1.0, transport_type: str = "general"):
+                 transport_speed: float = 1.0, transport_type: str = "general", 
+                 resource_manager=None):
         """
         초기화 메서드입니다 (SimPy 환경 필수).
         
@@ -24,6 +25,7 @@ class Transport(Resource):
                 - "agv": 자동 운반 차량
                 - "truck": 트럭
                 - "general": 일반 운송 수단
+            resource_manager: 리소스매니저 (선택적, 제공되면 자동 등록)
         """
         # Resource 기본 클래스 초기화
         super().__init__(
@@ -48,6 +50,20 @@ class Transport(Resource):
             self.simpy_resource = simpy.Resource(env, capacity=capacity)
         else:
             self.simpy_resource = simpy.Resource(env, capacity=1)  # 기타 운송 수단은 한 번에 하나의 작업만 수행
+        
+        # 리소스매니저에 자동 등록
+        if resource_manager:
+            resource_manager.register_resource(
+                resource_id=resource_id,
+                capacity=capacity,
+                resource_type=ResourceType.TRANSPORT,
+                name=name,
+                speed=transport_speed,
+                transport_type=transport_type
+            )
+            # 리소스매니저의 Transport에 실제 Resource 객체 등록
+            resource_manager.transports[resource_id] = self.simpy_resource
+            print(f"[시간 {env.now:.1f}] Transport 자동 등록 완료: {resource_id}")
 
     def is_conveyor(self) -> bool:
         """컨베이어 타입인지 확인합니다."""

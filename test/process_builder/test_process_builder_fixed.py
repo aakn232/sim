@@ -171,9 +171,9 @@ def test_process_creation_by_type():
                 'process_type': 'MANUFACTURING',
                 'machines': ['TEST_MACHINE'],
                 'processing_time': 10.0,
-                'batch_size': 1,
-                'input_resources': [],
-                'output_resources': []
+
+                'input_resources': {},
+                'output_resources': {}
             },
             {
                 'id': 'TEST_TRANSPORT',
@@ -181,9 +181,9 @@ def test_process_creation_by_type():
                 'process_type': 'TRANSPORT',
                 'machines': ['TEST_TRANSPORT'],
                 'processing_time': 20.0,
-                'batch_size': 1,
-                'input_resources': [],
-                'output_resources': []
+
+                'input_resources': {},
+                'output_resources': {}
             }
         ]
         
@@ -315,14 +315,14 @@ def test_process_builder_integration():
         else:
             print("  ✅ 모든 공정 검증 통과")
         
-        # auto_output_buffer 자동 생성 확인
-        print("  🔍 auto_output_buffer 자동 생성 확인...")
-        auto_buffer_count = 0
+        # output_store 자동 생성 확인
+        print("  🔍 output_store 자동 생성 확인...")
+        output_store_count = 0
         for process_type, process_list in processes.items():
             for process_id, process in process_list.items():
-                if hasattr(process, 'auto_output_buffer') and process.auto_output_buffer:
-                    auto_buffer_count += 1
-        print(f"  ✅ {auto_buffer_count}개의 공정에서 auto_output_buffer 자동 생성됨")
+                if hasattr(process, 'output_store') and process.output_store:
+                    output_store_count += 1
+        print(f"  ✅ {output_store_count}개의 공정에서 output_store 자동 생성됨")
         
         # 공정 카테고리별 그룹화
         process_sequence = process_builder.get_processes_by_category()
@@ -442,8 +442,10 @@ def analyze_process_creation_issues():
                     print(f"      - name: {first_process.name}")
                 if hasattr(first_process, 'processing_time'):
                     print(f"      - processing_time: {first_process.processing_time}")
-                if hasattr(first_process, 'batch_size'):
-                    print(f"      - batch_size: {first_process.batch_size}")
+                # batch_size 속성이 제거되었으므로 get_batch_status() 메서드 사용
+                if hasattr(first_process, 'get_batch_status'):
+                    batch_status = first_process.get_batch_status()
+                    print(f"      - batch_size: {batch_status.get('batch_size', 'N/A')}")
         
         # 생성되지 않은 공정 타입 분석
         print("\n⚠️ 생성되지 않은 공정 타입 분석:")

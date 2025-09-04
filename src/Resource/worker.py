@@ -8,8 +8,9 @@ class Worker(Resource):
     """SimPy 기반 작업자 모델을 정의하는 클래스입니다."""
     
     def __init__(self, env: simpy.Environment, resource_id: str, name: str, skills: List[str] = None, 
-                 work_speed: float = 1.0, error_probability: Optional[float] = None,
-                 mean_time_to_rest: Optional[float] = None, mean_rest_time: Optional[float] = None):
+                 processing_time: float = 1.0, failure_probability: Optional[float] = None,
+                 mean_time_to_rest: Optional[float] = None, mean_rest_time: Optional[float] = None,
+                 resource_manager=None):
         """작업자의 정보를 초기화합니다.
         
         Args:
@@ -17,10 +18,11 @@ class Worker(Resource):
             resource_id (str): 작업자의 고유 ID (필수)
             name (str): 작업자의 이름 (필수)
             skills (List[str]): 작업자가 가진 기술 목록 (선택적, 기본값: None)
-            work_speed (float): 작업 속도 배수 (1.0이 기본 속도, 선택적, 기본값: 1.0)
-            error_probability (Optional[float]): 작업당 실수 확률 (0.0~1.0, None=비활성화, 선택적, 기본값: None)
+            processing_time (float): 처리 시간 배수 (1.0이 기본 속도, 선택적, 기본값: 1.0)
+            failure_probability (Optional[float]): 작업당 실패 확률 (0.0~1.0, None=비활성화, 선택적, 기본값: None)
             mean_time_to_rest (Optional[float]): 평균 휴식 필요 간격 (None=비활성화, 선택적, 기본값: None)
             mean_rest_time (Optional[float]): 평균 휴식 시간 (None=비활성화, 선택적, 기본값: None)
+            resource_manager: 리소스매니저 (선택적, 제공되면 자동 등록)
         """
         # Resource 기본 클래스 초기화
         super().__init__(
@@ -31,8 +33,8 @@ class Worker(Resource):
         
         # 작업자별 특성을 직접 어트리뷰트로 설정
         self.skills = skills if skills is not None else []
-        self.work_speed = work_speed
-        self.error_probability = error_probability
+        self.processing_time = processing_time
+        self.failure_probability = failure_probability
         self.mean_time_to_rest = mean_time_to_rest
         self.mean_rest_time = mean_rest_time
         self.total_tasks_completed = 0
@@ -46,6 +48,20 @@ class Worker(Resource):
         # SimPy 관련 속성
         self.env = env  # 시뮬레이션 환경
         self.simpy_resource = simpy.Resource(env, capacity=1)  # 작업자는 한 번에 하나의 작업만 수행
+        
+        # 리소스매니저에 자동 등록
+        if resource_manager:
+            resource_manager.register_resource(
+                resource_id=resource_id,
+                capacity=1,
+                resource_type=ResourceType.WORKER,
+                name=name,
+                processing_time=processing_time,
+                skills=skills
+            )
+            # 리소스매니저의 Worker에 실제 Resource 객체 등록
+            resource_manager.workers[resource_id] = self.simpy_resource
+            print(f"[시간 {env.now:.1f}] Worker 자동 등록 완료: {resource_id}")
         
     def work(self, product, task_name: str, base_duration: float) -> Generator[simpy.Event, None, None]:
         """작업자가 특정 작업을 수행하는 프로세스입니다.
@@ -63,8 +79,8 @@ class Worker(Resource):
             print(f"[시간 {self.env.now:.1f}] 작업자 {self.resource_id}가 휴식 중입니다. 휴식이 완료될 때까지 대기합니다.")
             return
             
-        # 작업 시간을 작업자의 속도에 맞게 조정
-        actual_duration = base_duration / self.work_speed
+        # 작업 시간을 작업자의 처리 시간에 맞게 조정
+        actual_duration = base_duration / self.processing_time
         
         # 작업자 리소스 요청
         with self.simpy_resource.request() as request:
@@ -75,10 +91,10 @@ class Worker(Resource):
             
             print(f"[시간 {self.env.now:.1f}] 작업자 {self.resource_id}가 제품 {getattr(product, 'resource_id', 'Unknown')}에 대한 '{task_name}' 작업을 시작합니다.")
             
-            # 작업 중 실수 발생 체크 (실수 확률이 설정된 경우에만)
-            if self.error_probability is not None and self._check_error():
-                print(f"[시간 {self.env.now:.1f}] 작업자 {self.resource_id}가 실수를 했습니다! 작업을 다시 시작합니다.")
-                # 실수 발생 시 작업 시간이 1.5배 증가
+            # 작업 중 실패 발생 체크 (실패 확률이 설정된 경우에만)
+            if self.failure_probability is not None and self._check_failure():
+                print(f"[시간 {self.env.now:.1f}] 작업자 {self.resource_id}가 실패했습니다! 작업을 다시 시작합니다.")
+                # 실패 발생 시 작업 시간이 1.5배 증가
                 actual_duration *= 1.5
                 self.total_errors += 1
             
@@ -139,7 +155,7 @@ class Worker(Resource):
         return {
             'resource_id': self.resource_id,
             'skills': self.skills,
-            'work_speed': self.work_speed,
+            'processing_time': self.processing_time,
             'is_busy': len(self.simpy_resource.users) > 0,
             'current_task': self.current_task,
             'total_tasks_completed': self.total_tasks_completed,
@@ -147,7 +163,7 @@ class Worker(Resource):
             'utilization': self.get_utilization(),
             'is_resting': self.is_resting,
             'total_errors': self.total_errors,
-            'error_rate': self.get_error_rate(),
+            'failure_rate': self.get_failure_rate(),
             'availability': self.get_availability()
         }
 
@@ -155,7 +171,7 @@ class Worker(Resource):
         """작업자의 정보를 문자열로 반환합니다."""
         status = self.get_status()
         return (f"작업자 ID: {self.resource_id}, 기술: {', '.join(self.skills)}, "
-                f"작업 속도: {self.work_speed}x, 현재 작업: {self.current_task or '없음'}, "
+                f"처리 시간: {self.processing_time}x, 현재 작업: {self.current_task or '없음'}, "
                 f"완료 작업: {self.total_tasks_completed}, 가동률: {status['utilization']:.2%}")
                 
     def take_break(self, duration: float) -> Generator[simpy.Event, None, None]:
@@ -176,17 +192,17 @@ class Worker(Resource):
             
         print(f"[시간 {self.env.now:.1f}] 작업자 {self.resource_id}가 휴식을 마쳤습니다.")
     
-    def _check_error(self) -> bool:
-        """작업 중 실수 발생 여부를 확인합니다.
+    def _check_failure(self) -> bool:
+        """작업 중 실패 발생 여부를 확인합니다.
         
         Returns:
-            bool: 실수 발생 여부
+            bool: 실패 발생 여부
         """
-        # 실수 확률이 None이면 실수 발생하지 않음
-        if self.error_probability is None:
+        # 실패 확률이 None이면 실패 발생하지 않음
+        if self.failure_probability is None:
             return False
-        # 실수 확률에 따른 랜덤 실수 발생 체크
-        return random.random() < self.error_probability
+        # 실패 확률에 따른 랜덤 실패 발생 체크
+        return random.random() < self.failure_probability
     
     def _check_rest_needed(self) -> bool:
         """휴식이 필요한지 확인합니다.
@@ -230,11 +246,11 @@ class Worker(Resource):
         
         print(f"[시간 {self.env.now:.1f}] 작업자 {self.resource_id}의 휴식이 완료되었습니다.")
     
-    def get_error_rate(self) -> float:
-        """작업자의 실수율을 계산합니다 (실수 횟수 / 완료 작업 수).
+    def get_failure_rate(self) -> float:
+        """작업자의 실패율을 계산합니다 (실패 횟수 / 완료 작업 수).
         
         Returns:
-            float: 실수율
+            float: 실패율
         """
         if self.total_tasks_completed == 0:
             return 0.0

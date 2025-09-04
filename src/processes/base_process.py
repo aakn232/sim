@@ -9,19 +9,18 @@ from abc import ABC, abstractmethod
 import uuid
 import simpy
 from src.Resource.resource_base import Resource, ResourceRequirement, ResourceType
-from src.Resource.resource_mapping import ResourceMapping
-from src.Resource.buffer import Buffer
+
+# Buffer 클래스 import 제거 - SimPy Store 객체로 대체
 
 
 class BaseProcess(ABC):
     """모든 제조 공정의 기본이 되는 추상 클래스 (SimPy 기반, 배치 처리 지원)"""
     
     def __init__(self, env: simpy.Environment, process_id: str, process_name: str, 
-                 machines=None, workers=None, processing_time: float = 1.0, batch_size: int = 1,
-                 products_per_cycle: int = None,
+                 machines=None, workers=None, processing_time: float = 1.0,
                  failure_weight_machine: float = 1.0, failure_weight_worker: float = 1.0,
-                 input_resources: Union[List[Resource], Dict[str, float], None] = None, 
-                 output_resources: Union[List[Resource], Dict[str, float], None] = None,
+                 input_resources: Union[Dict[str, float], None] = None, 
+                 output_resources: Union[Dict[str, float], None] = None,
                  resource_requirements: List[ResourceRequirement] = None):
         """
         기본 공정 초기화 (SimPy 환경 필수, machine 또는 worker 중 하나는 필수)
@@ -33,12 +32,11 @@ class BaseProcess(ABC):
             machines: 사용할 기계 리스트 (machine 또는 worker 중 하나는 필수)
             workers: 사용할 작업자 리스트 (machine 또는 worker 중 하나는 필수)
             processing_time: 처리 시간 (시뮬레이션 시간 단위, 기본값: 1.0)
-            batch_size: 배치 크기 (한번에 처리할 아이템 수, 기본값: 1)
-            products_per_cycle: 한번 공정 실행 시 생산되는 제품 수 (None이면 batch_size와 동일, 기본값: None)
+
             failure_weight_machine: 기계 고장률 가중치 (기본값: 1.0, 1.5 = 1.5배 고장률)
             failure_weight_worker: 작업자 실수율 가중치 (기본값: 1.0, 1.5 = 1.5배 실수율)
-            input_resources: 입력 자원 (List[Resource] 또는 Dict[str, float]로 자원량 지정, 예: {"철강": 1.3, "플라스틱": 2.0})
-            output_resources: 출력 자원 (List[Resource] 또는 Dict[str, float]로 자원량 지정, 예: {"완제품": 1.5, "부품": 0.8})
+            input_resources: 입력 자원 (Dict[str, float]로 자원량 지정, 예: {"철강": 2, "플라스틱": 3})
+            output_resources: 출력 자원 (Dict[str, float]로 자원량 지정, 예: {"완제품": 2, "부품": 1})
             resource_requirements: 자원 요구사항 목록 (필수)
             
         Raises:
@@ -58,21 +56,19 @@ class BaseProcess(ABC):
         self.env = env  # SimPy 환경 객체 (필수)
         self.process_id = process_id  # 고유 ID (필수)
         self.process_name = process_name  # 공정 이름 (필수)
-        self.next_processes = []  # 다음 공정들의 리스트
-        self.previous_processes = []  # 이전 공정들의 리스트
         
         # 기계와 작업자 설정 (필수 요소)
         self.machines = machines or []  # 기계 리스트
         self.workers = workers or []   # 작업자 리스트
         
-        # 초기화 검증 메시지 출력
+        # 초기화 검증 메시지 출력 (name 기반)
         resource_info = []
         if self.machines:
-            machine_ids = [getattr(m, 'resource_id', str(m)) for m in self.machines]
-            resource_info.append(f"기계: {', '.join(machine_ids)}")
+            machine_names = [getattr(m, 'name', getattr(m, 'resource_id', str(m))) for m in self.machines]
+            resource_info.append(f"기계: {', '.join(machine_names)}")
         if self.workers:
-            worker_ids = [getattr(w, 'resource_id', str(w)) for w in self.workers]
-            resource_info.append(f"작업자: {', '.join(worker_ids)}")
+            worker_names = [getattr(w, 'name', getattr(w, 'resource_id', str(w))) for w in self.workers]
+            resource_info.append(f"작업자: {', '.join(worker_names)}")
         
         print(f"[{self.process_name}] 공정 초기화 완료 - {' / '.join(resource_info)}")
         
@@ -80,31 +76,23 @@ class BaseProcess(ABC):
         self.failure_weight_machine = failure_weight_machine  # 기계 고장률 가중치
         self.failure_weight_worker = failure_weight_worker    # 작업자 실수율 가중치
         
-        # 배치 처리 설정
-        self.batch_size = max(1, batch_size)  # 최소 1개 이상
-        self.enable_batch_processing = batch_size > 1  # 배치 처리 활성화 여부
+        # 배치 처리 설정 (input_resource/output_resource 딕셔너리 기반)
         self.current_batch = []  # 현재 배치에 축적된 아이템들
-        
-        # 출력 생산량 설정 (한번 공정 실행 시 생산되는 제품 수)
-        self.products_per_cycle = products_per_cycle if products_per_cycle is not None else self.batch_size
-        print(f"[{self.process_name}] 한번 실행당 생산량: {self.products_per_cycle}개")
         
         # 자원 관리 관련 속성들
         self.input_resources: List[Resource] = []  # 입력 자원 리스트
         self.output_resources: List[Resource] = []  # 출력 자원 리스트
         self.resource_requirements: List[ResourceRequirement] = []  # 자원 요구사항
-        self.current_input_inventory: Dict[str, Resource] = {}  # 현재 입력 자원 재고
-        self.current_output_inventory: Dict[str, Resource] = {}  # 현재 출력 자원 재고
         
-        # 물리적 자원 도착 조건 관련 속성들 (새로 추가)
-        self.input_buffer_mappings: List[ResourceMapping] = []  # 입력 자원-버퍼 매핑
-        self.output_buffer_mappings: List[ResourceMapping] = []  # 출력 자원-버퍼 매핑 (새로 추가)
-        self.enable_physical_resource_check: bool = False  # 물리적 자원 체크 활성화 (기본값: 비활성화)
-        self.consumed_physical_resources: Dict[str, List[Any]] = {}  # 소비된 물리적 자원들
+        # 원본 딕셔너리 저장 (배치 크기 계산용)
+        self._input_resources_dict = input_resources  # 원본 입력 자원 딕셔너리
+        self._output_resources_dict = output_resources  # 원본 출력 자원 딕셔너리
         
-        # 출하품 관리 및 blocking 기능 (생산량 기준으로 설정)
-        self.output_buffer_capacity: int = self.products_per_cycle  # 출력 버퍼 최대 용량 = 한번 실행당 생산량
-        self.current_output_count: int = 0  # 현재 출력 버퍼에 쌓인 개수
+        # SimPy Store 기반 자원 관리 (input_resources/output_resources 딕셔너리 기반으로 동적 생성)
+        
+
+        
+        # 출하품 관리 및 blocking 기능 (SimPy Store 기반)
         self.enable_output_blocking: bool = True  # 출력 blocking 활성화 여부
         self.transport_ready_event: Optional[simpy.Event] = None  # 운송 준비 완료 이벤트
         self.waiting_for_transport: bool = False  # 운송 대기 상태
@@ -113,6 +101,8 @@ class BaseProcess(ABC):
         self.conditions: List[Callable[[Any], bool]] = []  # 실행 조건들
         self.parallel_safe: bool = True  # 병렬 실행 안전 여부
         self.resource_manager = None  # 고급 자원 관리자 (필요시 설정)
+        self.transport_process = None  # 할당된 TransportProcess
+        self.auto_transfer_enabled = True  # 자동 전송 활성화 여부
         
         # SimPy 관련 속성들
         self.processing_time: float = processing_time  # 처리 시간 (시뮬레이션 시간 단위)
@@ -131,10 +121,8 @@ class BaseProcess(ABC):
                     )
                     self.add_input_resource(input_resource)
                 print(f"[{self.process_name}] 입력자원 생성: {input_resources}")
-            elif isinstance(input_resources, list):
-                # 기존 List[Resource] 처리
-                for resource in input_resources:
-                    self.add_input_resource(resource)
+            else:
+                raise ValueError(f"[{self.process_name}] input_resources는 딕셔너리 형태로 정의되어야 합니다. input_resources: {input_resources}")
         
         # 출력 자원 설정  
         if output_resources is not None:
@@ -149,25 +137,54 @@ class BaseProcess(ABC):
                     )
                     self.add_output_resource(output_resource)
                 print(f"[{self.process_name}] 출력자원 생성: {output_resources}")
-            elif isinstance(output_resources, list):
-                # 기존 List[Resource] 처리
-                for resource in output_resources:
-                    self.add_output_resource(resource)
+            else:
+                raise ValueError(f"[{self.process_name}] output_resources는 딕셔너리 형태로 정의되어야 합니다. output_resources: {output_resources}")
                 
         # 자원 요구사항 설정
         if resource_requirements is not None:
             for requirement in resource_requirements:
                 self.add_resource_requirement(requirement)
         
-        # 자동 출력 버퍼 설정
-        self.auto_output_buffer = Buffer(
-            env=env,
-            resource_id=f"{process_name}_buffer",
-            name=f"{process_name} 출력 버퍼",
-            buffer_type="output",
-            capacity=1
-        )
-        print(f"[{self.process_name}] 자동 출력 버퍼 생성: {self.auto_output_buffer.resource_id} (용량: 1)")
+        # 자동 입력 스토어 capacity 설정 (input_resources 딕셔너리 기반)
+        # input_resources가 딕셔너리인 경우 총 소비량을 계산하여 스토어 용량 설정
+        if isinstance(input_resources, dict):
+            if len(input_resources) == 0:
+                # 빈 딕셔너리인 경우 오류 발생
+                raise ValueError(f"[{self.process_name}] input_resources가 빈 딕셔너리입니다. "
+                               f"유효한 입력 자원을 정의해야 합니다. input_resources: {input_resources}")
+            total_input_capacity = sum(input_resources.values()) * 10  # 입력은 여유분을 위해 10배로 설정
+        else:
+            # input_resources가 None이거나 딕셔너리가 아닌 경우 오류 발생
+            raise ValueError(f"[{self.process_name}] input_resources가 유효하지 않습니다. "
+                           f"딕셔너리 형태로 정의되어야 합니다. input_resources: {input_resources}")
+        
+        # 입력 용량이 0이거나 음수면 오류 발생
+        if total_input_capacity <= 0:
+            raise ValueError(f"[{self.process_name}] input_resources에서 유효한 용량을 계산할 수 없습니다. "
+                           f"input_resources: {input_resources}, 계산된 용량: {total_input_capacity}")
+        
+        # 자동 출력 스토어 설정 (output_resources 딕셔너리 기반)
+        # output_resources가 딕셔너리인 경우 총 생산량을 계산하여 스토어 용량 설정
+        if isinstance(output_resources, dict):
+            if len(output_resources) == 0:
+                # 빈 딕셔너리인 경우 오류 발생
+                raise ValueError(f"[{self.process_name}] output_resources가 빈 딕셔너리입니다. "
+                               f"유효한 출력 자원을 정의해야 합니다. output_resources: {output_resources}")
+            total_output_capacity = sum(output_resources.values())
+        else:
+            # output_resources가 None이거나 딕셔너리가 아닌 경우 오류 발생
+            raise ValueError(f"[{self.process_name}] output_resources가 유효하지 않습니다. "
+                           f"딕셔너리 형태로 정의되어야 합니다. output_resources: {output_resources}")
+        
+        # 출력 용량이 0이거나 음수면 오류 발생
+        if total_output_capacity <= 0:
+            raise ValueError(f"[{self.process_name}] output_resources에서 유효한 용량을 계산할 수 없습니다. "
+                           f"output_resources: {output_resources}, 계산된 용량: {total_output_capacity}")
+        
+        self.input_store = simpy.Store(env, capacity=total_input_capacity)
+        self.output_store = simpy.Store(env, capacity=total_output_capacity)
+        print(f"[{self.process_name}] 입력 스토어 생성: {process_name}_input_store (용량: {total_input_capacity})")
+        print(f"[{self.process_name}] 출력 스토어 생성: {process_name}_output_store (용량: {total_output_capacity})")
         
 
         
@@ -175,21 +192,23 @@ class BaseProcess(ABC):
         """
         기본 자원 요구사항을 설정하는 메서드 (각 프로세스별로 오버라이드 가능)
         """
-        # 기계 자원 추가
+        # 기계 자원 추가 (name 기반)
         for i, machine in enumerate(self.machines):
+            machine_name = getattr(machine, 'name', f"기계_{i+1}")
             machine_resource = Resource(
                 resource_id=f"machine_{i}",
-                name=f"기계_{i+1}",
+                name=machine_name,
                 resource_type=ResourceType.MACHINE,
                 properties={"unit": "대"}
             )
             self.add_input_resource(machine_resource)
             
-        # 작업자 자원 추가
+        # 작업자 자원 추가 (name 기반)
         for i, worker in enumerate(self.workers):
+            worker_name = getattr(worker, 'name', f"작업자_{i+1}")
             worker_resource = Resource(
                 resource_id=f"worker_{i}",
-                name=f"작업자_{i+1}",
+                name=worker_name,
                 resource_type=ResourceType.WORKER,
                 properties={"unit": "명"}
             )
@@ -238,8 +257,8 @@ class BaseProcess(ABC):
         """
         if machine not in self.machines:
             self.machines.append(machine)
-            machine_id = getattr(machine, 'resource_id', f'Machine-{len(self.machines)}')
-            print(f"[{self.process_name}] 기계 추가: {machine_id}")
+            machine_name = getattr(machine, 'name', getattr(machine, 'resource_id', f'Machine-{len(self.machines)}'))
+            print(f"[{self.process_name}] 기계 추가: {machine_name}")
         return self
     
     def add_worker(self, worker: Any) -> 'BaseProcess':
@@ -254,8 +273,8 @@ class BaseProcess(ABC):
         """
         if worker not in self.workers:
             self.workers.append(worker)
-            worker_id = getattr(worker, 'resource_id', f'Worker-{len(self.workers)}')
-            print(f"[{self.process_name}] 작업자 추가: {worker_id}")
+            worker_name = getattr(worker, 'name', getattr(worker, 'resource_id', f'Worker-{len(self.workers)}'))
+            print(f"[{self.process_name}] 작업자 추가: {worker_name}")
         return self
     
     def get_available_machines(self) -> List[Any]:
@@ -355,12 +374,9 @@ class BaseProcess(ABC):
         if not self.can_execute(input_data):
             raise RuntimeError(f"{self.process_name} 실행 조건을 만족하지 않습니다.")
         
-        # 물리적 자원 소비 (새로 추가) - 출력 blocking 체크 이전에 수행
-        consumed_resources = yield from self.physically_consume_resources()
-        
-        # 출력 버퍼가 가득 찬 경우 운송 대기
-        if self.enable_output_blocking and self.current_output_count >= self.output_buffer_capacity:
-            print(f"[시간 {self.env.now:.1f}] {self.process_name} 출력 버퍼 가득참. 운송 대기 중...")
+        # 출력 스토어가 가득 찬 경우 운송 대기
+        if self.enable_output_blocking and self.output_store and len(self.output_store.items) >= self.output_store.capacity:
+            print(f"[시간 {self.env.now:.1f}] {self.process_name} 출력 스토어 가득참. 운송 대기 중...")
             self.waiting_for_transport = True
             
             # 운송 준비 이벤트 생성 및 대기
@@ -374,30 +390,28 @@ class BaseProcess(ABC):
             self.transport_ready_event = None
             self.waiting_for_transport = False
         
-        # 배치 처리 활성화된 경우 배치 처리
-        if self.enable_batch_processing:
-            # 배치에 추가
-            if self.add_to_batch(input_data):
-                # 배치가 준비되면 처리
-                if self.is_batch_ready():
-                    batch_items = self.get_current_batch()
-                    result = yield from self.process_batch(batch_items)
-                    self.current_batch = []  # 배치 초기화
-                    yield from self._store_output_to_buffers(result)
-                    return result
-                else:
-                    # 배치가 아직 준비되지 않음
-                    return None
-            else:
-                # 배치에 추가할 수 없는 경우 개별 처리
-                result = yield from self.process_logic(input_data)
-                yield from self._store_output_to_buffers(result)
-                return result
-        else:
-            # 개별 처리
-            result = yield from self.process_logic(input_data)
-            yield from self._store_output_to_buffers(result)
-            return result
+        # 1. input_store에서 자재 가져오기
+        consumed_materials = yield from self._consume_input_materials()
+        if not consumed_materials:
+            print(f"[시간 {self.env.now:.1f}] {self.process_name} 자재 부족으로 처리 중단")
+            return None
+        
+        # 2. processing_time 동안 실제 처리
+        print(f"[시간 {self.env.now:.1f}] {self.process_name} 처리 시작 (소요시간: {self.processing_time})")
+        yield self.env.timeout(self.processing_time)
+        print(f"[시간 {self.env.now:.1f}] {self.process_name} 처리 완료")
+        
+        # 3. 출력 자원 생산
+        produced_resources = yield from self.produce_resources(consumed_materials)
+        
+        # 4. output_store에 저장
+        yield from self._store_output_to_buffers(produced_resources)
+        
+        # 5. 운송 요청 (자동 전송이 활성화된 경우)
+        if self.auto_transfer_enabled and self.transport_process:
+            yield from self._request_transport()
+        
+        return produced_resources
     
     @abstractmethod
     def process_logic(self, input_data: Any = None) -> Generator[simpy.Event, None, Any]:
@@ -414,111 +428,38 @@ class BaseProcess(ABC):
             Any: 처리 결과
         """
         pass
+
     
-    def process_batch(self, batch_items: List[Any]) -> Generator[simpy.Event, None, List[Any]]:
+    def get_batch_size(self) -> int:
         """
-        배치 아이템들을 처리
-        
-        Args:
-            batch_items: 배치 아이템 리스트
-            
-        Yields:
-            simpy.Event: SimPy 이벤트들
-            
-        Returns:
-            List[Any]: 처리 결과 리스트
-        """
-        print(f"[시간 {self.env.now:.1f}] {self.process_name} 배치 처리 시작 ({len(batch_items)}개)")
-        
-        # 배치 처리 로직 실행
-        results = yield from self.batch_process_logic(batch_items)
-        
-        print(f"[시간 {self.env.now:.1f}] {self.process_name} 배치 처리 완료")
-        return results
-    
-    def batch_process_logic(self, batch_items: List[Any]) -> Generator[simpy.Event, None, List[Any]]:
-        """
-        배치 처리 로직 (기본 구현: 개별 처리)
-        
-        Args:
-            batch_items: 배치 아이템 리스트
-            
-        Yields:
-            simpy.Event: SimPy 이벤트들
-            
-        Returns:
-            List[Any]: 처리 결과 리스트
-        """
-        results = []
-        for item in batch_items:
-            result = yield from self.process_logic(item)
-            results.append(result)
-        return results
-    
-    def add_to_batch(self, item: Any) -> bool:
-        """
-        배치에 아이템 추가
-        
-        Args:
-            item: 추가할 아이템
-            
-        Returns:
-            bool: 추가 성공 여부
-        """
-        if len(self.current_batch) < self.batch_size:
-            self.current_batch.append(item)
-            print(f"[{self.process_name}] 배치에 아이템 추가 ({len(self.current_batch)}/{self.batch_size})")
-            return True
-        return False
-    
-    def get_current_batch(self) -> List[Any]:
-        """
-        현재 배치의 아이템들을 반환합니다.
+        배치 크기를 반환합니다. (input_resources 딕셔너리 기반)
         
         Returns:
-            List[Any]: 현재 배치에 축적된 아이템들의 복사본
+            int: 배치 크기
         """
-        return self.current_batch.copy()
-    
-    def is_batch_ready(self) -> bool:
-        """
-        배치가 처리 준비가 되었는지 확인합니다.
-        
-        Returns:
-            bool: 배치 크기에 도달했으면 True, 아니면 False
-        """
-        return len(self.current_batch) >= self.batch_size
+        if hasattr(self, '_input_resources_dict') and self._input_resources_dict:
+            return int(sum(self._input_resources_dict.values()))
+        else:
+            return 1  # 기본값
     
     def get_batch_status(self) -> Dict[str, Any]:
         """
-        배치 상태 정보를 반환합니다.
+        배치 상태 정보를 반환합니다. (input_resources 딕셔너리 기반)
         
         Returns:
             Dict[str, Any]: 배치 처리 관련 상태 정보를 담은 딕셔너리
         """
+        batch_size = self.get_batch_size()
+        enable_batch_processing = batch_size > 1
+            
         return {
-            'batch_size': self.batch_size,
-            'current_count': len(self.current_batch),
-            'is_ready': self.is_batch_ready(),
-            'enable_batch_processing': self.enable_batch_processing
+            'batch_size': batch_size,
+            'enable_batch_processing': enable_batch_processing,
+            'input_store_items': len(self.input_store.items) if self.input_store else 0
         }
     
-    def connect_to(self, next_process: 'BaseProcess') -> 'BaseProcess':
-        """
-        다음 공정과 연결
-        
-        Args:
-            next_process: 연결할 다음 공정
-            
-        Returns:
-            BaseProcess: 자기 자신 (메서드 체이닝용)
-        """
-        if next_process not in self.next_processes:
-            self.next_processes.append(next_process)
-            next_process.previous_processes.append(self)
-            print(f"[{self.process_name}] → [{next_process.process_name}] 연결됨")
-        return self
-    
+
+
 
     
     def add_input_resource(self, resource: Resource) -> None:
@@ -529,7 +470,7 @@ class BaseProcess(ABC):
             resource: 추가할 입력 자원
         """
         self.input_resources.append(resource)
-        self.current_input_inventory[resource.resource_id] = resource
+        print(f"[{self.process_name}] 입력 자원 추가: {resource.name}")
     
     def add_output_resource(self, resource: Resource) -> None:
         """
@@ -539,7 +480,8 @@ class BaseProcess(ABC):
             resource: 추가할 출력 자원
         """
         self.output_resources.append(resource)
-        self.current_output_inventory[resource.resource_id] = resource
+        # 출력 자원은 produce_resources에서 output_store에 직접 추가됨
+        print(f"[{self.process_name}] 출력 자원 추가: {resource.name}")
     
     def add_resource_requirement(self, requirement: ResourceRequirement) -> None:
         """
@@ -563,9 +505,9 @@ class BaseProcess(ABC):
         # 자원 요구사항에 따라 입력 자원 소비
         for requirement in self.resource_requirements:
             if requirement.is_mandatory:
-                # 필수 자원이 있는지 확인
+                # 필수 자원이 있는지 확인 (name 기반으로 검색)
                 available_resources = [r for r in self.input_resources 
-                                     if r.resource_type == requirement.resource_type]
+                                     if r.name == requirement.name]
                 if len(available_resources) < requirement.required_quantity:
                     print(f"[{self.process_name}] 필수 자원 부족: {requirement.name}")
                     return False
@@ -573,55 +515,64 @@ class BaseProcess(ABC):
         print(f"[{self.process_name}] 자원 소비 완료")
         return True
     
-    def produce_resources(self, output_data: Any = None) -> List[Resource]:
+    def produce_resources(self, consumed_materials: List[Any] = None) -> Generator[simpy.Event, None, List[Resource]]:
         """
-        출력 자원을 생산 (출력 버퍼 용량 확인 포함)
+        출력 자원을 생산 (output_resources 딕셔너리 기반)
+        소모된 자재를 기반으로 새로운 제품을 생산
         
         Args:
-            output_data: 출력 데이터
+            consumed_materials: 소모된 자재 리스트
             
         Returns:
             List[Resource]: 생산된 자원 리스트
             
         Raises:
-            RuntimeError: 출력 버퍼가 가득 찬 경우
+            RuntimeError: 출력 스토어가 가득 찬 경우
         """
-        # 출력 버퍼 용량 확인 (blocking 활성화된 경우)
-        if self.enable_output_blocking:
-            if self.current_output_count >= self.output_buffer_capacity:
+        # 출력 스토어 용량 확인 (blocking 활성화된 경우)
+        if self.enable_output_blocking and self.output_store:
+            current_items = len(self.output_store.items)
+            if current_items >= self.output_store.capacity:
                 self.waiting_for_transport = True
-                raise RuntimeError(f"[{self.process_name}] 출력 버퍼 가득참 ({self.current_output_count}/{self.output_buffer_capacity}). 운송을 기다리는 중...")
+                raise RuntimeError(f"[{self.process_name}] 출력 스토어 가득참 ({current_items}/{self.output_store.capacity}). 운송을 기다리는 중...")
         
         produced_resources = []
         
-        # products_per_cycle 만큼 출력 자원 생산
-        for i in range(self.products_per_cycle):
-            # 기본 출력 자원이 정의되어 있다면 그것을 기반으로 생성
-            if self.output_resources:
-                # 첫 번째 출력 자원을 템플릿으로 사용
-                template_resource = self.output_resources[0]
-                produced_resource = Resource(
-                    resource_id=f"{template_resource.resource_id}_{i+1}",
-                    name=f"{template_resource.name}_{i+1}",
-                    resource_type=template_resource.resource_type,
-                    properties=template_resource.properties.copy()
-                )
-            else:
-                # 기본 출력 자원이 없다면 기본 제품 생성
-                produced_resource = Resource(
-                    resource_id=f"product_{i+1}",
-                    name=f"제품_{i+1}",
-                    resource_type=ResourceType.PRODUCT,
-                    properties={"unit": "개"}
-                )
-            
-            produced_resources.append(produced_resource)
-            self.current_output_inventory[produced_resource.resource_id] = produced_resource
+        print(f"[시간 {self.env.now:.1f}] {self.process_name} 제품 생산 시작 (소모자재: {len(consumed_materials) if consumed_materials else 0}개)")
         
-        # 출력 개수 증가 (products_per_cycle 만큼)
-        self.current_output_count += self.products_per_cycle
+        # output_resources 딕셔너리 기반으로 출력 자원 생산
+        if hasattr(self, '_output_resources_dict') and self._output_resources_dict:
+            # 딕셔너리의 각 자원별로 생산량만큼 생산
+            for resource_name, quantity in self._output_resources_dict.items():
+                for i in range(int(quantity)):
+                    # 리소스 매니저에서 템플릿 Product 찾기
+                    template_product = None
+                    if hasattr(self, 'resource_manager') and self.resource_manager:
+                        template_product = self.resource_manager.products.get(resource_name)
+                    
+                    # 템플릿이 없으면 오류 발생
+                    if not template_product:
+                        raise RuntimeError(f"[{self.process_name}] 리소스 매니저에서 템플릿 Product '{resource_name}'을 찾을 수 없습니다. 먼저 Product 템플릿을 등록해주세요.")
+                    
+                    # Product 객체 생성
+                    from src.Resource.product import Product
+                    
+                    # 템플릿 Product 기반으로 제품 생성
+                    produced_resource = Product(
+                        resource_id=f"{resource_name}_{self.env.now:.0f}_{i}",
+                        name=resource_name,
+                        resource_type=template_product.resource_type,
+                        specifications=template_product.specifications.copy() if template_product.specifications else None
+                    )
+                    print(f"[시간 {self.env.now:.1f}] {self.process_name} 템플릿 Product '{resource_name}' 기반으로 제품 생성: {produced_resource.resource_id}")
+                    
+                    produced_resources.append(produced_resource)
+                    
+                    # 출력 스토어에 추가 (있는 경우)
+                    if self.output_store:
+                        yield self.output_store.put(produced_resource)
         
-        print(f"[{self.process_name}] 자원 생산 완료: {self.products_per_cycle}개 (버퍼: {self.current_output_count}/{self.output_buffer_capacity})")
+        print(f"[시간 {self.env.now:.1f}] {self.process_name} 제품 생산 완료: {len(produced_resources)}개")
         return produced_resources
     
     def get_resource_status(self) -> Dict[str, Any]:
@@ -635,36 +586,18 @@ class BaseProcess(ABC):
             'input_resources': len(self.input_resources),
             'output_resources': len(self.output_resources),
             'resource_requirements': len(self.resource_requirements),
-            'input_inventory': len(self.current_input_inventory),
-            'output_inventory': len(self.current_output_inventory)
+            'input_store': {
+                'capacity': self.input_store.capacity if self.input_store else 0,
+                'current_items': len(self.input_store.items) if self.input_store else 0,
+                'utilization_rate': len(self.input_store.items) / self.input_store.capacity if self.input_store and self.input_store.capacity > 0 else 0
+            },
+            'output_store': {
+                'capacity': self.output_store.capacity if self.output_store else 0,
+                'current_items': len(self.output_store.items) if self.output_store else 0,
+                'utilization_rate': len(self.output_store.items) / self.output_store.capacity if self.output_store and self.output_store.capacity > 0 else 0
+            }
         }
     
-    def get_input_resources(self) -> List[Resource]:
-        """
-        입력 자원 리스트를 반환합니다.
-        
-        Returns:
-            List[Resource]: 현재 공정의 입력 자원 리스트 복사본
-        """
-        return self.input_resources.copy()
-    
-    def get_output_resources(self) -> List[Resource]:
-        """
-        출력 자원 리스트를 반환합니다.
-        
-        Returns:
-            List[Resource]: 현재 공정의 출력 자원 리스트 복사본
-        """
-        return self.output_resources.copy()
-    
-    def get_resource_requirements(self) -> List[ResourceRequirement]:
-        """
-        자원 요구사항 리스트를 반환합니다.
-        
-        Returns:
-            List[ResourceRequirement]: 현재 공정의 자원 요구사항 리스트 복사본
-        """
-        return self.resource_requirements.copy()
     
     def get_process_info(self) -> Dict[str, Any]:
         """
@@ -673,76 +606,122 @@ class BaseProcess(ABC):
         Returns:
             Dict[str, Any]: 공정의 상세 정보를 담은 딕셔너리
         """
+        batch_size = self.get_batch_size()
+        
+        if hasattr(self, '_output_resources_dict') and self._output_resources_dict:
+            output_quantity = sum(self._output_resources_dict.values())
+        else:
+            output_quantity = 1
+            
         return {
             'process_id': self.process_id,
             'process_name': self.process_name,
+            'processing_time': self.processing_time,
             'machines': len(self.machines),
-            'batch_size': self.batch_size,
-            'products_per_cycle': self.products_per_cycle,
-            'output_buffer_capacity': self.output_buffer_capacity,
+            'workers': len(self.workers),
+            'batch_size': batch_size,
+            'output_quantity': output_quantity,
+            'output_store_capacity': self.output_store.capacity if self.output_store else 0,
             'parallel_safe': self.parallel_safe,
+            'auto_transfer_enabled': self.auto_transfer_enabled,
+            'transport_process': self.transport_process.process_name if self.transport_process else None,
             'resource_status': self.get_resource_status(),
-            'auto_output_buffer': {
-                'resource_id': self.auto_output_buffer.resource_id if self.auto_output_buffer else None,
-                'name': self.auto_output_buffer.name if self.auto_output_buffer else None,
-                'capacity': self.auto_output_buffer.capacity if self.auto_output_buffer else 0,
-                'enabled': self.auto_output_buffer is not None
+            'batch_status': self.get_batch_status(),
+            'output_store': {
+                'capacity': self.output_store.capacity if self.output_store else 0,
+                'current_items': len(self.output_store.items) if self.output_store else 0,
+                'enabled': self.output_store is not None
             }
         }
     
-    def apply_failure_weight_to_machines(self) -> None:
-        """
-        기계 고장률 가중치를 적용합니다.
-        """
-        for machine in self.machines:
-            if hasattr(machine, 'set_failure_rate'):
-                original_rate = getattr(machine, 'original_failure_rate', machine.failure_rate)
-                machine.original_failure_rate = original_rate
-                machine.failure_rate = original_rate * self.failure_weight_machine
-                print(f"[{self.process_name}] 기계 {getattr(machine, 'resource_id', 'Unknown')} 고장률 가중치 적용: {self.failure_weight_machine}")
+    # def apply_failure_weight_to_machines(self) -> None:
+    #     """
+    #     기계 고장률 가중치를 적용합니다.
+    #     """
+    #     for machine in self.machines:
+    #         if hasattr(machine, 'set_failure_rate'):
+    #             original_rate = getattr(machine, 'original_failure_rate', machine.failure_rate)
+    #             machine.original_failure_rate = original_rate
+    #             machine.failure_rate = original_rate * self.failure_weight_machine
+    #             machine_name = getattr(machine, 'name', getattr(machine, 'resource_id', 'Unknown'))
+    #             print(f"[{self.process_name}] 기계 {machine_name} 고장률 가중치 적용: {self.failure_weight_machine}")
     
-    def apply_failure_weight_to_workers(self) -> None:
-        """
-        작업자 실수율 가중치를 적용합니다.
-        """
-        for worker in self.workers:
-            if hasattr(worker, 'set_error_rate'):
-                original_rate = getattr(worker, 'original_error_rate', worker.error_rate)
-                worker.original_error_rate = original_rate
-                worker.error_rate = original_rate * self.failure_weight_worker
-                print(f"[{self.process_name}] 작업자 {getattr(worker, 'resource_id', 'Unknown')} 실수율 가중치 적용: {self.failure_weight_worker}")
+    # def apply_failure_weight_to_workers(self) -> None:
+    #     """
+    #     작업자 실수율 가중치를 적용합니다.
+    #     """
+    #     for worker in self.workers:
+    #         if hasattr(worker, 'set_error_rate'):
+    #             original_rate = getattr(worker, 'original_error_rate', worker.error_rate)
+    #             worker.original_error_rate = original_rate
+    #             worker.error_rate = original_rate * self.failure_weight_worker
+    #             worker_name = getattr(worker, 'name', getattr(worker, 'resource_id', 'Unknown'))
+    #             print(f"[{self.process_name}] 작업자 {worker_name} 실수율 가중치 적용: {self.failure_weight_worker}")
     
-    def restore_original_failure_rates(self) -> None:
-        """
-        원래 고장률/실수율로 복원합니다.
-        """
-        # 기계 고장률 복원
-        for machine in self.machines:
-            if hasattr(machine, 'original_failure_rate'):
-                machine.failure_rate = machine.original_failure_rate
-                print(f"[{self.process_name}] 기계 {getattr(machine, 'resource_id', 'Unknown')} 고장률 복원")
-        
-        # 작업자 실수율 복원
-        for worker in self.workers:
-            if hasattr(worker, 'original_error_rate'):
-                worker.error_rate = worker.original_error_rate
-                print(f"[{self.process_name}] 작업자 {getattr(worker, 'resource_id', 'Unknown')} 실수율 복원")
     
     # ========== 출하품 Transport 관리 메서드들 ==========
     
-    def set_output_buffer_capacity(self, capacity: int) -> 'BaseProcess':
+    def set_output_store_capacity(self, capacity: int) -> 'BaseProcess':
         """
-        출력 버퍼 용량을 설정합니다.
+        출력 스토어 용량을 설정합니다.
         
         Args:
-            capacity: 버퍼 용량 (1 이상)
+            capacity: 스토어 용량 (1 이상)
             
         Returns:
             BaseProcess: 자기 자신 (메서드 체이닝용)
         """
-        self.output_buffer_capacity = max(1, capacity)
-        print(f"[{self.process_name}] 출력 버퍼 용량 설정: {self.output_buffer_capacity}")
+        if self.output_store:
+            # SimPy Store는 capacity를 직접 변경할 수 없으므로 새로운 Store 생성
+            self.output_store = simpy.Store(self.env, capacity=max(1, capacity))
+            print(f"[{self.process_name}] 출력 스토어 용량 설정: {self.output_store.capacity}")
+        else:
+            print(f"[{self.process_name}] 출력 스토어가 비활성화되어 있음")
         return self
+    
+    def set_transport_process(self, transport_process):
+        """TransportProcess를 할당합니다."""
+        self.transport_process = transport_process
+        print(f"[{self.process_name}] TransportProcess 할당: {transport_process.process_name}")
+        return self
+    
+    def set_resource_manager(self, resource_manager):
+        """ResourceManager를 할당합니다."""
+        self.resource_manager = resource_manager
+        print(f"[{self.process_name}] ResourceManager 할당 완료")
+        return self
+    
+    def _auto_transfer_to_next_process(self):
+        """자동으로 다음 공정으로 제품을 전송합니다."""
+        if not self.transport_process or not self.output_store:
+            print(f"[{self.process_name}] 자동 전송 조건 불충족: transport_process={self.transport_process is not None}, output_store={self.output_store is not None}")
+            return
+            
+        try:
+            # 출력 스토어에 제품이 있는지 확인
+            if len(self.output_store.items) == 0:
+                print(f"[{self.process_name}] 출력 스토어가 비어있음 - 자동 전송 중지")
+                return
+                
+            # 출력 스토어에서 제품 가져오기
+            get_event = self.output_store.get()
+            product = yield get_event
+            print(f"[{self.process_name}] 자동 전송 시작: {product.name}")
+            
+            # TransportProcess 실행
+            yield from self.transport_process.execute()
+            print(f"[{self.process_name}] 자동 전송 완료")
+            
+        except Exception as e:
+            print(f"[{self.process_name}] 자동 전송 오류: {e}")
+            # 오류 발생 시 제품을 다시 출력 스토어에 넣기
+            if 'product' in locals():
+                try:
+                    put_event = self.output_store.put(product)
+                    yield put_event
+                    print(f"[{self.process_name}] 오류로 인한 제품 복원 완료")
+                except Exception as restore_error:
+                    print(f"[{self.process_name}] 제품 복원 실패: {restore_error}")
     
     def enable_output_blocking_feature(self, enable: bool = True) -> 'BaseProcess':
         """
@@ -759,31 +738,6 @@ class BaseProcess(ABC):
         print(f"[{self.process_name}] 출력 blocking 기능 {status}")
         return self
     
-    def get_output_buffer_status(self) -> Dict[str, Any]:
-        """
-        출력 버퍼 상태 정보를 반환합니다.
-        
-        Returns:
-            Dict[str, Any]: 출력 버퍼 상태 정보
-        """
-        return {
-            'current_count': self.current_output_count,
-            'capacity': self.output_buffer_capacity,
-            'utilization_rate': self.current_output_count / self.output_buffer_capacity if self.output_buffer_capacity > 0 else 0,
-            'is_full': self.current_output_count >= self.output_buffer_capacity,
-            'waiting_for_transport': self.waiting_for_transport,
-            'blocking_enabled': self.enable_output_blocking,
-            'auto_output_buffer': {
-                'resource_id': self.auto_output_buffer.resource_id if self.auto_output_buffer else None,
-                'name': self.auto_output_buffer.name if self.auto_output_buffer else None,
-                'capacity': self.auto_output_buffer.capacity if self.auto_output_buffer else 0,
-                'current_items': len(self.auto_output_buffer.store.items) if self.auto_output_buffer else 0,
-                'utilization_rate': len(self.auto_output_buffer.store.items) / self.auto_output_buffer.capacity if self.auto_output_buffer and self.auto_output_buffer.capacity > 0 else 0,
-                'is_full': len(self.auto_output_buffer.store.items) >= self.auto_output_buffer.capacity if self.auto_output_buffer else False,
-                'enabled': self.auto_output_buffer is not None
-            }
-        }
-    
     def transport_output_items(self, count: int = None) -> int:
         """
         출력 아이템들을 transport로 옮깁니다 (공정 재개 신호 포함).
@@ -794,13 +748,26 @@ class BaseProcess(ABC):
         Returns:
             int: 실제로 옮겨진 아이템 수
         """
+        if not self.output_store:
+            print(f"[{self.process_name}] 출력 스토어가 비활성화되어 있음")
+            return 0
+        
+        current_items = len(self.output_store.items)
         if count is None:
-            count = self.current_output_count
+            count = current_items
         
-        transported_count = min(count, self.current_output_count)
-        self.current_output_count -= transported_count
+        transported_count = min(count, current_items)
         
-        print(f"[시간 {self.env.now:.1f}] {self.process_name} 출하품 운송: {transported_count}개 (잔여: {self.current_output_count})")
+        # 출력 스토어에서 아이템 제거 (SimPy Store의 get 메서드 사용)
+        for _ in range(transported_count):
+            try:
+                yield from self.output_store.get()
+            except Exception as e:
+                print(f"[{self.process_name}] 출력 스토어에서 아이템 제거 실패: {e}")
+                break
+        
+        remaining_items = len(self.output_store.items)
+        print(f"[시간 {self.env.now:.1f}] {self.process_name} 출하품 운송: {transported_count}개 (잔여: {remaining_items})")
         
         # 운송 완료 후 공정 재개 신호
         if self.waiting_for_transport and self.transport_ready_event is not None:
@@ -809,34 +776,49 @@ class BaseProcess(ABC):
         
         return transported_count
     
-    def is_output_buffer_full(self) -> bool:
+    def is_output_store_full(self) -> bool:
         """
-        출력 버퍼가 가득 찬 상태인지 확인합니다.
+        출력 스토어가 가득 찬 상태인지 확인합니다.
         
         Returns:
-            bool: 버퍼가 가득 찬 경우 True
+            bool: 스토어가 가득 찬 경우 True
         """
-        return self.current_output_count >= self.output_buffer_capacity
+        if not self.output_store:
+            return False
+        return len(self.output_store.items) >= self.output_store.capacity
     
     def get_available_output_space(self) -> int:
         """
-        출력 버퍼의 사용 가능한 공간을 반환합니다.
+        출력 스토어의 사용 가능한 공간을 반환합니다.
         
         Returns:
             int: 사용 가능한 공간 수
         """
-        return self.output_buffer_capacity - self.current_output_count
+        if not self.output_store:
+            return 0
+        return self.output_store.capacity - len(self.output_store.items)
     
-    def clear_output_buffer(self) -> int:
+    def clear_output_store(self) -> int:
         """
-        출력 버퍼를 완전히 비웁니다 (강제 초기화).
+        출력 스토어를 완전히 비웁니다 (강제 초기화).
         
         Returns:
             int: 제거된 아이템 수
         """
-        removed_count = self.current_output_count
-        self.current_output_count = 0
-        print(f"[{self.process_name}] 출력 버퍼 강제 초기화: {removed_count}개 제거")
+        if not self.output_store:
+            print(f"[{self.process_name}] 출력 스토어가 비활성화되어 있음")
+            return 0
+        
+        removed_count = len(self.output_store.items)
+        # 출력 스토어의 모든 아이템 제거
+        while len(self.output_store.items) > 0:
+            try:
+                yield from self.output_store.get()
+            except Exception as e:
+                print(f"[{self.process_name}] 출력 스토어 초기화 중 오류: {e}")
+                break
+        
+        print(f"[{self.process_name}] 출력 스토어 강제 초기화: {removed_count}개 제거")
         
         # 대기 중인 공정 재개
         if self.waiting_for_transport and self.transport_ready_event is not None:
@@ -844,263 +826,65 @@ class BaseProcess(ABC):
         
         return removed_count
     
-    def get_from_auto_output_buffer(self, quantity: int = 1) -> Generator[simpy.Event, None, List[Any]]:
+    
+    def _consume_input_materials(self) -> Generator[simpy.Event, None, List[Any]]:
         """
-        자동 출력 버퍼에서 아이템을 가져옵니다.
+        input_store에서 필요한 자재를 소모
         
-        Args:
-            quantity: 가져올 아이템 수 (기본값: 1)
-            
-        Yields:
-            simpy.Event: SimPy 이벤트들
-            
         Returns:
-            List[Any]: 가져온 아이템 리스트
+            List[Any]: 소모된 자재 리스트
         """
-        if self.auto_output_buffer is None:
-            print(f"[{self.process_name}] 자동 출력 버퍼가 비활성화되어 있음")
-            return []
+        consumed_materials = []
         
-        items = []
-        for _ in range(quantity):
+        # 배치 크기만큼 자재 소모
+        total_required = self.get_batch_size()
+        
+        print(f"[시간 {self.env.now:.1f}] {self.process_name} 자재 소모 시작 (필요량: {total_required}개)")
+        
+        # input_store에서 필요한 만큼 자재 가져오기
+        for i in range(total_required):
             try:
-                item = yield from self.auto_output_buffer.get()
-                items.append(item)
+                # input_store가 비어있으면 대기
+                if len(self.input_store.items) == 0:
+                    print(f"[시간 {self.env.now:.1f}] {self.process_name} input_store 비어있음, 자재 대기 중...")
+                    material = yield self.input_store.get()
+                else:
+                    material = yield self.input_store.get()
+                
+                consumed_materials.append(material)
+                print(f"[시간 {self.env.now:.1f}] {self.process_name} 자재 소모: {getattr(material, 'name', 'Unknown')} ({i+1}/{total_required})")
+                
             except Exception as e:
-                print(f"[{self.process_name}] 자동 출력 버퍼에서 아이템 가져오기 실패: {e}")
+                print(f"[시간 {self.env.now:.1f}] {self.process_name} 자재 소모 오류: {e}")
                 break
         
-        print(f"[{self.process_name}] 자동 출력 버퍼에서 {len(items)}개 아이템 가져옴")
-        return items
+        print(f"[시간 {self.env.now:.1f}] {self.process_name} 자재 소모 완료: {len(consumed_materials)}개")
+        return consumed_materials
     
-    def get_auto_output_buffer_status(self) -> Dict[str, Any]:
+    def _request_transport(self) -> Generator[simpy.Event, None, None]:
         """
-        자동 출력 버퍼의 상태 정보를 반환합니다.
-        
-        Returns:
-            Dict[str, Any]: 자동 출력 버퍼 상태 정보
+        운송 요청을 보내는 메서드
         """
-        if self.auto_output_buffer is None:
-            return {
-                'resource_id': None,
-                'name': None,
-                'capacity': 0,
-                'current_items': 0,
-                'utilization_rate': 0,
-                'is_full': False,
-                'available_space': 0,
-                'enabled': False
-            }
+        if not self.transport_process:
+            print(f"[시간 {self.env.now:.1f}] {self.process_name} 운송 프로세스가 설정되지 않음")
+            return
         
-        return {
-            'resource_id': self.auto_output_buffer.resource_id,
-            'name': self.auto_output_buffer.name,
-            'capacity': self.auto_output_buffer.capacity,
-            'current_items': len(self.auto_output_buffer.store.items),
-            'utilization_rate': len(self.auto_output_buffer.store.items) / self.auto_output_buffer.capacity if self.auto_output_buffer.capacity > 0 else 0,
-            'is_full': len(self.auto_output_buffer.store.items) >= self.auto_output_buffer.capacity,
-            'available_space': self.auto_output_buffer.capacity - len(self.auto_output_buffer.store.items),
-            'enabled': True
-        }
-    
-    def set_batch_size(self, batch_size: int) -> 'BaseProcess':
-        """
-        배치 크기를 설정합니다. (출력 버퍼 크기는 변경하지 않음)
+        if not self.output_store or len(self.output_store.items) == 0:
+            print(f"[시간 {self.env.now:.1f}] {self.process_name} 출력 스토어가 비어있어 운송 요청 불가")
+            return
         
-        Args:
-            batch_size: 새로운 배치 크기 (1 이상)
-            
-        Returns:
-            BaseProcess: 자기 자신 (메서드 체이닝용)
-        """
-        old_batch_size = self.batch_size
+        print(f"[시간 {self.env.now:.1f}] {self.process_name} 운송 요청 발송")
         
-        self.batch_size = max(1, batch_size)
-        self.enable_batch_processing = self.batch_size > 1
-        
-        print(f"[{self.process_name}] 배치 크기 변경: {old_batch_size} → {self.batch_size}")
-        print(f"[{self.process_name}] 출력 버퍼 크기 유지: {self.output_buffer_capacity}")
-        
-        return self
-    
-    def set_products_per_cycle(self, count: int) -> 'BaseProcess':
-        """
-        한번 공정 실행 시 생산되는 제품 수를 설정하고 출력 버퍼 크기도 동기화합니다.
-        
-        Args:
-            count: 한번 실행당 생산할 제품 수 (1 이상)
-            
-        Returns:
-            BaseProcess: 자기 자신 (메서드 체이닝용)
-        """
-        old_products_per_cycle = self.products_per_cycle
-        old_buffer_capacity = self.output_buffer_capacity
-        
-        self.products_per_cycle = max(1, count)
-        self.output_buffer_capacity = self.products_per_cycle
-        
-        # 자동 출력 버퍼 용량도 동기화
-        old_auto_buffer_capacity = self.auto_output_buffer.capacity
-        self.auto_output_buffer.capacity = self.products_per_cycle
-        
-        print(f"[{self.process_name}] 실행당 생산량 변경: {old_products_per_cycle} → {self.products_per_cycle}")
-        print(f"[{self.process_name}] 출력 버퍼 크기 동기화: {old_buffer_capacity} → {self.output_buffer_capacity}")
-        print(f"[{self.process_name}] 자동 출력 버퍼 크기 동기화: {old_auto_buffer_capacity} → {self.auto_output_buffer.capacity}")
-        
-        return self
-    
-    # === 물리적 자원 도착 조건 관련 메서드들 (새로 추가) ===
-    
-    def add_input_buffer_mapping(self, resource_id: str, buffer: 'Buffer', required_quantity: int, 
-                                resource_name: str = None) -> 'BaseProcess':
-        """
-        입력 자원과 물리적 버퍼 간의 매핑을 추가합니다.
-        
-        Args:
-            resource_id: 자원 ID (input_resources에서 정의된 자원과 매칭)
-            buffer: 자원을 가져올 물리적 버퍼
-            required_quantity: 필요한 자원 수량
-            resource_name: 자원 이름 (선택적)
-            
-        Returns:
-            BaseProcess: 자기 자신 (메서드 체이닝용)
-        """
-        mapping = ResourceMapping(
-            resource_id=resource_id,
-            buffer=buffer,
-            required_quantity=required_quantity,
-            resource_name=resource_name
-        )
-        self.input_buffer_mappings.append(mapping)
-        
-        print(f"[{self.process_name}] 입력 자원 매핑 추가: {mapping}")
-        return self
-    
-    def add_output_buffer_mapping(self, resource_id: str, buffer: 'Buffer', output_quantity: int, 
-                                 resource_name: str = None) -> 'BaseProcess':
-        """
-        출력 자원과 물리적 버퍼 간의 매핑을 추가합니다.
-        
-        Args:
-            resource_id: 자원 ID (output_resources에서 정의된 자원과 매칭)
-            buffer: 자원을 저장할 물리적 버퍼
-            output_quantity: 출력할 자원 수량
-            resource_name: 자원 이름 (선택적)
-            
-        Returns:
-            BaseProcess: 자기 자신 (메서드 체이닝용)
-        """
-        mapping = ResourceMapping(
-            resource_id=resource_id,
-            buffer=buffer,
-            required_quantity=output_quantity,
-            resource_name=resource_name
-        )
-        self.output_buffer_mappings.append(mapping)
-        
-        print(f"[{self.process_name}] 출력 자원 매핑 추가: {mapping}")
-        return self
-    
-    def enable_physical_resource_checking(self, enable: bool = True) -> 'BaseProcess':
-        """
-        물리적 자원 체크 기능을 활성화/비활성화합니다.
-        
-        Args:
-            enable: 활성화 여부 (기본값: True)
-            
-        Returns:
-            BaseProcess: 자기 자신 (메서드 체이닝용)
-        """
-        self.enable_physical_resource_check = enable
-        status = "활성화" if enable else "비활성화"
-        print(f"[{self.process_name}] 물리적 자원 체크: {status}")
-        return self
-    
-    def check_physical_resources_availability(self) -> List[Dict]:
-        """
-        모든 매핑된 물리적 자원의 가용성을 확인합니다.
-        
-        Returns:
-            List[Dict]: 각 자원의 가용성 정보 리스트
-        """
-        availability_info = []
-        for mapping in self.input_buffer_mappings:
-            info = mapping.get_availability_info()
-            availability_info.append(info)
-        
-        return availability_info
-    
-    def physically_consume_resources(self) -> Generator[simpy.Event, None, Dict[str, List[Any]]]:
-        """
-        실제로 버퍼에서 물리적 자원을 소비합니다.
-        필요한 자원이 부족하면 자동으로 대기합니다 (SimPy Store 기본 동작 활용).
-        
-        Yields:
-            simpy.Event: SimPy 이벤트들
-            
-        Returns:
-            Dict[str, List[Any]]: 소비된 자원들 (resource_id -> 아이템 리스트)
-        """
-        if not self.enable_physical_resource_check:
-            print(f"[{self.process_name}] 물리적 자원 체크 비활성화됨 - 건너뜀")
-            return {}
-        
-        if not self.input_buffer_mappings:
-            print(f"[{self.process_name}] 입력 버퍼 매핑이 없음 - 건너뜀")
-            return {}
-        
-        consumed_resources = {}
-        
-        print(f"[시간 {self.env.now:.1f}] {self.process_name} 물리적 자원 소비 시작")
-        
-        for mapping in self.input_buffer_mappings:
-            buffer = mapping.buffer
-            resource_id = mapping.resource_id
-            required_qty = mapping.required_quantity
-            resource_name = mapping.resource_name
-            
-            print(f"[시간 {self.env.now:.1f}] {self.process_name} {resource_name}({resource_id}) {required_qty}개 소비 시도...")
-            
-            # 현재 버퍼 상태 확인
-            current_qty = len(buffer.store.items)
-            if current_qty < required_qty:
-                print(f"[시간 {self.env.now:.1f}] {self.process_name} {resource_name} 부족 "
-                      f"(현재: {current_qty}, 필요: {required_qty}) - 대기 중...")
-            
-            # 실제로 버퍼에서 자원 가져오기 (부족하면 자동 대기)
-            items = []
-            for i in range(required_qty):
-                item = yield from buffer.get()  # 자원이 없으면 여기서 자동 대기
-                items.append(item)
-            
-            consumed_resources[resource_id] = items
-            print(f"[시간 {self.env.now:.1f}] {self.process_name} {resource_name}({resource_id}) {required_qty}개 소비 완료")
-        
-        # 소비된 자원 저장
-        self.consumed_physical_resources = consumed_resources
-        
-        print(f"[시간 {self.env.now:.1f}] {self.process_name} 모든 물리적 자원 소비 완료")
-        return consumed_resources
-    
-    def get_consumed_physical_resources(self) -> Dict[str, List[Any]]:
-        """
-        마지막으로 소비된 물리적 자원들을 반환합니다.
-        
-        Returns:
-            Dict[str, List[Any]]: 소비된 자원들
-        """
-        return self.consumed_physical_resources.copy()
-    
-    def clear_consumed_physical_resources(self) -> None:
-        """
-        소비된 물리적 자원 기록을 초기화합니다.
-        """
-        self.consumed_physical_resources.clear()
-        print(f"[{self.process_name}] 소비된 물리적 자원 기록 초기화")
+        try:
+            # TransportProcess 실행
+            yield from self.transport_process.execute()
+            print(f"[시간 {self.env.now:.1f}] {self.process_name} 운송 완료")
+        except Exception as e:
+            print(f"[시간 {self.env.now:.1f}] {self.process_name} 운송 오류: {e}")
 
     def _store_output_to_buffers(self, result: Any) -> Generator[simpy.Event, None, None]:
         """
-        프로세스 출력 결과를 auto_output_buffer와 output_buffer_mappings에 저장
+        프로세스 출력 결과를 출력 스토어에 저장
         
         Args:
             result: 프로세스 실행 결과
@@ -1111,65 +895,37 @@ class BaseProcess(ABC):
         if result is None:
             return
         
-        # 1. 자동 출력 버퍼에 저장 (process_name + "_buffer" 형태)
-        if self.auto_output_buffer is not None:
+        # 출력 스토어에 저장
+        if self.output_store is not None:
             try:
-                # products_per_cycle 만큼 자동 출력 버퍼에 저장
-                output_quantity = self.products_per_cycle
+                # output_resources 딕셔너리 기반으로 출력 스토어에 저장
+                if hasattr(self, '_output_resources_dict') and self._output_resources_dict:
+                    output_quantity = sum(self._output_resources_dict.values())
+                else:
+                    output_quantity = 1  # 기본값
                 
-                print(f"[시간 {self.env.now:.1f}] {self.process_name} 출력 {output_quantity}개를 자동 출력 버퍼에 저장")
+                print(f"[시간 {self.env.now:.1f}] {self.process_name} 출력 {output_quantity}개를 출력 스토어에 저장")
                 
-                # 자동 출력 버퍼 용량 체크
-                available_space = self.auto_output_buffer.store.capacity - len(self.auto_output_buffer.store.items)
+                # 출력 스토어 용량 체크
+                available_space = self.output_store.capacity - len(self.output_store.items)
                 if output_quantity > available_space:
-                    print(f"[시간 {self.env.now:.1f}] {self.process_name} 경고: 자동 출력 버퍼 용량 부족 (필요: {output_quantity}, 가용: {available_space})")
+                    print(f"[시간 {self.env.now:.1f}] {self.process_name} 경고: 출력 스토어 용량 부족 (필요: {output_quantity}, 가용: {available_space})")
                     output_quantity = available_space
                 
                 if output_quantity > 0:
-                    # 자동 출력 버퍼에 저장
-                    yield from self.auto_output_buffer.put(result, output_quantity)
-                    print(f"[시간 {self.env.now:.1f}] {self.process_name} 자동 출력 버퍼에 {output_quantity}개 저장 완료")
+                    # 출력 스토어에 저장 (SimPy Store는 put 메서드 사용)
+                    for _ in range(output_quantity):
+                        yield from self.output_store.put(result)
+                    print(f"[시간 {self.env.now:.1f}] {self.process_name} 출력 스토어에 {output_quantity}개 저장 완료")
                 else:
-                    print(f"[시간 {self.env.now:.1f}] {self.process_name} 자동 출력 버퍼 가득함, 저장 실패")
+                    print(f"[시간 {self.env.now:.1f}] {self.process_name} 출력 스토어 가득함, 저장 실패")
                     
             except Exception as e:
-                print(f"[시간 {self.env.now:.1f}] {self.process_name} 자동 출력 버퍼 저장 오류: {e}")
+                print(f"[시간 {self.env.now:.1f}] {self.process_name} 출력 스토어 저장 오류: {e}")
         else:
-            print(f"[시간 {self.env.now:.1f}] {self.process_name} 자동 출력 버퍼가 비활성화되어 있음 - 건너뜀")
+            print(f"[시간 {self.env.now:.1f}] {self.process_name} 출력 스토어가 비활성화되어 있음 - 건너뜀")
         
-        # 2. 기존 output_buffer_mappings에 따른 저장 (하위 호환성 유지)
-        if not self.output_buffer_mappings:
-            return
-            
-        for mapping in self.output_buffer_mappings:
-            try:
-                # 출력할 수량 (ResourceMapping의 required_quantity 사용)
-                output_quantity = mapping.required_quantity
-                
-                # 버퍼에 저장 (put 연산)
-                if hasattr(mapping.buffer, 'put'):
-                    print(f"[시간 {self.env.now:.1f}] {self.process_name} 출력 {output_quantity}개를 {mapping.resource_id} 버퍼에 저장")
-                    
-                    # 버퍼 용량 체크
-                    if hasattr(mapping.buffer, 'store') and hasattr(mapping.buffer.store, 'capacity'):
-                        available_space = mapping.buffer.store.capacity - len(mapping.buffer.store.items)
-                        if output_quantity > available_space:
-                            print(f"[시간 {self.env.now:.1f}] {self.process_name} 경고: 버퍼 {mapping.resource_id} 용량 부족 (필요: {output_quantity}, 가용: {available_space})")
-                            output_quantity = available_space
-                    
-                    if output_quantity > 0:
-                        # Buffer.put() 메서드는 Generator이므로 yield from 사용
-                        # result를 item으로 전달하고 quantity를 지정
-                        yield from mapping.buffer.put(result, output_quantity)
-                        print(f"[시간 {self.env.now:.1f}] {self.process_name} {mapping.resource_id} 버퍼에 {output_quantity}개 저장 완료")
-                    else:
-                        print(f"[시간 {self.env.now:.1f}] {self.process_name} {mapping.resource_id} 버퍼 가득함, 저장 실패")
-                        
-                else:
-                    print(f"[시간 {self.env.now:.1f}] {self.process_name} 경고: {mapping.resource_id}는 put 메서드가 없는 버퍼입니다")
-                    
-            except Exception as e:
-                print(f"[시간 {self.env.now:.1f}] {self.process_name} 출력 버퍼 저장 오류: {e}")
+
 
     def __repr__(self) -> str:
         return f"{self.__class__.__name__}({self.process_name})"

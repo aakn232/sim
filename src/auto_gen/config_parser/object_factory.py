@@ -200,18 +200,18 @@ class ObjectFactory:
             work_hours = worker_data.get('work_hours', 8.0)
             
             # Worker 클래스의 실제 생성자 매개변수에 맞게 수정
-            # skills: List[str], work_speed: float, error_probability: Optional[float]
+            # skills: List[str], processing_time: float, failure_probability: Optional[float]
             skills = [skill_level] if skill_level else []
-            work_speed = efficiency
-            error_probability = 0.1 if efficiency < 0.9 else None  # 효율성이 낮으면 실수 확률 설정
+            processing_time = efficiency
+            failure_probability = 0.1 if efficiency < 0.9 else None  # 효율성이 낮으면 실수 확률 설정
             
             worker = Worker(
                 env=self.env,
                 resource_id=worker_id,
                 name=name,
                 skills=skills,
-                work_speed=work_speed,
-                error_probability=error_probability
+                processing_time=processing_time,
+                failure_probability=failure_probability
             )
             
             # 추가 속성 설정
@@ -693,7 +693,7 @@ class ObjectFactory:
                 output_resources=output_resources,
                 resource_requirements=resource_requirements,
                 processing_time=processing_time,  # 'processing_time' 사용
-                products_per_cycle=batch_size  # 'batch_size' 대신 'products_per_cycle' 사용
+                # products_per_cycle 제거됨 - output_resources의 수량 사용
             )
             
             self.created_objects[process_id] = process

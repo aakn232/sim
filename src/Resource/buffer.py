@@ -14,7 +14,8 @@ class Buffer(Resource):
     """SimPy 기반 버퍼 모델을 정의하는 클래스입니다."""
     
     def __init__(self, env: simpy.Environment, resource_id: str, name: str, buffer_type: str, 
-                 capacity: int = 100, policy: BufferPolicy = BufferPolicy.FIFO):
+                 capacity: int = 100, policy: BufferPolicy = BufferPolicy.FIFO, 
+                 resource_manager=None):
         """버퍼의 ID, 유형, 용량, 정책을 초기화합니다.
         
         Args:
@@ -24,6 +25,7 @@ class Buffer(Resource):
             buffer_type (str): 버퍼의 유형 (필수)
             capacity (int): 버퍼의 최대 저장 용량 (선택적, 기본값: 100)
             policy (BufferPolicy): 버퍼 정책 (선택적, 기본값: FIFO)
+            resource_manager: 리소스매니저 (선택적, 제공되면 자동 등록)
         """
         # Resource 기본 클래스 초기화
         super().__init__(
@@ -49,6 +51,19 @@ class Buffer(Resource):
             self.store = simpy.Store(env, capacity=capacity)
         else:  # LIFO
             self.store = simpy.Store(env, capacity=capacity)
+        
+        # 리소스매니저에 자동 등록
+        if resource_manager:
+            resource_manager.register_resource(
+                resource_id=resource_id,
+                name=name,
+                capacity=capacity,
+                resource_type=ResourceType.BUFFER,
+                buffer_type=buffer_type
+            )
+            # 리소스매니저의 Buffer에 실제 Store 객체 등록
+            resource_manager.buffers[resource_id] = self.store
+            print(f"[시간 {env.now:.1f}] Buffer 자동 등록 완료: {resource_id}")
         
     def put(self, item: Any, quantity: int = 1) -> Generator[simpy.Event, None, None]:
         """버퍼에 아이템을 저장하는 프로세스입니다. (Store 기반으로 개선)

@@ -1010,7 +1010,7 @@ manufacturing_processes:
         quantity: 1
     buffer_mappings:
       input_buffers: ["BUF_SIDE_PALLET"]
-      output_buffers: ["BUF_L1_INTER_01"]
+      output_stores: ["BUF_L1_INTER_01"]
 
   # 드로잉 공정 (4라인)
   - id: "P_DRAW_L1"
@@ -1029,7 +1029,7 @@ manufacturing_processes:
         quantity: 1
     buffer_mappings:
       input_buffers: ["BUF_L1_INTER_01"]
-      output_buffers: ["BUF_L1_INTER_02"]
+      output_stores: ["BUF_L1_INTER_02"]
 
   # 피어싱 공정 (4라인)
   - id: "P_PIERCE_L1"
@@ -1048,7 +1048,7 @@ manufacturing_processes:
         quantity: 1
     buffer_mappings:
       input_buffers: ["BUF_L1_INTER_02"]
-      output_buffers: ["BUF_L1_INTER_03"]
+      output_stores: ["BUF_L1_INTER_03"]
 
   # 라인 2 공정들
   - id: "P_BLANK_L2"
@@ -1067,7 +1067,7 @@ manufacturing_processes:
         quantity: 1
     buffer_mappings:
       input_buffers: ["BUF_BACK_PALLET"]
-      output_buffers: ["BUF_L2_INTER_01"]
+      output_stores: ["BUF_L2_INTER_01"]
 
   - id: "P_DRAW_L2"
     name: "DrawingProcess_L2"
@@ -1085,7 +1085,7 @@ manufacturing_processes:
         quantity: 1
     buffer_mappings:
       input_buffers: ["BUF_L2_INTER_01"]
-      output_buffers: ["BUF_L2_INTER_02"]
+      output_stores: ["BUF_L2_INTER_02"]
 
   - id: "P_PIERCE_L2"
     name: "PiercingProcess_L2"
@@ -1103,7 +1103,7 @@ manufacturing_processes:
         quantity: 1
     buffer_mappings:
       input_buffers: ["BUF_L2_INTER_02"]
-      output_buffers: ["BUF_L2_INTER_03"]
+      output_stores: ["BUF_L2_INTER_03"]
 
   # 도어 조립 공정 (4라인)
   - id: "A_DOOR_ASSY_L1"
@@ -1122,7 +1122,7 @@ manufacturing_processes:
         quantity: 1
     buffer_mappings:
       input_buffers: ["BUF_L1_INTER_03"]
-      output_buffers: ["BUF_L1_INTER_04"]
+      output_stores: ["BUF_L1_INTER_04"]
 
   # 발포 충진 공정 (4라인)
   - id: "P_FOAM_L1"
@@ -1141,7 +1141,7 @@ manufacturing_processes:
         quantity: 1
     buffer_mappings:
       input_buffers: ["BUF_L1_INTER_04"]
-      output_buffers: ["BUF_L1_INTER_05"]
+      output_stores: ["BUF_L1_INTER_05"]
 
   # 최종 조립 공정 (4라인)
   - id: "A_MAIN_ASSY_L1"
@@ -1160,7 +1160,7 @@ manufacturing_processes:
         quantity: 1
     buffer_mappings:
       input_buffers: ["BUF_L1_INTER_05"]
-      output_buffers: []
+      output_stores: []
 
   # 품질 검사 공정 (4라인)
   - id: "Q_INSPECT_L1"
@@ -1179,7 +1179,7 @@ manufacturing_processes:
         quantity: 1
     buffer_mappings:
       input_buffers: []
-      output_buffers: []
+      output_stores: []
 
   # 기타 부속 공정들 (힌지, 도어, 기능부품 등)
   # ... (총 44개 제조/조립/품질 공정)
