@@ -330,7 +330,7 @@ class TransportProcess(BaseProcess):
         
 
         
-    def 르(self, input_data: Any = None) -> Generator[simpy.Event, None, Any]:
+    def process_logic(self, input_data: Any = None) -> Generator[simpy.Event, None, Any]:
         """
         운송 공정의 핵심 로직 (SimPy generator 방식) - 현실적인 재고 관리
         
