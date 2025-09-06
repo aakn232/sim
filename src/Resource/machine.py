@@ -7,7 +7,7 @@ from src.Resource.resource_base import ResourceType, Resource
 class Machine(Resource):
     """SimPy 기반 기계 모델을 정의하는 클래스입니다."""
     
-    def __init__(self, env: simpy.Environment, resource_id: str, name: str, 
+    def __init__(self, env: simpy.Environment, resource_id: str, resource_name: str, 
                  capacity: int = 1, processing_time: float = 1.0,
                  failure_probability: Optional[float] = None, mean_time_to_failure: Optional[float] = None,
                  mean_time_to_repair: Optional[float] = None, resource_manager=None):
@@ -16,7 +16,7 @@ class Machine(Resource):
         Args:
             env (simpy.Environment): SimPy 시뮬레이션 환경 (필수)
             resource_id (str): 기계의 고유 ID (필수)
-            name (str): 기계의 이름 (필수)
+            resource_name (str): 기계의 이름 (필수)
             capacity (int): 기계가 동시에 처리할 수 있는 작업 수 (선택적, 기본값: 1)
             processing_time (float): 기본 작업 처리 시간 (선택적, 기본값: 1.0)
             failure_probability (Optional[float]): 작업당 고장 확률 (0.0~1.0, None=비활성화, 선택적, 기본값: None)
@@ -27,7 +27,7 @@ class Machine(Resource):
         # Resource 기본 클래스 초기화
         super().__init__(
             resource_id=resource_id,
-            name=name,
+            resource_name=resource_name,
             resource_type=ResourceType.MACHINE
         )
         
@@ -54,7 +54,7 @@ class Machine(Resource):
                 resource_id=resource_id,
                 capacity=capacity,
                 resource_type=ResourceType.MACHINE,
-                name=name,
+                resource_name=resource_name,
                 processing_time=processing_time
             )
             # 리소스매니저의 Machine에 실제 Resource 객체 등록
@@ -119,7 +119,7 @@ class Machine(Resource):
         """
         return {
             'machine_id': self.resource_id,
-            'machine_name': self.name,
+            'machine_name': self.resource_name,
             'capacity': self.capacity,
             'current_users': len(self.simpy_resource.users),
             'queue_length': len(self.simpy_resource.queue),
@@ -135,7 +135,7 @@ class Machine(Resource):
     def __str__(self):
         """기계의 정보를 문자열로 반환합니다."""
         status = self.get_status()
-        return (f"기계 ID: {self.resource_id}, 이름: {self.name}, "
+        return (f"기계 ID: {self.resource_id}, 이름: {self.resource_name}, "
                 f"용량: {status['capacity']}, 현재 사용자: {status['current_users']}, "
                 f"대기열: {status['queue_length']}, 가동률: {status['utilization']:.2%}")
                 

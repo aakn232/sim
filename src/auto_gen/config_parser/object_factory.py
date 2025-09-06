@@ -64,21 +64,13 @@ class ObjectFactory:
         """
         try:
             product_id = product_data['id']
-            name = product_data['name']
+            resource_name = product_data['name']
             resource_type_str = product_data.get('resource_type', 'SEMI_FINISHED')
             resource_type = self.resource_type_mapping.get(resource_type_str, ResourceType.SEMI_FINISHED)
             
-            # 제품 사양 정보 구성
-            specifications = {
-                'display_name': product_data.get('display_name', name),
-                'unit': product_data.get('unit', 'piece'),
-                'initial_quantity': product_data.get('initial_quantity', 0)
-            }
-            
             product = Product(
                 resource_id=product_id,
-                name=name,
-                specifications=specifications,
+                resource_name=resource_name,
                 resource_type=resource_type
             )
             
@@ -105,7 +97,7 @@ class ObjectFactory:
         """
         try:
             machine_id = machine_data['id']
-            name = machine_data['name']
+            resource_name = machine_data['name']
             capacity = machine_data.get('capacity', 1)
             processing_time = machine_data.get('processing_time', 1.0)
             failure_rate = machine_data.get('failure_rate', 0.0)
@@ -118,7 +110,7 @@ class ObjectFactory:
             machine = Machine(
                 env=self.env,
                 resource_id=machine_id,
-                name=name,
+                resource_name=resource_name,
                 capacity=capacity,
                 processing_time=processing_time,
                 failure_probability=failure_probability,
@@ -152,7 +144,7 @@ class ObjectFactory:
         """
         try:
             buffer_id = buffer_data['id']
-            name = buffer_data['name']
+            resource_name = buffer_data['name']
             buffer_type = buffer_data.get('buffer_type', 'INTERMEDIATE')
             capacity = buffer_data.get('capacity', 100)
             
@@ -162,7 +154,7 @@ class ObjectFactory:
             buffer = Buffer(
                 env=self.env,
                 resource_id=buffer_id,
-                name=name,
+                resource_name=resource_name,
                 buffer_type=buffer_type,
                 capacity=capacity,
                 policy=policy
@@ -194,7 +186,7 @@ class ObjectFactory:
         """
         try:
             worker_id = worker_data['id']
-            name = worker_data['name']
+            resource_name = worker_data['name']
             skill_level = worker_data.get('skill_level', 'intermediate')
             efficiency = worker_data.get('efficiency', 1.0)
             work_hours = worker_data.get('work_hours', 8.0)
@@ -208,7 +200,7 @@ class ObjectFactory:
             worker = Worker(
                 env=self.env,
                 resource_id=worker_id,
-                name=name,
+                resource_name=resource_name,
                 skills=skills,
                 processing_time=processing_time,
                 failure_probability=failure_probability
@@ -240,7 +232,7 @@ class ObjectFactory:
         """
         try:
             transport_id = transport_data['id']
-            name = transport_data['name']
+            resource_name = transport_data['name']
             capacity = transport_data.get('capacity', 1)
             speed = transport_data.get('speed', 1.0)
             transport_type = transport_data.get('transport_type', 'AGV')
@@ -250,7 +242,7 @@ class ObjectFactory:
             transport = Transport(
                 env=self.env,
                 resource_id=transport_id,
-                name=name,
+                resource_name=resource_name,
                 capacity=capacity,
                 transport_speed=speed,
                 transport_type=transport_type.lower()
@@ -328,7 +320,7 @@ class ObjectFactory:
             for input_resource in input_resources:
                 req = ResourceRequirement(
                     resource_type=ResourceType.RAW_MATERIAL,
-                    name=input_resource.resource_id,
+                    resource_name=input_resource.resource_id,
                     required_quantity=getattr(input_resource, 'required_quantity', 1),
                     unit="piece",
                     is_mandatory=True
@@ -339,7 +331,7 @@ class ObjectFactory:
             for output_resource in output_resources:
                 req = ResourceRequirement(
                     resource_type=ResourceType.SEMI_FINISHED,
-                    name=output_resource.resource_id,
+                    resource_name=output_resource.resource_id,
                     required_quantity=getattr(output_resource, 'output_quantity', 1),
                     unit="piece",
                     is_mandatory=True
@@ -495,7 +487,7 @@ class ObjectFactory:
             if machines:
                 machine_req = ResourceRequirement(
                     resource_type=ResourceType.MACHINE,
-                    name="조립기계",
+                    resource_name="조립기계",
                     required_quantity=1.0,
                     unit="대",
                     is_mandatory=True
@@ -506,7 +498,7 @@ class ObjectFactory:
             if workers:
                 worker_req = ResourceRequirement(
                     resource_type=ResourceType.WORKER,
-                    name="조립작업자",
+                    resource_name="조립작업자",
                     required_quantity=1.0,
                     unit="명",
                     is_mandatory=True
@@ -676,7 +668,7 @@ class ObjectFactory:
             if workers:
                 worker_req = ResourceRequirement(
                     resource_type=ResourceType.WORKER,
-                    name="검사작업자",
+                    resource_name="검사작업자",
                     required_quantity=1.0,
                     unit="명",
                     is_mandatory=True

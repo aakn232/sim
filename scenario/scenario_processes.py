@@ -300,18 +300,18 @@ def create_unit1_processes(env, all_resources, resource_manager):
         # ManufacturingProcess signature:
         # ManufacturingProcess(env, id, name, machines, workers, input_map, output_map,
         #                      buffer_mappings, processing_time, resource_manager=None)
-        blanking = ManufacturingProcess(env, f'P_BLANK_{i}', f'{p_name}-Blanking', [press_machines[i]], [], {p_in.name: 1}, {p_out.name: 1}, [], 10, resource_manager=resource_manager)
+        blanking = ManufacturingProcess(env, f'P_BLANK_{i}', f'{p_name}-Blanking', [press_machines[i]], [], {p_in.resource_name: 1}, {p_out.resource_name: 1}, [], 10, resource_manager=resource_manager)
         blanking.set_output_store_capacity(50)  # 출력 스토어 용량 더 크게 증가
         blanking.enable_output_blocking_feature(False)  # 출력 blocking 비활성화
 
         
-        drawing = ManufacturingProcess(env, f'P_DRAW_{i}', f'{p_name}-Drawing', [press_machines[i]], [], {p_out.name: 1}, {p_out.name: 1}, [], 15, resource_manager=resource_manager)
+        drawing = ManufacturingProcess(env, f'P_DRAW_{i}', f'{p_name}-Drawing', [press_machines[i]], [], {p_out.resource_name: 1}, {p_out.resource_name: 1}, [], 15, resource_manager=resource_manager)
         drawing.set_output_store_capacity(50)  # 출력 스토어 용량 더 크게 증가
         drawing.enable_output_blocking_feature(False)  # 출력 blocking 비활성화
 
 
         
-        piercing = ManufacturingProcess(env, f'P_PIERCE_{i}', f'{p_name}-Piercing', [press_machines[i]], [], {p_out.name: 1}, {p_out.name: 1}, [], 5, resource_manager=resource_manager)
+        piercing = ManufacturingProcess(env, f'P_PIERCE_{i}', f'{p_name}-Piercing', [press_machines[i]], [], {p_out.resource_name: 1}, {p_out.resource_name: 1}, [], 5, resource_manager=resource_manager)
         piercing.set_output_store_capacity(50)  # 출력 스토어 용량 더 크게 증가
         piercing.enable_output_blocking_feature(False)  # 출력 blocking 비활성화
 
@@ -363,7 +363,7 @@ def create_unit2_processes(env, all_resources, resource_manager):
         # AssemblyProcess signature:
         # AssemblyProcess(env, id, name, machines, workers, input_map, output_map,
         #                 buffer_mappings, processing_time, resource_manager=None)
-        door_assembly = AssemblyProcess(env, f'P_DOOR_ASSY_{i}', f'도어쉘조립{i}', [assembly_robots[i]], [], {side_panel.name:1, back_panel.name:1, top_cover.name:1, top_support.name:1}, {door_shell.name:1}, [], 25, resource_manager=resource_manager)
+        door_assembly = AssemblyProcess(env, f'P_DOOR_ASSY_{i}', f'도어쉘조립{i}', [assembly_robots[i]], [], {side_panel.resource_name:1, back_panel.resource_name:1, top_cover.resource_name:1, top_support.resource_name:1}, {door_shell.resource_name:1}, [], 25, resource_manager=resource_manager)
         door_assembly.set_output_store_capacity(10)  # 출력 스토어 용량 증가
 
 
@@ -373,7 +373,7 @@ def create_unit2_processes(env, all_resources, resource_manager):
         # 자동 출력 버퍼를 사용하여 다음 공정으로 연결
         print(f"[라인 {i}] door_assembly 자동 출력 스토어: {door_assembly.output_store}")
 
-        foam_filling = ManufacturingProcess(env, f'P_FOAM_{i}', f'발포충진{i}', [filling_machines[i]], [], {door_shell.name:1}, {foamed_door_shell.name:1}, [], 50, resource_manager=resource_manager)
+        foam_filling = ManufacturingProcess(env, f'P_FOAM_{i}', f'발포충진{i}', [filling_machines[i]], [], {door_shell.resource_name:1}, {foamed_door_shell.resource_name:1}, [], 50, resource_manager=resource_manager)
         foam_filling.set_output_store_capacity(10)  # 출력 스토어 용량 증가
 
 
@@ -425,7 +425,7 @@ def create_unit3_processes(env, all_resources, resource_manager):
     unit3_conveyors = transports['process_conveyors']['unit3_conveyors']
     final_lines = []
     for i in range(4):
-        main_assy = AssemblyProcess(env, f'P_MAIN_ASSY_{i}', f'본체조립{i}', [final_assembly_robots[i]], [], {foamed_door_shell.name:1, main_body.name:1}, {assembled_body.name:1}, [], 20, resource_manager=resource_manager)
+        main_assy = AssemblyProcess(env, f'P_MAIN_ASSY_{i}', f'본체조립{i}', [final_assembly_robots[i]], [], {foamed_door_shell.resource_name:1, main_body.resource_name:1}, {assembled_body.resource_name:1}, [], 20, resource_manager=resource_manager)
         main_assy.set_output_store_capacity(10)  # 출력 스토어 용량 증가
 
         # TransportProcess가 buffers3에서 제품을 가져와서 main_assy에 직접 입력
@@ -433,23 +433,23 @@ def create_unit3_processes(env, all_resources, resource_manager):
         
         # 자동 출력 버퍼를 사용하여 다음 공정으로 연결
         print(f"[라인 {i}] main_assy 자동 출력 스토어: {main_assy.output_store}")
-        hinge_inst = ManufacturingProcess(env, f'P_HINGE_{i}', f'힌지결합{i}', [final_assembly_robots[i]], [], {assembled_body.name:1, hinge.name:1}, {hinge_attached_body.name:1}, [], 15, resource_manager=resource_manager)
+        hinge_inst = ManufacturingProcess(env, f'P_HINGE_{i}', f'힌지결합{i}', [final_assembly_robots[i]], [], {assembled_body.resource_name:1, hinge.resource_name:1}, {hinge_attached_body.resource_name:1}, [], 15, resource_manager=resource_manager)
         hinge_inst.set_output_store_capacity(10)  # 출력 스토어 용량 증가
         print(f"[라인 {i}] hinge_inst 자동 출력 스토어: {hinge_inst.output_store}")
         
-        door_inst = ManufacturingProcess(env, f'P_DOOR_INST_{i}', f'도어결합{i}', [final_assembly_robots[i]], [], {hinge_attached_body.name:1}, {door_attached_body.name:1}, [], 15, resource_manager=resource_manager)
+        door_inst = ManufacturingProcess(env, f'P_DOOR_INST_{i}', f'도어결합{i}', [final_assembly_robots[i]], [], {hinge_attached_body.resource_name:1}, {door_attached_body.resource_name:1}, [], 15, resource_manager=resource_manager)
         door_inst.set_output_store_capacity(10)  # 출력 스토어 용량 증가
         print(f"[라인 {i}] door_inst 자동 출력 스토어: {door_inst.output_store}")
         
-        func_inst = ManufacturingProcess(env, f'P_FUNC_{i}', f'기능부품결합{i}', [final_assembly_robots[i]], [], {door_attached_body.name:1, functional_part.name:1}, {functional_body.name:1}, [], 20, resource_manager=resource_manager)
+        func_inst = ManufacturingProcess(env, f'P_FUNC_{i}', f'기능부품결합{i}', [final_assembly_robots[i]], [], {door_attached_body.resource_name:1, functional_part.resource_name:1}, {functional_body.resource_name:1}, [], 20, resource_manager=resource_manager)
         func_inst.set_output_store_capacity(10)  # 출력 스토어 용량 증가
         print(f"[라인 {i}] func_inst 자동 출력 스토어: {func_inst.output_store}")
         
-        finishing = ManufacturingProcess(env, f'P_FINISH_{i}', f'최종마감{i}', [final_assembly_robots[i]], [], {functional_body.name:1}, {finished_refrigerator.name:1}, [], 10, resource_manager=resource_manager)
+        finishing = ManufacturingProcess(env, f'P_FINISH_{i}', f'최종마감{i}', [final_assembly_robots[i]], [], {functional_body.resource_name:1}, {finished_refrigerator.resource_name:1}, [], 10, resource_manager=resource_manager)
         finishing.set_output_store_capacity(10)  # 출력 스토어 용량 증가
         print(f"[라인 {i}] finishing 자동 출력 스토어: {finishing.output_store}")
         
-        inspection = QualityControlProcess(env, f'P_INSPECT_{i}', f'품질검사{i}', [inspection_machines[i]], [inspection_workers[i]], {finished_refrigerator.name:1}, {complete_refrigerator.name:1}, [], 20)
+        inspection = QualityControlProcess(env, f'P_INSPECT_{i}', f'품질검사{i}', [inspection_machines[i]], [inspection_workers[i]], {finished_refrigerator.resource_name:1}, {complete_refrigerator.resource_name:1}, [], 20)
         inspection.set_output_store_capacity(10)  # 출력 스토어 용량 증가
         print(f"[라인 {i}] inspection 자동 출력 스토어: {inspection.output_store}")
 
@@ -605,9 +605,9 @@ def setup_initial_material_supply(env, unit1_lines, all_resources):
             # SimPy Store에는 실제 아이템을 넣어야 함 (Product 객체가 아닌)
             yield process.input_store.put(material_name)
         
-        # 비동기적으로 원자재 공급 (Product 객체의 name을 사용)
-        env.process(supply_material(blanking_process, material.name))
-        print(f"[라인 {i}] {material.name} 원자재 공급 완료")
+        # 비동기적으로 원자재 공급 (Product 객체의 resource_name을 사용)
+        env.process(supply_material(blanking_process, material.resource_name))
+        print(f"[라인 {i}] {material.resource_name} 원자재 공급 완료")
 
 
 def create_pipeline_scenario_components(env, all_resources, resource_manager):

@@ -60,7 +60,7 @@ class QualityControlProcess(BaseProcess):
         # 검사 대상 요구사항 추가 (검사할 제품)
         inspection_target_req = ResourceRequirement(
             resource_type=ResourceType.FINISHED_PRODUCT,
-            name="검사대상",
+            resource_name="검사대상",
             required_quantity=1.0,
             unit="개",
             is_mandatory=True
@@ -70,7 +70,7 @@ class QualityControlProcess(BaseProcess):
         # 검사 도구 요구사항 추가
         inspection_tool_req = ResourceRequirement(
             resource_type=ResourceType.TOOL,
-            name="검사도구",
+            resource_name="검사도구",
             required_quantity=1.0,
             unit="세트",
             is_mandatory=True

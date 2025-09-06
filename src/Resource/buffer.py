@@ -13,7 +13,7 @@ class BufferPolicy(Enum):
 class Buffer(Resource):
     """SimPy 기반 버퍼 모델을 정의하는 클래스입니다."""
     
-    def __init__(self, env: simpy.Environment, resource_id: str, name: str, buffer_type: str, 
+    def __init__(self, env: simpy.Environment, resource_id: str, resource_name: str, buffer_type: str, 
                  capacity: int = 100, policy: BufferPolicy = BufferPolicy.FIFO, 
                  resource_manager=None):
         """버퍼의 ID, 유형, 용량, 정책을 초기화합니다.
@@ -21,7 +21,7 @@ class Buffer(Resource):
         Args:
             env (simpy.Environment): SimPy 시뮬레이션 환경 (필수)
             resource_id (str): 버퍼의 고유 ID (필수)
-            name (str): 버퍼의 이름 (필수)
+            resource_name (str): 버퍼의 이름 (필수)
             buffer_type (str): 버퍼의 유형 (필수)
             capacity (int): 버퍼의 최대 저장 용량 (선택적, 기본값: 100)
             policy (BufferPolicy): 버퍼 정책 (선택적, 기본값: FIFO)
@@ -30,7 +30,7 @@ class Buffer(Resource):
         # Resource 기본 클래스 초기화
         super().__init__(
             resource_id=resource_id,
-            name=name,
+            resource_name=resource_name,
             resource_type=ResourceType.BUFFER
         )
         
@@ -56,7 +56,7 @@ class Buffer(Resource):
         if resource_manager:
             resource_manager.register_resource(
                 resource_id=resource_id,
-                name=name,
+                resource_name=resource_name,
                 capacity=capacity,
                 resource_type=ResourceType.BUFFER,
                 buffer_type=buffer_type

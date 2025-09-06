@@ -81,6 +81,7 @@ class AdvancedResourceManager:
         
         # 자원 관리 (자원 타입별로 분류하여 관리)
         self.products: Dict[str, Any] = {}              # Product 자원들
+        self.product_template: Dict[str, str] = {}      # Product 템플릿
         self.buffers: Dict[str, simpy.Store] = {}       # Buffer 자원들 (SimPy Store)
         self.machines: Dict[str, simpy.Resource] = {}   # Machine 자원들 (SimPy Resource)
         self.transports: Dict[str, simpy.Resource] = {} # Transport 자원들 (SimPy Resource)
@@ -118,49 +119,65 @@ class AdvancedResourceManager:
         자원을 등록합니다. 자원 타입에 따라 적절한 컬렉션에 등록됩니다.
         
         Args:
-            resource_id: 자원 ID (없으면 name을 사용)
+            resource_id: 자원 ID (필수)
             capacity: 자원 용량
             resource_type: 자원 타입
             product_instance: Product 인스턴스 (Product 타입인 경우)
             **metadata: 추가 메타데이터
         """
-        # resource_id가 없으면 name을 사용
+        # resource_id가 없으면 에러 발생
         if resource_id is None:
-            resource_id = metadata.get('name', 'unknown_resource')
+            raise ValueError("register_resource: resource_id는 필수입니다.")
         # 자원 타입에 따라 적절한 컬렉션에 등록
         if resource_type == ResourceType.BUFFER:
             # Buffer: SimPy Store로 등록
             self.buffers[resource_id] = simpy.Store(self.env, capacity=capacity)
             print(f"[시간 {self.env.now:.1f}] Buffer 자원 등록: {resource_id} (용량: {capacity})")
-        elif resource_type in [ResourceType.RAW_MATERIAL, ResourceType.SEMI_FINISHED, ResourceType.FINISHED_PRODUCT]:
-            # Product: 실제 Product 인스턴스를 저장하여 템플릿으로 사용
-            self.products[resource_id] = product_instance  # Product 인스턴스를 템플릿으로 저장
-            print(f"[시간 {self.env.now:.1f}] Product 자원 등록: {resource_id} (타입: {resource_type})")
+        # Product 타입은 register_resource에서 처리하지 않음
         elif resource_type == ResourceType.TRANSPORT:
-            # Transport: SimPy PriorityResource로 등록
-            self.transports[resource_id] = simpy.PriorityResource(self.env, capacity=capacity)
-            print(f"[시간 {self.env.now:.1f}] Transport 자원 등록 (우선순위 지원): {resource_id} (용량: {capacity})")
+            # Transport: SimPy Resource로 등록
+            self.transports[resource_id] = simpy.Resource(self.env, capacity=capacity)
+            print(f"[시간 {self.env.now:.1f}] Transport 자원 등록: {resource_id} (용량: {capacity})")
         elif resource_type == ResourceType.MACHINE:
-            # Machine: SimPy PriorityResource로 등록
-            self.machines[resource_id] = simpy.PriorityResource(self.env, capacity=capacity)
-            print(f"[시간 {self.env.now:.1f}] Machine 자원 등록 (우선순위 지원): {resource_id} (용량: {capacity})")
+            # Machine: SimPy Resource로 등록
+            self.machines[resource_id] = simpy.Resource(self.env, capacity=capacity)
+            print(f"[시간 {self.env.now:.1f}] Machine 자원 등록: {resource_id} (용량: {capacity})")
         elif resource_type == ResourceType.WORKER:
-            # Worker: SimPy PriorityResource로 등록
-            self.workers[resource_id] = simpy.PriorityResource(self.env, capacity=capacity)
-            print(f"[시간 {self.env.now:.1f}] Worker 자원 등록 (우선순위 지원): {resource_id} (용량: {capacity})")
+            # Worker: SimPy Resource로 등록
+            self.workers[resource_id] = simpy.Resource(self.env, capacity=capacity)
+            print(f"[시간 {self.env.now:.1f}] Worker 자원 등록: {resource_id} (용량: {capacity})")
         else:
             print(f"[시간 {self.env.now:.1f}] 알 수 없는 자원 타입: {resource_type}")
             return
         
-        self.resource_status[resource_id] = ResourceStatus.AVAILABLE
         self.resource_metadata[resource_id] = {
             'capacity': capacity,
             'type': resource_type,
-            'description': metadata.get('description', ''),
-            'properties': metadata.get('properties', {}),
             **metadata
         }
         self.resource_metrics[resource_id] = ResourceMetrics(resource_id=resource_id)
+        
+        # transport, machine, worker 타입에만 ResourceStatus.AVAILABLE 설정
+        if resource_type in [ResourceType.TRANSPORT, ResourceType.MACHINE, ResourceType.WORKER]:
+            self.resource_status[resource_id] = ResourceStatus.AVAILABLE
+        
+    def register_product_template(self, product_name: str, product_instance=None):
+        """
+        Product 이름을 등록하고 Product 인스턴스를 저장합니다.
+        
+        Args:
+            product_id: Product ID
+            product_name: Product 이름 
+            product_instance: Product 인스턴스 (템플릿으로 사용, 필수)
+        """
+        # product_instance가 없으면 오류 발생
+        if product_instance is None:
+            raise ValueError(f"register_product_template: product_instance는 필수입니다. (product_name: {product_name})")
+        
+        # Product 이름 매핑 저장 (product_template에만 저장)
+        self.product_template[product_name] = product_instance
+        
+        print(f"[시간 {self.env.now:.1f}] Product 템플릿 등록: {product_name}")
         
     def register_transport_process(self, transport_id: str, transport_process):
         """
@@ -459,22 +476,6 @@ class AdvancedResourceManager:
         """
         status = {}
         
-        # Product 자원들
-        for resource_id in self.products:
-            metadata = self.resource_metadata[resource_id]
-            metrics = self.resource_metrics[resource_id]
-            
-            status[resource_id] = {
-                'resource_id': resource_id,
-                'resource_type': 'Product',
-                'status': self.resource_status[resource_id].value,
-                'capacity': metadata['capacity'],
-                'utilization': self.get_resource_utilization(resource_id),
-                'total_requests': metrics.total_requests,
-                'successful_allocations': metrics.successful_allocations,
-                'average_wait_time': metrics.average_wait_time,
-                'metadata': metadata
-            }
         
         # Buffer 자원들
         for resource_id in self.buffers:
@@ -485,7 +486,6 @@ class AdvancedResourceManager:
             status[resource_id] = {
                 'resource_id': resource_id,
                 'resource_type': 'Buffer',
-                'status': self.resource_status[resource_id].value,
                 'capacity': metadata['capacity'],
                 'current_items': len(store.items),
                 'available_space': metadata['capacity'] - len(store.items),
@@ -717,13 +717,6 @@ class AdvancedResourceManager:
                     'capacity': store.capacity,
                     'current_items': len(store.items),
                     'available_space': store.capacity - len(store.items),
-                    'metadata': self.resource_metadata.get(resource_id, {})
-                }
-            elif resource_id in self.products:
-                return {
-                    'resource_id': resource_id,
-                    'resource_type': 'Product',
-                    'status': self.resource_status[resource_id],
                     'metadata': self.resource_metadata.get(resource_id, {})
                 }
             else:
@@ -1171,17 +1164,17 @@ class AdvancedResourceManager:
         """
         return self.workers.get(worker_id)
     
-    def get_product(self, product_id: str) -> Optional[Any]:
+    def get_product_template(self, product_name: str) -> Optional[Any]:
         """
         Product 자원을 조회합니다.
         
         Args:
-            product_id: Product ID
+            product_name: Product 이름 (resource_name)
             
         Returns:
             Optional[Any]: Product 객체 또는 None
         """
-        return self.products.get(product_id)
+        return self.product_template.get(product_name)
     
     def get_simpy_object(self, resource_id: str):
         """

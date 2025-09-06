@@ -115,7 +115,7 @@ class BaseProcess(ABC):
                 for resource_name, quantity in input_resources.items():
                     input_resource = Resource(
                         resource_id=f"input_{resource_name}",
-                        name=resource_name,
+                        resource_name=resource_name,
                         resource_type=ResourceType.RAW_MATERIAL,
                         properties={"quantity": float(quantity), "unit": "단위"}
                     )
@@ -131,7 +131,7 @@ class BaseProcess(ABC):
                 for resource_name, quantity in output_resources.items():
                     output_resource = Resource(
                         resource_id=f"output_{resource_name}",
-                        name=resource_name,
+                        resource_name=resource_name,
                         resource_type=ResourceType.SEMI_FINISHED,
                         properties={"quantity": float(quantity), "unit": "개"}
                     )
@@ -192,23 +192,23 @@ class BaseProcess(ABC):
         """
         기본 자원 요구사항을 설정하는 메서드 (각 프로세스별로 오버라이드 가능)
         """
-        # 기계 자원 추가 (name 기반)
+        # 기계 자원 추가 (resource_name 기반)
         for i, machine in enumerate(self.machines):
-            machine_name = getattr(machine, 'name', f"기계_{i+1}")
+            machine_name = getattr(machine, 'resource_name', f"기계_{i+1}")
             machine_resource = Resource(
                 resource_id=f"machine_{i}",
-                name=machine_name,
+                resource_name=machine_name,
                 resource_type=ResourceType.MACHINE,
                 properties={"unit": "대"}
             )
             self.add_input_resource(machine_resource)
             
-        # 작업자 자원 추가 (name 기반)
+        # 작업자 자원 추가 (resource_name 기반)
         for i, worker in enumerate(self.workers):
-            worker_name = getattr(worker, 'name', f"작업자_{i+1}")
+            worker_name = getattr(worker, 'resource_name', f"작업자_{i+1}")
             worker_resource = Resource(
                 resource_id=f"worker_{i}",
-                name=worker_name,
+                resource_name=worker_name,
                 resource_type=ResourceType.WORKER,
                 properties={"unit": "명"}
             )
@@ -470,7 +470,7 @@ class BaseProcess(ABC):
             resource: 추가할 입력 자원
         """
         self.input_resources.append(resource)
-        print(f"[{self.process_name}] 입력 자원 추가: {resource.name}")
+        print(f"[{self.process_name}] 입력 자원 추가: {resource.resource_name}")
     
     def add_output_resource(self, resource: Resource) -> None:
         """
@@ -481,7 +481,7 @@ class BaseProcess(ABC):
         """
         self.output_resources.append(resource)
         # 출력 자원은 produce_resources에서 output_store에 직접 추가됨
-        print(f"[{self.process_name}] 출력 자원 추가: {resource.name}")
+        print(f"[{self.process_name}] 출력 자원 추가: {resource.resource_name}")
     
     def add_resource_requirement(self, requirement: ResourceRequirement) -> None:
         """
@@ -505,11 +505,11 @@ class BaseProcess(ABC):
         # 자원 요구사항에 따라 입력 자원 소비
         for requirement in self.resource_requirements:
             if requirement.is_mandatory:
-                # 필수 자원이 있는지 확인 (name 기반으로 검색)
+                # 필수 자원이 있는지 확인 (resource_name 기반으로 검색)
                 available_resources = [r for r in self.input_resources 
-                                     if r.name == requirement.name]
+                                     if r.resource_name == requirement.resource_name]
                 if len(available_resources) < requirement.required_quantity:
-                    print(f"[{self.process_name}] 필수 자원 부족: {requirement.name}")
+                    print(f"[{self.process_name}] 필수 자원 부족: {requirement.resource_name}")
                     return False
         
         print(f"[{self.process_name}] 자원 소비 완료")
@@ -548,7 +548,7 @@ class BaseProcess(ABC):
                     # 리소스 매니저에서 템플릿 Product 찾기
                     template_product = None
                     if hasattr(self, 'resource_manager') and self.resource_manager:
-                        template_product = self.resource_manager.products.get(resource_name)
+                        template_product = self.resource_manager.get_product_template(resource_name)
                     
                     # 템플릿이 없으면 오류 발생
                     if not template_product:
@@ -560,9 +560,8 @@ class BaseProcess(ABC):
                     # 템플릿 Product 기반으로 제품 생성
                     produced_resource = Product(
                         resource_id=f"{resource_name}_{self.env.now:.0f}_{i}",
-                        name=resource_name,
-                        resource_type=template_product.resource_type,
-                        specifications=template_product.specifications.copy() if template_product.specifications else None
+                        resource_name=resource_name,
+                        resource_type=template_product.resource_type
                     )
                     print(f"[시간 {self.env.now:.1f}] {self.process_name} 템플릿 Product '{resource_name}' 기반으로 제품 생성: {produced_resource.resource_id}")
                     
@@ -706,7 +705,7 @@ class BaseProcess(ABC):
             # 출력 스토어에서 제품 가져오기
             get_event = self.output_store.get()
             product = yield get_event
-            print(f"[{self.process_name}] 자동 전송 시작: {product.name}")
+            print(f"[{self.process_name}] 자동 전송 시작: {product.resource_name}")
             
             # TransportProcess 실행
             yield from self.transport_process.execute()

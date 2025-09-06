@@ -44,8 +44,8 @@ class MaterialSupplyManager(BaseProcess):
     BaseProcess를 상속받아 표준 공정 인터페이스를 따릅니다.
     """
     
-    def __init__(self, env: simpy.Environment, process_id: str = "supply_manager", 
-                 process_name: str = "자재보충관리자", report_manager: Optional[ReportManager] = None,
+    def __init__(self, env: simpy.Environment, process_id: str = None, 
+                 process_name: str = "supply_manager", report_manager: Optional[ReportManager] = None,
                  machines=None, workers=None, processing_time: float = 1.0):
         """
         MaterialSupplyManager 초기화 (BaseProcess 상속)
@@ -63,7 +63,7 @@ class MaterialSupplyManager(BaseProcess):
         dummy_worker = Worker(
             env=env,
             resource_id=f"{process_id}_worker",
-            name=f"{process_name} 작업자",
+            resource_name=f"{process_name} 작업자",
             skills=["supply_management"],
             processing_time=1.0
         )
@@ -89,6 +89,10 @@ class MaterialSupplyManager(BaseProcess):
         # MaterialSupplyManager 고유 속성들
         self.report_manager = report_manager or ReportManager(env)
         
+        # 내부 버퍼 (SimPy Store) - 자재 보충용
+        self.internal_buffer = simpy.Store(env, capacity=1000)  # 충분한 용량으로 설정
+        self.internal_buffer_name = f"{process_name}_내부버퍼"
+        
         # 공급 경로 관리 (Resource 클래스 활용)
         self.supply_routes: Dict[str, SupplyRoute] = {}
         
@@ -106,7 +110,7 @@ class MaterialSupplyManager(BaseProcess):
         Args:
             material_resource: Resource 객체 (자재 보충 속성이 포함된)
         """
-        material_name = material_resource.name
+        material_name = material_resource.resource_name
         self.total_supplies[material_name] = 0
         
     def register_supply_route(self, route_id: str, supply_route: SupplyRoute):
@@ -118,6 +122,7 @@ class MaterialSupplyManager(BaseProcess):
             supply_route: 공급 경로 설정
         """
         self.supply_routes[route_id] = supply_route
+        
         
         # ReportManager에 버퍼 등록 및 임계값 설정 (Resource 클래스 활용)
         buffer = supply_route.target_buffer
@@ -139,7 +144,7 @@ class MaterialSupplyManager(BaseProcess):
         
     def create_materials(self, material_resource: Any, quantity: Optional[int] = None) -> Generator[Any, Any, List[Product]]:
         """
-        자재를 생성합니다 (SimPy 제너레이터, Resource 클래스 활용)
+        자재를 생성하고 내부 버퍼에 저장합니다 (SimPy 제너레이터, Resource 클래스 활용)
         
         Args:
             material_resource: Resource 객체
@@ -148,7 +153,7 @@ class MaterialSupplyManager(BaseProcess):
         Yields:
             List[Product]: 생성된 자재 리스트
         """
-        material_name = material_resource.name
+        material_name = material_resource.resource_name
         material_type = material_resource.resource_type.value
         
         # Resource의 properties에서 설정 가져오기
@@ -170,7 +175,11 @@ class MaterialSupplyManager(BaseProcess):
             for i in range(actual_quantity)
         ]
         
-        print(f"[MaterialSupplyManager] {material_name} {actual_quantity}개 생성 완료 (총 공급: {self.total_supplies[material_name]}개)")
+        # 내부 버퍼에 자재 저장
+        for material in materials:
+            yield from self.internal_buffer.put(material)
+        
+        print(f"[MaterialSupplyManager] {material_name} {actual_quantity}개 생성 완료 (내부버퍼에 저장, 총 공급: {self.total_supplies[material_name]}개)")
         return materials
         
     def process_logic(self, input_data: Any = None) -> Generator[simpy.Event, None, Any]:
@@ -216,21 +225,21 @@ class MaterialSupplyManager(BaseProcess):
                 
                 # 보충이 필요한 경우에만 처리
                 if current_level <= warning_threshold:
-                    print(f"[{self.process_name}] {route.target_buffer.name} 재고 부족 감지 - 보충 시작")
+                    print(f"[{self.process_name}] {route.target_buffer.resource_name} 재고 부족 감지 - 보충 시작")
                     
-                    # 자재 생성
+                    # 자재 생성 (내부 버퍼에 저장됨)
                     materials = yield from self.create_materials(material_resource)
                     
-                    # 운송 및 버퍼에 투입
+                    # 운송 프로세스 실행 (내부 버퍼에서 자재를 가져와서 목적지로 운송)
                     for material in materials:
+                        # 운송 프로세스 실행 (from_buffer가 이미 supply 내부 버퍼로 설정됨)
                         yield from route.transport_process.execute(material)
-                        yield from route.target_buffer.put(material)
                         total_supplied += 1
                     
                     processed_routes += 1
-                    print(f"[{self.process_name}] {route.target_buffer.name} 보충 완료")
+                    print(f"[{self.process_name}] {route.target_buffer.resource_name} 보충 완료")
                 else:
-                    print(f"[{self.process_name}] {route.target_buffer.name} 재고 충분 ({current_level}개)")
+                    print(f"[{self.process_name}] {route.target_buffer.resource_name} 재고 충분 ({current_level}개)")
                     
             except Exception as e:
                 print(f"[{self.process_name}] 공급 경로 {route_id} 처리 중 오류: {e}")
@@ -260,18 +269,18 @@ class MaterialSupplyManager(BaseProcess):
             
         route = self.supply_routes[route_id]
         material_resource = route.material_resource
-        material_name = material_resource.name
+        material_name = material_resource.resource_name
         
         try:
-            # 자재 생성
+            # 자재 생성 (내부 버퍼에 저장됨)
             materials = yield from self.create_materials(material_resource, quantity)
             
-            # 운송 및 버퍼에 투입
+            # 운송 프로세스 실행 (내부 버퍼에서 자재를 가져와서 목적지로 운송)
             for material in materials:
+                # 운송 프로세스 실행 (from_buffer가 이미 supply 내부 버퍼로 설정됨)
                 yield from route.transport_process.execute(material)
-                yield from route.target_buffer.put(material)
                 
-            print(f"[MaterialSupplyManager] {route.target_buffer.name} 자동 보충 완료")
+            print(f"[MaterialSupplyManager] {route.target_buffer.resource_name} 자동 보충 완료")
             
         except Exception as e:
             print(f"[{self.process_name}] 자동 보충 실패 ({route_id}): {e}")
@@ -299,7 +308,7 @@ class MaterialSupplyManager(BaseProcess):
                 break
                 
         if matching_route:
-            print(f"[{self.process_name}] {matching_route.target_buffer.name} 재고부족 알림 - 자동보충 시작")
+            print(f"[{self.process_name}] {matching_route.target_buffer.resource_name} 재고부족 알림 - 자동보충 시작")
             self.env.process(self.auto_replenish(route_id))
         else:
             print(f"[{self.process_name}] 경고: 버퍼 {buffer_id}에 대한 공급 경로를 찾을 수 없음")
@@ -433,7 +442,7 @@ class MaterialSupplyManager(BaseProcess):
         
         for route_id, route in self.supply_routes.items():
             material_resource = route.material_resource
-            material_name = material_resource.name
+            material_name = material_resource.resource_name
             material_type = material_resource.resource_type.value
             
             # Resource의 properties에서 기본 수량 가져오기
@@ -455,6 +464,44 @@ class MaterialSupplyManager(BaseProcess):
             for material in materials:
                 route.target_buffer.store.put(material)
             
-            print(f"[초기화] {route.target_buffer.name} 재고 {initial_quantity}개 설정 완료")
+            print(f"[초기화] {route.target_buffer.resource_name} 재고 {initial_quantity}개 설정 완료")
         
         print(f"[{self.process_name}] 초기 재고 설정 완료")
+        
+    def get_internal_buffer_status(self) -> Dict[str, Any]:
+        """
+        내부 버퍼 상태 조회
+        
+        Returns:
+            Dict: 내부 버퍼 상태 정보
+        """
+        return {
+            'buffer_name': self.internal_buffer_name,
+            'capacity': self.internal_buffer.capacity,
+            'current_items': len(self.internal_buffer.items),
+            'available_capacity': self.internal_buffer.capacity - len(self.internal_buffer.items),
+            'is_full': len(self.internal_buffer.items) >= self.internal_buffer.capacity,
+            'is_empty': len(self.internal_buffer.items) == 0,
+            'utilization_rate': len(self.internal_buffer.items) / self.internal_buffer.capacity * 100 if self.internal_buffer.capacity > 0 else 0
+        }
+        
+    def get_internal_buffer_items(self) -> List[Any]:
+        """
+        내부 버퍼의 현재 아이템 목록 조회
+        
+        Returns:
+            List[Any]: 내부 버퍼에 있는 아이템들
+        """
+        return list(self.internal_buffer.items)
+        
+    def clear_internal_buffer(self) -> int:
+        """
+        내부 버퍼의 모든 아이템 제거
+        
+        Returns:
+            int: 제거된 아이템 수
+        """
+        removed_count = len(self.internal_buffer.items)
+        self.internal_buffer.items.clear()
+        print(f"[{self.process_name}] 내부 버퍼 비우기 완료: {removed_count}개 제거")
+        return removed_count

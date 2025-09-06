@@ -303,8 +303,8 @@ def test_process_builder_integration():
             # 공정 객체의 속성 확인
             if hasattr(first_manufacturing, 'process_id'):
                 print(f"      프로세스 ID: {first_manufacturing.process_id}")
-            if hasattr(first_manufacturing, 'name'):
-                print(f"      이름: {first_manufacturing.name}")
+            if hasattr(first_manufacturing, 'process_name'):
+                print(f"      이름: {first_manufacturing.process_name}")
             if hasattr(first_manufacturing, 'processing_time'):
                 print(f"      처리 시간: {first_manufacturing.processing_time}")
         
@@ -438,8 +438,8 @@ def analyze_process_creation_issues():
                 # 공정 객체의 주요 속성 확인
                 if hasattr(first_process, 'process_id'):
                     print(f"      - process_id: {first_process.process_id}")
-                if hasattr(first_process, 'name'):
-                    print(f"      - name: {first_process.name}")
+                if hasattr(first_process, 'process_name'):
+                    print(f"      - process_name: {first_process.process_name}")
                 if hasattr(first_process, 'processing_time'):
                     print(f"      - processing_time: {first_process.processing_time}")
                 # batch_size 속성이 제거되었으므로 get_batch_status() 메서드 사용

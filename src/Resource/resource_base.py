@@ -22,13 +22,13 @@ class Resource:
     
     # 보호된 attribute 목록 (properties에서 사용하면 안 되는 이름들)
     _PROTECTED_ATTRIBUTES: Set[str] = {
-        'resource_id', 'name', 'resource_type', 'is_available',
+        'resource_id', 'resource_name', 'resource_type', 'is_available',
         'properties', '_dynamic_attributes', '_sync_enabled'
     }
     
     def __init__(self, 
                  resource_id: str,
-                 name: str,
+                 resource_name: str,
                  resource_type: ResourceType,
                  properties: Optional[Dict[str, Any]] = None,
                  strict_mode: bool = False):
@@ -37,7 +37,7 @@ class Resource:
         
         Args:
             resource_id (str): 자원의 고유 ID (필수)
-            name (str): 자원 이름 (필수)
+            resource_name (str): 자원 이름 (필수)
             resource_type (ResourceType): 자원 타입 (ResourceType 열거형) (필수)
             properties (Optional[Dict[str, Any]]): 추가 속성들 (선택적, 기본값: None)
             strict_mode (bool): 엄격 모드 (선택적, 기본값: False)
@@ -47,7 +47,7 @@ class Resource:
         """
         # 기본 속성들 먼저 설정
         self.resource_id = resource_id
-        self.name = name
+        self.resource_name = resource_name
         self.resource_type = resource_type
         self.is_available = True
         
@@ -144,7 +144,7 @@ class Resource:
         """
         cloned_resource = Resource(
             resource_id=self.resource_id,
-            name=self.name,
+            resource_name=self.resource_name,
             resource_type=self.resource_type,
             properties=self.properties.copy(),
             strict_mode=False  # 복제 시에는 관대한 모드 사용
@@ -220,10 +220,10 @@ class Resource:
         return False
         
     def __str__(self) -> str:
-        return f"{self.name}"
+        return f"{self.resource_name}"
         
     def __repr__(self) -> str:
-        return f"Resource(id='{self.resource_id}', name='{self.name}', type={self.resource_type.value})"
+        return f"Resource(id='{self.resource_id}', resource_name='{self.resource_name}', type={self.resource_type.value})"
 
 
 class ResourceRequirement:
@@ -231,7 +231,7 @@ class ResourceRequirement:
     
     def __init__(self,
                  resource_type: ResourceType,
-                 name: str,
+                 resource_name: str,
                  required_quantity: int,
                  unit: str = "개",
                  is_mandatory: bool = True):
@@ -240,13 +240,13 @@ class ResourceRequirement:
         
         Args:
             resource_type (ResourceType): 필요한 자원 타입 (필수)
-            name (str): 자원 이름 (필수)
+            resource_name (str): 자원 이름 (필수)
             required_quantity (int): 필요한 수량 (필수)
             unit (str): 단위 (선택적, 기본값: "개")
             is_mandatory (bool): 필수 여부 (선택적, 기본값: True)
         """
         self.resource_type = resource_type
-        self.name = name
+        self.resource_name = resource_name
         self.required_quantity = required_quantity
         self.unit = unit
         self.is_mandatory = is_mandatory
@@ -262,11 +262,11 @@ class ResourceRequirement:
             bool: 요구사항 만족 여부
         """
         return (resource.resource_type == self.resource_type and
-                resource.name == self.name and
+                resource.resource_name == self.resource_name and
                 resource.is_available)
                 
     def __str__(self) -> str:
-        return f"{self.name}: {self.required_quantity}{self.unit}"
+        return f"{self.resource_name}: {self.required_quantity}{self.unit}"
         
     def __repr__(self) -> str:
-        return f"ResourceRequirement(type={self.resource_type.value}, name='{self.name}', qty={self.required_quantity}, unit='{self.unit}', mandatory={self.is_mandatory})"
+        return f"ResourceRequirement(type={self.resource_type.value}, resource_name='{self.resource_name}', qty={self.required_quantity}, unit='{self.unit}', mandatory={self.is_mandatory})"

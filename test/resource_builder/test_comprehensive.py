@@ -147,29 +147,29 @@ def test_resource_builder():
         
         # 제품 상세 검증
         test_product = built_resources['products']['test_raw_1']
-        assert test_product.name == 'TestRawMaterial1', f"제품 이름이 일치하지 않습니다. 예상: TestRawMaterial1, 실제: {test_product.name}"
+        assert test_product.resource_name == 'TestRawMaterial1', f"제품 이름이 일치하지 않습니다. 예상: TestRawMaterial1, 실제: {test_product.resource_name}"
         print("   ✓ 제품 상세 검증 완료")
         
         # 기계 상세 검증
         test_machine = built_resources['machines']['test_machine_1']
-        assert test_machine.name == 'TestMachine1', f"기계 이름이 일치하지 않습니다. 예상: TestMachine1, 실제: {test_machine.name}"
+        assert test_machine.resource_name == 'TestMachine1', f"기계 이름이 일치하지 않습니다. 예상: TestMachine1, 실제: {test_machine.resource_name}"
         assert test_machine.capacity == 2, f"기계 용량이 일치하지 않습니다. 예상: 2, 실제: {test_machine.capacity}"
         print("   ✓ 기계 상세 검증 완료")
         
         # 버퍼 상세 검증
         test_buffer = built_resources['buffers']['test_buffer_1']
-        assert test_buffer.name == 'TestBuffer1', f"버퍼 이름이 일치하지 않습니다. 예상: TestBuffer1, 실제: {test_buffer.name}"
+        assert test_buffer.resource_name == 'TestBuffer1', f"버퍼 이름이 일치하지 않습니다. 예상: TestBuffer1, 실제: {test_buffer.resource_name}"
         assert test_buffer.capacity == 200, f"버퍼 용량이 일치하지 않습니다. 예상: 200, 실제: {test_buffer.capacity}"
         print("   ✓ 버퍼 상세 검증 완료")
         
         # 작업자 상세 검증
         test_worker = built_resources['workers']['test_worker_1']
-        assert test_worker.name == 'TestWorker1', f"작업자 이름이 일치하지 않습니다. 예상: TestWorker1, 실제: {test_worker.name}"
+        assert test_worker.resource_name == 'TestWorker1', f"작업자 이름이 일치하지 않습니다. 예상: TestWorker1, 실제: {test_worker.resource_name}"
         print("   ✓ 작업자 상세 검증 완료")
         
         # 운송 수단 상세 검증
         test_transport = built_resources['transports']['test_transport_1']
-        assert test_transport.name == 'TestTransport1', f"운송 수단 이름이 일치하지 않습니다. 예상: TestTransport1, 실제: {test_transport.name}"
+        assert test_transport.resource_name == 'TestTransport1', f"운송 수단 이름이 일치하지 않습니다. 예상: TestTransport1, 실제: {test_transport.resource_name}"
         assert test_transport.capacity == 5, f"운송 수단 용량이 일치하지 않습니다. 예상: 5, 실제: {test_transport.capacity}"
         print("   ✓ 운송 수단 상세 검증 완료")
         

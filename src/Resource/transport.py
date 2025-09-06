@@ -6,7 +6,7 @@ from src.Resource.resource_base import Resource, ResourceType
 class Transport(Resource):
     """SimPy 기반 운송 모델 클래스입니다. 제품의 이동을 시뮬레이션합니다."""
 
-    def __init__(self, env: simpy.Environment, resource_id: str, name: str, capacity: int = 10, 
+    def __init__(self, env: simpy.Environment, resource_id: str, resource_name: str, capacity: int = 10, 
                  transport_speed: float = 1.0, transport_type: str = "general", 
                  resource_manager=None):
         """
@@ -15,7 +15,7 @@ class Transport(Resource):
         Args:
             env (simpy.Environment): SimPy 환경 객체 (필수)
             resource_id (str): 운송 수단의 ID (필수)
-            name (str): 운송 수단의 이름 (필수)
+            resource_name (str): 운송 수단의 이름 (필수)
             capacity (int): 운송 수단의 수용 능력 (선택적, 기본값: 10)
                 - conveyor: 동시에 위에 존재할 수 있는 product 개수
                 - 기타: 운송 수단의 적재 용량
@@ -30,7 +30,7 @@ class Transport(Resource):
         # Resource 기본 클래스 초기화
         super().__init__(
             resource_id=resource_id,
-            name=name,
+            resource_name=resource_name,
             resource_type=ResourceType.TRANSPORT
         )
         
@@ -57,7 +57,7 @@ class Transport(Resource):
                 resource_id=resource_id,
                 capacity=capacity,
                 resource_type=ResourceType.TRANSPORT,
-                name=name,
+                resource_name=resource_name,
                 speed=transport_speed,
                 transport_type=transport_type
             )

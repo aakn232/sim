@@ -69,7 +69,7 @@ class ManufacturingProcess(BaseProcess):
         # 원자재 요구사항 추가 (제조용 입력)
         raw_material_req = ResourceRequirement(
             resource_type=ResourceType.RAW_MATERIAL,
-            name="원자재",
+            resource_name="원자재",
             required_quantity=1.0,
             unit="kg",
             is_mandatory=True
@@ -79,7 +79,7 @@ class ManufacturingProcess(BaseProcess):
         # 운송 자원 요구사항 추가 (원자재 운반용)
         transport_req = ResourceRequirement(
             resource_type=ResourceType.TRANSPORT,
-            name="운송장비",
+            resource_name="운송장비",
             required_quantity=1.0,
             unit="대", 
             is_mandatory=False  # 선택적 (수동 운반도 가능)

@@ -184,31 +184,31 @@ def test_comprehensive_functionality():
         
         # 제품 속성 검증
         side_sheet = products['R_SIDE_S']
-        assert side_sheet.name == 'SidePanelSheet', f"제품 이름 오류: {side_sheet.name}"
+        assert side_sheet.resource_name == 'SidePanelSheet', f"제품 이름 오류: {side_sheet.resource_name}"
         assert side_sheet.resource_type.name == 'RAW_MATERIAL', f"제품 타입 오류: {side_sheet.resource_type.name}"
         print("✓ 제품 속성 검증 완료")
         
         # 기계 속성 검증
         cutting_machine = machines['M_CUTTING_1']
-        assert cutting_machine.name == 'CuttingMachine1', f"기계 이름 오류: {cutting_machine.name}"
+        assert cutting_machine.resource_name == 'CuttingMachine1', f"기계 이름 오류: {cutting_machine.resource_name}"
         assert cutting_machine.capacity == 2, f"기계 용량 오류: {cutting_machine.capacity}"
         assert cutting_machine.processing_time == 3.0, f"기계 처리시간 오류: {cutting_machine.processing_time}"
         print("✓ 기계 속성 검증 완료")
         
         # 버퍼 속성 검증
         input_buffer = buffers['B_INPUT_1']
-        assert input_buffer.name == 'InputBuffer1', f"버퍼 이름 오류: {input_buffer.name}"
+        assert input_buffer.resource_name == 'InputBuffer1', f"버퍼 이름 오류: {input_buffer.resource_name}"
         assert input_buffer.capacity == 500, f"버퍼 용량 오류: {input_buffer.capacity}"
         print("✓ 버퍼 속성 검증 완료")
         
         # 작업자 속성 검증
         operator = workers['W_OPERATOR_1']
-        assert operator.name == 'Operator1', f"작업자 이름 오류: {operator.name}"
+        assert operator.resource_name == 'Operator1', f"작업자 이름 오류: {operator.resource_name}"
         print("✓ 작업자 속성 검증 완료")
         
         # 운송 수단 속성 검증
         agv = transports['T_AGV_1']
-        assert agv.name == 'AGV1', f"운송 수단 이름 오류: {agv.name}"
+        assert agv.resource_name == 'AGV1', f"운송 수단 이름 오류: {agv.resource_name}"
         assert agv.capacity == 10, f"운송 수단 용량 오류: {agv.capacity}"
         print("✓ 운송 수단 속성 검증 완료")
         

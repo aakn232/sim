@@ -90,22 +90,22 @@ def test_with_real_config_section():
             
             print(f"원재료: {len(raw_materials)}개")
             if raw_materials:
-                print("  - 예시:", [p.name for p in raw_materials[:3]])
+                print("  - 예시:", [p.resource_name for p in raw_materials[:3]])
             
             print(f"중간제품: {len(semi_finished)}개")
             if semi_finished:
-                print("  - 예시:", [p.name for p in semi_finished[:3]])
+                print("  - 예시:", [p.resource_name for p in semi_finished[:3]])
             
             print(f"완성품: {len(finished_products)}개")
             if finished_products:
-                print("  - 예시:", [p.name for p in finished_products[:3]])
+                print("  - 예시:", [p.resource_name for p in finished_products[:3]])
         
         # 6. 기계 정보 출력
         machines = built_resources['machines']
         if machines:
             print("\n--- 기계 정보 ---")
             for machine_id, machine in list(machines.items())[:5]:  # 처음 5개만 출력
-                print(f"  {machine_id}: {machine.name} (용량: {machine.capacity}, 처리시간: {machine.processing_time})")
+                print(f"  {machine_id}: {machine.resource_name} (용량: {machine.capacity}, 처리시간: {machine.processing_time})")
             if len(machines) > 5:
                 print(f"  ... 및 {len(machines) - 5}개 더")
         
@@ -114,7 +114,7 @@ def test_with_real_config_section():
         if buffers:
             print("\n--- 버퍼 정보 ---")
             for buffer_id, buffer in list(buffers.items())[:5]:  # 처음 5개만 출력
-                print(f"  {buffer_id}: {buffer.name} (용량: {buffer.capacity}, 타입: {buffer.buffer_type})")
+                print(f"  {buffer_id}: {buffer.resource_name} (용량: {buffer.capacity}, 타입: {buffer.buffer_type})")
             if len(buffers) > 5:
                 print(f"  ... 및 {len(buffers) - 5}개 더")
         
@@ -123,7 +123,7 @@ def test_with_real_config_section():
         if workers:
             print("\n--- 작업자 정보 ---")
             for worker_id, worker in list(workers.items())[:5]:  # 처음 5개만 출력
-                print(f"  {worker_id}: {worker.name}")
+                print(f"  {worker_id}: {worker.resource_name}")
             if len(workers) > 5:
                 print(f"  ... 및 {len(workers) - 5}개 더")
         
@@ -132,7 +132,7 @@ def test_with_real_config_section():
         if transports:
             print("\n--- 운송 수단 정보 ---")
             for transport_id, transport in list(transports.items())[:5]:  # 처음 5개만 출력
-                print(f"  {transport_id}: {transport.name} (용량: {transport.capacity}, 속도: {transport.transport_speed})")
+                print(f"  {transport_id}: {transport.resource_name} (용량: {transport.capacity}, 속도: {transport.transport_speed})")
             if len(transports) > 5:
                 print(f"  ... 및 {len(transports) - 5}개 더")
         
@@ -150,7 +150,7 @@ def test_with_real_config_section():
             first_machine_id = list(machines.keys())[0]
             retrieved_machine = resource_builder.get_resource('machines', first_machine_id)
             if retrieved_machine:
-                print(f"✓ {first_machine_id} 기계 조회 성공: {retrieved_machine.name}")
+                print(f"✓ {first_machine_id} 기계 조회 성공: {retrieved_machine.resource_name}")
             else:
                 print(f"❌ {first_machine_id} 기계 조회 실패")
         
@@ -158,7 +158,7 @@ def test_with_real_config_section():
             first_product_id = list(products.keys())[0]
             retrieved_product = resource_builder.get_resource('products', first_product_id)
             if retrieved_product:
-                print(f"✓ {first_product_id} 제품 조회 성공: {retrieved_product.name}")
+                print(f"✓ {first_product_id} 제품 조회 성공: {retrieved_product.resource_name}")
             else:
                 print(f"❌ {first_product_id} 제품 조회 실패")
         

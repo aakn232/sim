@@ -7,7 +7,7 @@ from src.Resource.resource_base import ResourceType, Resource
 class Worker(Resource):
     """SimPy 기반 작업자 모델을 정의하는 클래스입니다."""
     
-    def __init__(self, env: simpy.Environment, resource_id: str, name: str, skills: List[str] = None, 
+    def __init__(self, env: simpy.Environment, resource_id: str, resource_name: str, skills: List[str] = None, 
                  processing_time: float = 1.0, failure_probability: Optional[float] = None,
                  mean_time_to_rest: Optional[float] = None, mean_rest_time: Optional[float] = None,
                  resource_manager=None):
@@ -16,7 +16,7 @@ class Worker(Resource):
         Args:
             env (simpy.Environment): SimPy 시뮬레이션 환경 (필수)
             resource_id (str): 작업자의 고유 ID (필수)
-            name (str): 작업자의 이름 (필수)
+            resource_name (str): 작업자의 이름 (필수)
             skills (List[str]): 작업자가 가진 기술 목록 (선택적, 기본값: None)
             processing_time (float): 처리 시간 배수 (1.0이 기본 속도, 선택적, 기본값: 1.0)
             failure_probability (Optional[float]): 작업당 실패 확률 (0.0~1.0, None=비활성화, 선택적, 기본값: None)
@@ -27,7 +27,7 @@ class Worker(Resource):
         # Resource 기본 클래스 초기화
         super().__init__(
             resource_id=resource_id,
-            name=name,
+            resource_name=resource_name,
             resource_type=ResourceType.WORKER
         )
         
@@ -55,7 +55,7 @@ class Worker(Resource):
                 resource_id=resource_id,
                 capacity=1,
                 resource_type=ResourceType.WORKER,
-                name=name,
+                resource_name=resource_name,
                 processing_time=processing_time,
                 skills=skills
             )

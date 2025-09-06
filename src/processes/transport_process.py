@@ -61,7 +61,7 @@ class TransportProcess(BaseProcess):
             - 예시: 0.5 = 30분, 1.0 = 1시간
         :param cooldown_time: 대기 시간 (시뮬레이션 시간 단위)
         :param from_location: 출발지 (버퍼 또는 공정) (적재 시 재고 감소)
-        :param to_location: 도착지 (버퍼 또는 공정) (하역 시 재고 증가 또는 직접 입력)
+        :param to_location: 도착지 (버퍼 또는 공정) (하역 시 아이템 추가)
         :param capacity: 운송 용량 (기본값: 1)
         :param failure_weight_machine: 기계 고장률 가중치 (기본값: 1.0)
         :param failure_weight_worker: 작업자 실수율 가중치 (기본값: 1.0)
@@ -109,6 +109,10 @@ class TransportProcess(BaseProcess):
         self.to_destination = to_location     # 도착지 (버퍼 또는 공정)
         self.transport_quantity = max(1, capacity)  # 운송할 수량 (최소 1)
         
+        # 내부버퍼 (운송 중 제품을 임시 저장)
+        self.internal_buffer = simpy.Store(env, capacity=capacity)
+        self.internal_buffer_name = f"{process_name}_내부버퍼"
+        
         # 운송 경로 정보 (디버깅 및 로깅용)
         from_name = getattr(from_location, 'name', str(from_location)) if from_location else "None"
         to_name = getattr(to_location, 'name', str(to_location)) if to_location else "None"
@@ -130,7 +134,7 @@ class TransportProcess(BaseProcess):
         # 운송 대상 요구사항 추가 (운송할 제품)
         transport_target_req = ResourceRequirement(
             resource_type=ResourceType.FINISHED_PRODUCT,
-            name="운송대상",
+            resource_name="운송대상",
             required_quantity=1.0,
             unit="개",
             is_mandatory=True
@@ -140,7 +144,7 @@ class TransportProcess(BaseProcess):
         # 운송 수단 요구사항 추가
         transport_vehicle_req = ResourceRequirement(
             resource_type=ResourceType.TRANSPORT,
-            name="운송수단",
+            resource_name="운송수단",
             required_quantity=1.0,
             unit="대",
             is_mandatory=True
@@ -228,7 +232,7 @@ class TransportProcess(BaseProcess):
         
         Args:
             from_location: 출발지 (버퍼 또는 공정) (적재 시 재고 감소)
-            to_location: 도착지 (버퍼 또는 공정) (하역 시 재고 증가 또는 직접 입력)
+            to_location: 도착지 (버퍼 또는 공정) (하역 시 아이템 추가)
             quantity: 운송 용량 (기본값: 1)
             
         Returns:
@@ -260,13 +264,14 @@ class TransportProcess(BaseProcess):
         
         Args:
             from_location: 출발지 (버퍼 또는 공정) (적재 시 재고 감소)
-            to_location: 도착지 (버퍼 또는 공정) (하역 시 재고 증가)
+            to_location: 도착지 (버퍼 또는 공정) (하역 시 아이템 추가)
             quantity: 운송 용량 (기본값: 1)
             
         Returns:
             TransportProcess: 자기 자신 (메서드 체이닝용)
         """
         return self.set_transport_route(from_location, to_location, quantity)
+    
     
     # ========== 운송 특화 출하품 Transport 관리 ==========
     
@@ -326,9 +331,7 @@ class TransportProcess(BaseProcess):
         """운송 시작"""
         print(f"[{self.process_name}] 운송 시작")
         
-
         
-
         
     def process_logic(self, input_data: Any = None) -> Generator[simpy.Event, None, Any]:
         """
@@ -377,21 +380,22 @@ class TransportProcess(BaseProcess):
         else:
             print(f"[시간 {self.env.now:.1f}] {self.process_name} 일반 운송 모드 - 전체 프로세스 사용")
             
-            # 1. 적재 단계 (loading_time) - 🎯 여기서 버퍼에서 실제로 재고를 가져감
+            # 1. 적재 단계 (loading_time) - 🎯 from_buffer → 내부버퍼로 제품 이동
             if self.loading_time > 0:
                 print(f"[시간 {self.env.now:.1f}] {self.process_name} 적재 시작...")
                 
-                # 버퍼가 설정된 경우 실제로 재고를 가져감
+                # 버퍼가 설정된 경우 실제로 재고를 가져와서 내부버퍼에 저장
                 if self.from_buffer is not None:
-                    print(f"[시간 {self.env.now:.1f}] {self.process_name} {self.from_buffer.name}에서 {self.transport_quantity}개 적재 중...")
+                    print(f"[시간 {self.env.now:.1f}] {self.process_name} {self.from_buffer.resource_name}에서 {self.transport_quantity}개 적재 중...")
                     
-                    # 실제로 버퍼에서 아이템들을 가져옴 (재고 즉시 감소)
+                    # from_buffer에서 아이템들을 가져와서 내부버퍼에 저장
                     for i in range(self.transport_quantity):
-                        item = yield from self.from_buffer.get()  # 🎯 여기서 재고 감소!
+                        item = yield from self.from_buffer.get()  # 🎯 출발지 버퍼에서 재고 감소!
+                        yield from self.internal_buffer.put(item)  # 🎯 내부버퍼에 저장!
                         transported_items.append(item)
-                        print(f"[시간 {self.env.now:.1f}] {self.process_name} {self.from_buffer.name}에서 아이템 {i+1}개 적재 완료 (재고 감소)")
+                        print(f"[시간 {self.env.now:.1f}] {self.process_name} {self.from_buffer.resource_name} → {self.internal_buffer_name}: 아이템 {i+1}개 이동 완료")
                     
-                    print(f"[시간 {self.env.now:.1f}] {self.process_name} 적재 완료: {len(transported_items)}개 (버퍼 재고 감소됨)")
+                    print(f"[시간 {self.env.now:.1f}] {self.process_name} 적재 완료: {len(transported_items)}개 (내부버퍼에 저장됨)")
                 else:
                     print(f"[시간 {self.env.now:.1f}] {self.process_name} 출발지 버퍼가 설정되지 않음 - 가상 적재")
                 
@@ -410,7 +414,7 @@ class TransportProcess(BaseProcess):
             print(f"[시간 {self.env.now:.1f}] {self.process_name} 운송 중... (소요시간: {self.transport_time:.1f})")
             yield self.env.timeout(self.transport_time)
             
-            # 3. 하역 단계 (unloading_time) - 🎯 여기서 목적지에 재고를 추가하거나 직접 입력
+            # 3. 하역 단계 (unloading_time) - 🎯 내부버퍼 → to_destination으로 제품 이동
             if self.unloading_time > 0:
                 print(f"[시간 {self.env.now:.1f}] {self.process_name} 하역 시작...")
                 
@@ -418,41 +422,18 @@ class TransportProcess(BaseProcess):
                 if self.to_destination is not None and transported_items:
                     destination_name = getattr(self.to_destination, 'name', str(self.to_destination))
                     
-                    # 목적지가 버퍼인 경우 (put 메서드가 있음)
-                    if hasattr(self.to_destination, 'put'):
-                        print(f"[시간 {self.env.now:.1f}] {self.process_name} {destination_name} 버퍼에 {len(transported_items)}개 하역 중...")
-                        
-                        # 실제로 목적지 버퍼에 아이템들을 추가 (재고 즉시 증가)
-                        for i, item in enumerate(transported_items):
-                            yield from self.to_destination.put(item)  # 🎯 여기서 재고 증가!
-                            print(f"[시간 {self.env.now:.1f}] {self.process_name} {destination_name}에 아이템 {i+1}개 하역 완료 (재고 증가)")
-                        
-                        print(f"[시간 {self.env.now:.1f}] {self.process_name} 하역 완료: {len(transported_items)}개 (버퍼 재고 증가됨)")
+                    print(f"[시간 {self.env.now:.1f}] {self.process_name} {self.internal_buffer_name}에서 {destination_name}으로 {len(transported_items)}개 하역 중...")
                     
-                    # 목적지가 공정인 경우 (직접 입력)
-                    elif hasattr(self.to_destination, 'execute'):
-                        print(f"[시간 {self.env.now:.1f}] {self.process_name} {destination_name} 공정에 {len(transported_items)}개 직접 입력 중...")
-                        
-                        # 각 아이템을 공정에 직접 입력
-                        for i, item in enumerate(transported_items):
-                            # 공정에 직접 아이템을 전달하여 실행
-                            try:
-                                # 공정의 execute 메서드를 호출하여 아이템을 직접 입력
-                                # 이는 공정이 TransportProcess로부터 직접 입력을 받는 방식
-                                print(f"[시간 {self.env.now:.1f}] {self.process_name} {destination_name}에 아이템 {i+1}개 직접 입력 중...")
-                                
-                                # 공정 실행 (아이템을 입력으로 전달)
-                                # 공정은 TransportProcess로부터 받은 아이템을 처리
-                                yield from self.to_destination.execute(item)
-                                
-                                print(f"[시간 {self.env.now:.1f}] {self.process_name} {destination_name}에 아이템 {i+1}개 직접 입력 완료")
-                            except Exception as e:
-                                print(f"[시간 {self.env.now:.1f}] {self.process_name} {destination_name}에 아이템 {i+1}개 입력 실패: {e}")
-                        
-                        print(f"[시간 {self.env.now:.1f}] {self.process_name} 하역 완료: {len(transported_items)}개 (공정 직접 입력됨)")
+                    # 내부버퍼에서 아이템들을 가져와서 목적지에 추가
+                    for i in range(len(transported_items)):
+                        try:
+                            item = yield from self.internal_buffer.get()  # 🎯 내부버퍼에서 제거!
+                            yield from self.to_destination.put(item)  # 🎯 목적지에 추가!
+                            print(f"[시간 {self.env.now:.1f}] {self.process_name} {self.internal_buffer_name} → {destination_name}: 아이템 {i+1}개 하역 완료")
+                        except Exception as e:
+                            print(f"[시간 {self.env.now:.1f}] {self.process_name} {self.internal_buffer_name} → {destination_name}: 아이템 {i+1}개 하역 실패: {e}")
                     
-                    else:
-                        print(f"[시간 {self.env.now:.1f}] {self.process_name} 알 수 없는 목적지 타입 - 가상 하역")
+                    print(f"[시간 {self.env.now:.1f}] {self.process_name} 하역 완료: {len(transported_items)}개 (내부버퍼에서 목적지로 이동)")
                 else:
                     print(f"[시간 {self.env.now:.1f}] {self.process_name} 목적지가 설정되지 않거나 운송 아이템 없음 - 가상 하역")
                 
@@ -483,6 +464,23 @@ class TransportProcess(BaseProcess):
         print(f"[{self.process_name}] 자동 Transport: {'활성화' if enable else '비활성화'}")
         return True
     
+    def get_internal_buffer_status(self) -> Dict[str, Any]:
+        """
+        내부버퍼 상태 조회
+        
+        Returns:
+            Dict: 내부버퍼 상태 정보
+        """
+        return {
+            'buffer_name': self.internal_buffer_name,
+            'capacity': self.internal_buffer.capacity,
+            'current_items': len(self.internal_buffer.items),
+            'available_capacity': self.internal_buffer.capacity - len(self.internal_buffer.items),
+            'is_full': len(self.internal_buffer.items) >= self.internal_buffer.capacity,
+            'is_empty': len(self.internal_buffer.items) == 0,
+            'utilization_rate': len(self.internal_buffer.items) / self.internal_buffer.capacity * 100 if self.internal_buffer.capacity > 0 else 0
+        }
+    
     def get_transport_status(self) -> Dict[str, Any]:
         """
         Transport 관련 상태 조회
@@ -492,6 +490,9 @@ class TransportProcess(BaseProcess):
         """
         # 현재 운송 대기열 상태
         queue_status = self.get_transport_queue_status()
+        
+        # 내부버퍼 상태
+        internal_buffer_status = self.get_internal_buffer_status()
         
         # 자동 운송 활성화 상태
         auto_enabled = getattr(self, 'auto_transport_enabled', True)
@@ -518,6 +519,7 @@ class TransportProcess(BaseProcess):
                 'batch_ready': queue_status['is_batch_ready'],
                 'batch_status': queue_status['batch_status']
             },
+            'internal_buffer': internal_buffer_status,
             'transport_mode': 'conveyor_optimized' if is_conveyor else 'full_process'
         }
     
@@ -589,5 +591,27 @@ class TransportProcess(BaseProcess):
                 'active_transport_time': self.loading_time + self.transport_time + self.unloading_time,
                 'idle_time': self.cooldown_time
             },
+            'internal_buffer_metrics': self.get_internal_buffer_status(),
             'process_statistics': process_info
         }
+    
+    def clear_internal_buffer(self) -> int:
+        """
+        내부버퍼의 모든 아이템 제거
+        
+        Returns:
+            int: 제거된 아이템 수
+        """
+        removed_count = len(self.internal_buffer.items)
+        self.internal_buffer.items.clear()
+        print(f"[{self.process_name}] 내부버퍼 비우기 완료: {removed_count}개 제거")
+        return removed_count
+    
+    def get_internal_buffer_items(self) -> List[Any]:
+        """
+        내부버퍼의 현재 아이템 목록 조회
+        
+        Returns:
+            List[Any]: 내부버퍼에 있는 아이템들
+        """
+        return list(self.internal_buffer.items)
