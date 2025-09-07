@@ -420,12 +420,14 @@ class BaseProcess(ABC):
     def get_batch_size(self) -> int:
         """
         배치 크기를 반환합니다. (input_resources 딕셔너리 기반)
+        실제로는 자재 종류별로 필요한 수량을 정확히 반영해야 하므로,
+        이 메서드는 전체 배치 크기보다는 자재 종류 수를 반환하는 것이 더 적절합니다.
         
         Returns:
-            int: 배치 크기
+            int: 자재 종류 수 (실제 소모는 _consume_input_materials에서 자재 종류별로 처리)
         """
         if hasattr(self, '_input_resources_dict') and self._input_resources_dict:
-            return int(sum(self._input_resources_dict.values()))
+            return len(self._input_resources_dict)  # 자재 종류 수 반환
         else:
             return 1  # 기본값
     
@@ -438,11 +440,18 @@ class BaseProcess(ABC):
         """
         batch_size = self.get_batch_size()
         enable_batch_processing = batch_size > 1
+        
+        # 자재 종류별 필요 수량 정보 추가
+        material_requirements = {}
+        if hasattr(self, '_input_resources_dict') and self._input_resources_dict:
+            material_requirements = self._input_resources_dict.copy()
             
         return {
             'batch_size': batch_size,
             'enable_batch_processing': enable_batch_processing,
-            'input_store_items': len(self.input_store.items) if self.input_store else 0
+            'input_store_items': len(self.input_store.items) if self.input_store else 0,
+            'material_requirements': material_requirements,
+            'total_materials_needed': sum(material_requirements.values()) if material_requirements else 0
         }
     
 
@@ -546,7 +555,7 @@ class BaseProcess(ABC):
                     
                     # 템플릿 Product 기반으로 제품 생성
                     produced_resource = Product(
-                        resource_id=f"{resource_name}_{self.env.now:.0f}_{i}",
+                        # resource_id=f"{resource_name}_{self.env.now:.0f}_{i}",
                         resource_name=resource_name,
                         resource_type=template_product.resource_type
                     )
@@ -815,37 +824,74 @@ class BaseProcess(ABC):
     
     def _consume_input_materials(self) -> Generator[simpy.Event, None, List[Any]]:
         """
-        input_store에서 필요한 자재를 소모
+        input_store에서 필요한 자재를 배치로 소모 (모든 자재가 도착한 후 한 번에 처리)
         
         Returns:
             List[Any]: 소모된 자재 리스트
         """
         consumed_materials = []
         
-        # 배치 크기만큼 자재 소모
-        total_required = self.get_batch_size()
+        # input_resources 딕셔너리에서 자재 종류별 필요 수량 확인
+        if not hasattr(self, '_input_resources_dict') or not self._input_resources_dict:
+            print(f"[시간 {self.env.now:.1f}] {self.process_name} input_resources가 정의되지 않음")
+            return consumed_materials
         
-        print(f"[시간 {self.env.now:.1f}] {self.process_name} 자재 소모 시작 (필요량: {total_required}개)")
+        print(f"[시간 {self.env.now:.1f}] {self.process_name} 배치 자재 소모 시작 (필요 자재: {self._input_resources_dict})")
         
-        # input_store에서 필요한 만큼 자재 가져오기
-        for i in range(total_required):
-            try:
-                # input_store가 비어있으면 대기
-                if len(self.input_store.items) == 0:
-                    print(f"[시간 {self.env.now:.1f}] {self.process_name} input_store 비어있음, 자재 대기 중...")
-                    material = yield self.input_store.get()
+        # 필요한 자재 종류별 수량 계산
+        total_materials_needed = sum(int(qty) for qty in self._input_resources_dict.values())
+        print(f"[시간 {self.env.now:.1f}] {self.process_name} 총 필요 자재 수량: {total_materials_needed}개")
+        
+        # 모든 필요한 자재가 도착할 때까지 대기
+        while len(consumed_materials) < total_materials_needed:
+            # input_store가 비어있으면 대기
+            if len(self.input_store.items) == 0:
+                print(f"[시간 {self.env.now:.1f}] {self.process_name} input_store 비어있음, 자재 대기 중... (현재: {len(consumed_materials)}/{total_materials_needed})")
+                material = yield self.input_store.get()
+            else:
+                material = yield self.input_store.get()
+            
+            # 자재 종류 확인
+            material_name = getattr(material, 'resource_name', getattr(material, 'name', 'Unknown'))
+            
+            # 필요한 자재인지 확인
+            if material_name in self._input_resources_dict:
+                # 해당 자재가 이미 충분히 수집되었는지 확인
+                current_count = sum(1 for m in consumed_materials 
+                                 if getattr(m, 'resource_name', getattr(m, 'name', 'Unknown')) == material_name)
+                required_count = int(self._input_resources_dict[material_name])
+                
+                if current_count < required_count:
+                    consumed_materials.append(material)
+                    print(f"[시간 {self.env.now:.1f}] {self.process_name} {material_name} 수집: {current_count + 1}/{required_count} (전체: {len(consumed_materials)}/{total_materials_needed})")
                 else:
-                    material = yield self.input_store.get()
-                
-                consumed_materials.append(material)
-                print(f"[시간 {self.env.now:.1f}] {self.process_name} 자재 소모: {getattr(material, 'name', 'Unknown')} ({i+1}/{total_required})")
-                
-            except Exception as e:
-                print(f"[시간 {self.env.now:.1f}] {self.process_name} 자재 소모 오류: {e}")
-                break
+                    # 이미 충분한 수량이 수집된 자재는 다시 input_store에 넣음
+                    yield self.input_store.put(material)
+                    print(f"[시간 {self.env.now:.1f}] {self.process_name} {material_name} 초과 수집됨, input_store에 반환")
+            else:
+                # 필요한 자재가 아니면 다시 input_store에 넣음
+                yield self.input_store.put(material)
+                print(f"[시간 {self.env.now:.1f}] {self.process_name} 불필요한 자재 {material_name} 반환")
         
-        print(f"[시간 {self.env.now:.1f}] {self.process_name} 자재 소모 완료: {len(consumed_materials)}개")
-        return consumed_materials
+        # 수집된 자재들을 필요한 순서로 정렬 (input_resources 딕셔너리 순서대로)
+        sorted_materials = []
+        for resource_name, required_quantity in self._input_resources_dict.items():
+            count = 0
+            for material in consumed_materials:
+                material_name = getattr(material, 'resource_name', getattr(material, 'name', 'Unknown'))
+                if material_name == resource_name and count < int(required_quantity):
+                    sorted_materials.append(material)
+                    count += 1
+        
+        print(f"[시간 {self.env.now:.1f}] {self.process_name} 배치 자재 소모 완료: {len(sorted_materials)}개")
+        
+        # 자재 종류별 수집 현황 출력
+        for resource_name, required_quantity in self._input_resources_dict.items():
+            collected_count = sum(1 for m in sorted_materials 
+                                if getattr(m, 'resource_name', getattr(m, 'name', 'Unknown')) == resource_name)
+            print(f"[시간 {self.env.now:.1f}] {self.process_name} {resource_name}: {collected_count}/{int(required_quantity)}")
+        
+        return sorted_materials
     
     def _request_transport(self) -> Generator[simpy.Event, None, None]:
         """
