@@ -104,15 +104,11 @@ class AdvancedResourceManager:
         self.transport_completion_events: Dict[str, simpy.Event] = {}  # allocation_id -> Event 매핑
         self.transport_requester_map: Dict[str, str] = {}  # allocation_id -> requester_id 매핑
         
-        # 스케줄링 관련
-        self._monitoring_process = None
         
         # TransportProcess 관리
         self.transport_processes: Dict[str, Any] = {}  # transport_id -> TransportProcess 매핑
         self.transport_queue: List[Dict[str, Any]] = []  # 운송 요청 대기열
         
-        # 통계 인터페이스 (선택적)
-        self.stats_interface = None  # 필요시 CentralizedStatistics 객체로 설정 가능
         
     def register_resource(self, resource_id: str = None, capacity: int = 1, resource_type: ResourceType = None, product_instance=None, **metadata):
         """
@@ -203,57 +199,7 @@ class AdvancedResourceManager:
             return True
         return False
         
-    def request_resource_with_priority(self, resource_id: str, requester_id: str, 
-                                     priority: int = 5, duration: float = None) -> Generator[simpy.Event, None, Optional[str]]:
-        """
-        우선순위를 가진 자원 요청 (SimPy PriorityResource 활용으로 개선)
-        
-        Args:
-            resource_id: 자원 ID
-            requester_id: 요청자 ID
-            priority: 우선순위 (1-10, 높을수록 우선) - SimPy는 낮은 값이 높은 우선순위이므로 변환
-            duration: 예상 사용 시간
-            
-        Yields:
-            simpy.Event: SimPy 이벤트들
-            
-        Returns:
-            Optional[str]: 할당 ID 또는 None
-        """
-        self.total_requests += 1
-        request_time = self.env.now
-        
-        # 모든 자원 컬렉션에서 자원 존재 여부 확인
-        if not self._resource_exists(resource_id):
-            print(f"[시간 {self.env.now:.1f}] 자원 요청 실패: {resource_id} (존재하지 않는 자원)")
-            # 중앙 통계 관리자에 기록
-            if self.stats_interface:
-                self.stats_interface.record_counter("failed_requests")
-            return None
-            
-        # 메트릭 업데이트
-        self.resource_metrics[resource_id].total_requests += 1
-        
-        # 중앙 통계 관리자에 기록
-        if self.stats_interface:
-            self.stats_interface.record_counter("total_requests")
-            
-        print(f"[시간 {self.env.now:.1f}] 우선순위 자원 요청: {resource_id} by {requester_id} (우선순위: {priority})")
-        
-        # Transport 자원 요청의 경우 특별 처리
-        if resource_id == "transport":
-            allocation_id = yield from self._handle_transport_request(requester_id, priority, request_time)
-            return allocation_id
-        
-        # Product 자원인 경우 - Product는 단순 데이터 클래스이므로 할당 불필요
-        if resource_id in self.products:
-            print(f"[시간 {self.env.now:.1f}] Product 자원 조회: {resource_id} by {requester_id} (Product는 직접 조회용)")
-            return None
-        
-        # Buffer 자원인 경우 - Buffer는 직접 조회용이므로 할당 불필요
-        if resource_id in self.buffers:
-            print(f"[시간 {self.env.now:.1f}] Buffer 자원 조회: {resource_id} by {requester_id} (Buffer는 직접 조회용)")
-            return None
+
     
     def request_transport_with_route(self, requester_id: str, from_location: str, to_location: str, 
                                    priority: int = 5) -> Generator[simpy.Event, None, Optional[str]]:
@@ -277,10 +223,6 @@ class AdvancedResourceManager:
         
         print(f"[시간 {self.env.now:.1f}] 경로 기반 운송 요청: {requester_id} ({from_location} → {to_location})")
         
-        # 중앙 통계 관리자에 기록
-        if self.stats_interface:
-            self.stats_interface.record_counter("total_requests")
-            self.stats_interface.record_counter("transport_requests")
             
         # from/to 정보와 함께 transport 요청 처리
         allocation_id = yield from self._handle_transport_request(
@@ -316,17 +258,7 @@ class AdvancedResourceManager:
                 self.allocation_history.append(allocation)
                 self.successful_allocations += 1
                 
-                # 메트릭 업데이트
-                metrics = self.resource_metrics[resource_id]
-                metrics.successful_allocations += 1
-                metrics.average_wait_time = ((metrics.average_wait_time * (metrics.successful_allocations - 1)) + wait_time) / metrics.successful_allocations
-                
-                # 중앙 통계 관리자에 기록
-                if self.stats_interface:
-                    self.stats_interface.record_counter("successful_allocations")
-                    self.stats_interface.record_histogram("waiting_time", wait_time)
-                    self.stats_interface.record_gauge("utilization", self.get_resource_utilization(resource_id) * 100)
-                
+         
                 print(f"[시간 {self.env.now:.1f}] Resource 자원 할당 완료 (우선순위 처리): {resource_id} to {requester_id} (할당 ID: {allocation_id}, 대기시간: {wait_time:.1f})")
                 return allocation_id
         
@@ -383,89 +315,7 @@ class AdvancedResourceManager:
             return True
         return False
         
-    def get_resource_utilization(self, resource_id: str) -> float:
-        """
-        자원 가동률 계산 (모든 자원 타입 지원)
         
-        Args:
-            resource_id: 자원 ID
-            
-        Returns:
-            float: 가동률 (0.0 ~ 1.0)
-        """
-        if self.env.now == 0:
-            return 0.0
-            
-        capacity = self.resource_metadata.get(resource_id, {}).get('capacity', 0)
-        if capacity == 0:
-            return 0.0
-            
-        # Resource 자원인 경우 (Transport, Machine, Worker)
-        if resource_id in self.transports:
-            resource = self.transports[resource_id]
-            return len(resource.users) / capacity
-        elif resource_id in self.machines:
-            resource = self.machines[resource_id]
-            return len(resource.users) / capacity
-        elif resource_id in self.workers:
-            resource = self.workers[resource_id]
-            return len(resource.users) / capacity
-        # Store 자원인 경우 (Buffer)
-        elif resource_id in self.buffers:
-            store = self.buffers[resource_id]
-            return len(store.items) / capacity
-        # Product는 단순 데이터 클래스이므로 활용률 0
-        elif resource_id in self.products:
-            return 0.0
-        
-        return 0.0
-        
-    def get_statistics(self) -> Dict[str, Any]:
-        """
-        자원 관리 통계 반환
-        
-        Returns:
-            Dict[str, Any]: 통계 정보
-        """
-        # 중앙 통계 관리자 사용 시 표준화된 통계 반환
-        if self.stats_interface:
-            centralized_stats = self.stats_interface.get_statistics()
-            # 하위 호환성을 위한 기존 형식 포함
-            legacy_stats = self._get_legacy_statistics()
-            
-            return {
-                **legacy_stats,  # 기존 형식 유지
-                'centralized_statistics': centralized_stats  # 새로운 표준화된 통계
-            }
-        
-        # 하위 호환성: 기존 방식으로 통계 계산
-        return self._get_legacy_statistics()
-    
-    def _get_legacy_statistics(self) -> Dict[str, Any]:
-        """기존 방식의 통계 계산 (하위 호환성)"""
-        success_rate = (self.successful_allocations / self.total_requests * 100) if self.total_requests > 0 else 0
-        
-        # 전체 가동률 계산 (모든 자원 타입 포함)
-        all_resource_ids = (list(self.products.keys()) + list(self.buffers.keys()) + 
-                           list(self.transports.keys()) + list(self.machines.keys()) + 
-                           list(self.workers.keys()))
-        total_utilization = 0.0
-        if all_resource_ids:
-            total_utilization = sum(self.get_resource_utilization(rid) for rid in all_resource_ids) / len(all_resource_ids)
-        
-        return {
-            'simulation_time': self.env.now,
-            'total_requests': self.total_requests,
-            'successful_allocations': self.successful_allocations,
-            'success_rate': success_rate,
-            'active_allocations': len(self.allocations),
-            'total_reservations': len(self.reservations),
-            'resource_count': (len(self.products) + len(self.buffers) + 
-                              len(self.transports) + len(self.machines) + 
-                              len(self.workers)),
-            'average_utilization': total_utilization,
-            'strategy': self.strategy.value
-        }
         
     def get_all_resource_status(self) -> Dict[str, Dict[str, Any]]:
         """
@@ -489,7 +339,6 @@ class AdvancedResourceManager:
                 'capacity': metadata['capacity'],
                 'current_items': len(store.items),
                 'available_space': metadata['capacity'] - len(store.items),
-                'utilization': self.get_resource_utilization(resource_id),
                 'total_requests': metrics.total_requests,
                 'successful_allocations': metrics.successful_allocations,
                 'average_wait_time': metrics.average_wait_time,
@@ -509,7 +358,6 @@ class AdvancedResourceManager:
                 'capacity': metadata['capacity'],
                 'current_users': len(resource.users),
                 'queue_length': len(resource.queue),
-                'utilization': self.get_resource_utilization(resource_id),
                 'total_requests': metrics.total_requests,
                 'successful_allocations': metrics.successful_allocations,
                 'average_wait_time': metrics.average_wait_time,
@@ -529,7 +377,6 @@ class AdvancedResourceManager:
                 'capacity': metadata['capacity'],
                 'current_users': len(resource.users),
                 'queue_length': len(resource.queue),
-                'utilization': self.get_resource_utilization(resource_id),
                 'total_requests': metrics.total_requests,
                 'successful_allocations': metrics.successful_allocations,
                 'average_wait_time': metrics.average_wait_time,
@@ -549,7 +396,6 @@ class AdvancedResourceManager:
                 'capacity': metadata['capacity'],
                 'current_users': len(resource.users),
                 'queue_length': len(resource.queue),
-                'utilization': self.get_resource_utilization(resource_id),
                 'total_requests': metrics.total_requests,
                 'successful_allocations': metrics.successful_allocations,
                 'average_wait_time': metrics.average_wait_time,
@@ -558,57 +404,6 @@ class AdvancedResourceManager:
             
         return status
         
-    def start_monitoring(self, update_interval: float = 10.0):
-        """
-        자원 모니터링 프로세스 시작
-        
-        Args:
-            update_interval: 업데이트 간격
-        """
-        if self._monitoring_process is None:
-            self._monitoring_process = self.env.process(self._monitoring_loop(update_interval))
-            print(f"[시간 {self.env.now:.1f}] 자원 모니터링 시작 (간격: {update_interval}초)")
-            
-    def _monitoring_loop(self, update_interval: float) -> Generator[simpy.Event, None, None]:
-        """
-        모니터링 루프 (내부 사용)
-        
-        Args:
-            update_interval: 업데이트 간격
-            
-        Yields:
-            simpy.Event: SimPy 이벤트들
-        """
-        while True:
-            yield self.env.timeout(update_interval)
-            
-            # 자원 상태 업데이트 (모든 자원 타입)
-            all_resource_ids = (list(self.products.keys()) + list(self.buffers.keys()) + 
-                               list(self.transports.keys()) + list(self.machines.keys()) + 
-                               list(self.workers.keys()))
-            for resource_id in all_resource_ids:
-                self.get_resource_utilization(resource_id)  # 가동률 업데이트
-                
-            # 예약된 자원 확인 및 처리
-            current_time = self.env.now
-            for reservation_id, reservation in list(self.reservations.items()):
-                if current_time >= reservation.start_time:
-                    # 예약 시간이 되었으므로 자원 우선 할당 처리
-                    print(f"[시간 {self.env.now:.1f}] 예약 시간 도달: {reservation.resource_id} (예약 ID: {reservation_id})")
-                    
-    def set_resource_status(self, resource_id: str, status: ResourceStatus):
-        """
-        자원 상태 설정
-        
-        Args:
-            resource_id: 자원 ID
-            status: 새로운 상태
-        """
-        if resource_id in self.resource_status:
-            old_status = self.resource_status[resource_id]
-            self.resource_status[resource_id] = status
-            print(f"[시간 {self.env.now:.1f}] 자원 상태 변경: {resource_id} ({old_status.value} -> {status.value})")
-            
     def get_resource_queue_info(self, resource_id: str) -> Dict[str, Any]:
         """
         특정 자원의 대기열 정보 반환 (모든 자원 타입 지원)
@@ -725,96 +520,8 @@ class AdvancedResourceManager:
             # 모든 자원 상태 반환
             return self.get_all_resource_status()
     
-    def calculate_utilization(self):
-        """
-        자원 활용률 계산 (모든 자원 타입 포함)
-        
-        Returns:
-            Dict: 활용률 정보
-        """
-        all_resources = (list(self.products.keys()) + list(self.buffers.keys()) + 
-                        list(self.transports.keys()) + list(self.machines.keys()) + 
-                        list(self.workers.keys()))
-        if not all_resources:
-            return {'error': 'No resources registered'}
-        
-        utilization_data = {}
-        total_utilization = 0
-        
-        # Transport 자원들
-        for resource_id, resource in self.transports.items():
-            if resource.capacity > 0:
-                utilization = resource.count / resource.capacity
-                utilization_data[resource_id] = {
-                    'resource_type': 'Transport',
-                    'utilization_rate': utilization,
-                    'in_use': resource.count,
-                    'capacity': resource.capacity,
-                    'percentage': utilization * 100
-                }
-                total_utilization += utilization
-        
-        # Machine 자원들
-        for resource_id, resource in self.machines.items():
-            if resource.capacity > 0:
-                utilization = resource.count / resource.capacity
-                utilization_data[resource_id] = {
-                    'resource_type': 'Machine',
-                    'utilization_rate': utilization,
-                    'in_use': resource.count,
-                    'capacity': resource.capacity,
-                    'percentage': utilization * 100
-                }
-                total_utilization += utilization
-        
-        # Worker 자원들
-        for resource_id, resource in self.workers.items():
-            if resource.capacity > 0:
-                utilization = resource.count / resource.capacity
-                utilization_data[resource_id] = {
-                    'resource_type': 'Worker',
-                    'utilization_rate': utilization,
-                    'in_use': resource.count,
-                    'capacity': resource.capacity,
-                    'percentage': utilization * 100
-                }
-                total_utilization += utilization
-        
-        # Buffer 자원들
-        for resource_id, store in self.buffers.items():
-            if store.capacity > 0:
-                utilization = len(store.items) / store.capacity
-                utilization_data[resource_id] = {
-                    'resource_type': 'Buffer',
-                    'utilization_rate': utilization,
-                    'current_items': len(store.items),
-                    'capacity': store.capacity,
-                    'percentage': utilization * 100
-                }
-                total_utilization += utilization
-        
-        # Product 자원들 (활용률 0)
-        for resource_id in self.products.keys():
-            utilization_data[resource_id] = {
-                'resource_type': 'Product',
-                'utilization_rate': 0.0,
-                'percentage': 0.0,
-                'note': 'Product는 단순 데이터 클래스'
-            }
-        
-        if len(all_resources) > 0:
-            average_utilization = total_utilization / len(all_resources)
-        else:
-            average_utilization = 0
-        
-        return {
-            'individual_utilization': utilization_data,
-            'average_utilization': average_utilization,
-            'average_percentage': average_utilization * 100,
-            'total_resources': len(all_resources)
-        }
-    
-    def _handle_transport_request(self, requester_id: str, priority: int, request_time: float, 
+
+    def _handle_transport_request(self, requester_id: str, priority: int,
                                  original_allocation_id: str = None, from_location: str = None, to_location: str = None) -> Generator[simpy.Event, None, Optional[str]]:
         """
         Transport 요청 특별 처리 (TransportProcess 할당 및 실행, from/to 기반 매칭 지원)
@@ -822,7 +529,6 @@ class AdvancedResourceManager:
         Args:
             requester_id: 요청자 ID
             priority: 우선순위
-            request_time: 요청 시간
             original_allocation_id: 원래 할당 ID (선택사항)
             from_location: 출발지 위치 ID (선택사항)
             to_location: 도착지 위치 ID (선택사항)
@@ -859,8 +565,6 @@ class AdvancedResourceManager:
         with transport_resource.request(priority=simpy_priority) as request:
             yield request
             
-            # 대기 시간 계산
-            wait_time = self.env.now - request_time
             
             # 할당 성공
             allocation_id = str(uuid.uuid4())
@@ -876,19 +580,6 @@ class AdvancedResourceManager:
             self.allocations[allocation_id] = allocation
             self.allocation_history.append(allocation)
             self.successful_allocations += 1
-            
-            # 메트릭 업데이트
-            metrics = self.resource_metrics[transport_id]
-            metrics.successful_allocations += 1
-            metrics.average_wait_time = ((metrics.average_wait_time * (metrics.successful_allocations - 1)) + wait_time) / metrics.successful_allocations
-            
-            # 중앙 통계 관리자에 기록
-            if self.stats_interface:
-                self.stats_interface.record_counter("successful_allocations")
-                self.stats_interface.record_histogram("waiting_time", wait_time)
-                self.stats_interface.record_gauge("utilization", self.get_resource_utilization(transport_id) * 100)
-            
-            print(f"[시간 {self.env.now:.1f}] Transport 할당 완료: {transport_id} to {requester_id} (할당 ID: {allocation_id}, 대기시간: {wait_time:.1f})")
             
             # TransportProcess 실행 (백그라운드에서 실행)
             # 원래 요청의 allocation_id도 함께 전달하여 완료 알림과 연결
