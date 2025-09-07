@@ -38,30 +38,30 @@ def create_products(resource_manager=None):
     Returns:
         dict: 'raw_materials', 'semi_finished', 'finished_product' 키를 가진 제품 사전
     """
-    side_panel_sheet = Product('R_SIDE_S', 'SidePanelSheet', resource_type=ResourceType.RAW_MATERIAL, resource_manager=resource_manager)
-    back_sheet = Product('R_BACK_S', 'BackSheet', resource_type=ResourceType.RAW_MATERIAL, resource_manager=resource_manager)
-    top_cover_sheet = Product('R_TOP_S', 'TopCoverSheet', resource_type=ResourceType.RAW_MATERIAL, resource_manager=resource_manager)
-    top_support_sheet = Product('R_SUPPORT_S', 'TopPanelSupportSheet', resource_type=ResourceType.RAW_MATERIAL, resource_manager=resource_manager)
+    side_panel_sheet = Product('SidePanelSheet', 'R_SIDE_S', resource_type=ResourceType.RAW_MATERIAL, resource_manager=resource_manager)
+    back_sheet = Product('BackSheet', 'R_BACK_S', resource_type=ResourceType.RAW_MATERIAL, resource_manager=resource_manager)
+    top_cover_sheet = Product('TopCoverSheet', 'R_TOP_S', resource_type=ResourceType.RAW_MATERIAL, resource_manager=resource_manager)
+    top_support_sheet = Product('TopPanelSupportSheet', 'R_SUPPORT_S', resource_type=ResourceType.RAW_MATERIAL, resource_manager=resource_manager)
 
-    side_panel = Product('R_SIDE_P', 'SidePanel', resource_type=ResourceType.SEMI_FINISHED, resource_manager=resource_manager)
-    back_panel = Product('R_BACK_P', 'BackPanel', resource_type=ResourceType.SEMI_FINISHED, resource_manager=resource_manager)
-    top_cover = Product('R_TOP_P', 'TopCover', resource_type=ResourceType.SEMI_FINISHED, resource_manager=resource_manager)
-    top_support = Product('R_SUPPORT_P', 'TopPanelSupport', resource_type=ResourceType.SEMI_FINISHED, resource_manager=resource_manager)
-    door_shell = Product('R_DOOR_SHELL', 'DoorShellAssembly', resource_type=ResourceType.SEMI_FINISHED, resource_manager=resource_manager)
-    foamed_door_shell = Product('R_FOAMED_DOOR_SHELL', 'FoamedDoorShell', resource_type=ResourceType.SEMI_FINISHED, resource_manager=resource_manager)
-    main_body = Product('R_MAIN_BODY', 'RefrigeratorMainBody', resource_type=ResourceType.RAW_MATERIAL, resource_manager=resource_manager)
-    hinge = Product('R_HINGE', 'Hinge', resource_type=ResourceType.RAW_MATERIAL, resource_manager=resource_manager)
-    functional_part = Product('R_FUNC_PART', 'FunctionalPart', resource_type=ResourceType.RAW_MATERIAL, resource_manager=resource_manager)
+    side_panel = Product('SidePanel', 'R_SIDE_P', resource_type=ResourceType.SEMI_FINISHED, resource_manager=resource_manager)
+    back_panel = Product('BackPanel', 'R_BACK_P', resource_type=ResourceType.SEMI_FINISHED, resource_manager=resource_manager)
+    top_cover = Product('TopCover', 'R_TOP_P', resource_type=ResourceType.SEMI_FINISHED, resource_manager=resource_manager)
+    top_support = Product('TopPanelSupport', 'R_SUPPORT_P', resource_type=ResourceType.SEMI_FINISHED, resource_manager=resource_manager)
+    door_shell = Product('DoorShellAssembly', 'R_DOOR_SHELL', resource_type=ResourceType.SEMI_FINISHED, resource_manager=resource_manager)
+    foamed_door_shell = Product('FoamedDoorShell', 'R_FOAMED_DOOR_SHELL', resource_type=ResourceType.SEMI_FINISHED, resource_manager=resource_manager)
+    main_body = Product('RefrigeratorMainBody', 'R_MAIN_BODY', resource_type=ResourceType.RAW_MATERIAL, resource_manager=resource_manager)
+    hinge = Product('Hinge', 'R_HINGE', resource_type=ResourceType.RAW_MATERIAL, resource_manager=resource_manager)
+    functional_part = Product('FunctionalPart', 'R_FUNC_PART', resource_type=ResourceType.RAW_MATERIAL, resource_manager=resource_manager)
     
     # Unit3 중간 단계 제품들
-    assembled_body = Product('R_ASSEMBLED_BODY', 'AssembledBody', resource_type=ResourceType.SEMI_FINISHED, resource_manager=resource_manager)
-    hinge_attached_body = Product('R_HINGE_ATTACHED', 'HingeAttachedBody', resource_type=ResourceType.SEMI_FINISHED, resource_manager=resource_manager)
-    door_attached_body = Product('R_DOOR_ATTACHED', 'DoorAttachedBody', resource_type=ResourceType.SEMI_FINISHED, resource_manager=resource_manager)
-    functional_body = Product('R_FUNCTIONAL_BODY', 'FunctionalBody', resource_type=ResourceType.SEMI_FINISHED, resource_manager=resource_manager)
+    assembled_body = Product('AssembledBody', 'R_ASSEMBLED_BODY', resource_type=ResourceType.SEMI_FINISHED, resource_manager=resource_manager)
+    hinge_attached_body = Product('HingeAttachedBody', 'R_HINGE_ATTACHED', resource_type=ResourceType.SEMI_FINISHED, resource_manager=resource_manager)
+    door_attached_body = Product('DoorAttachedBody', 'R_DOOR_ATTACHED', resource_type=ResourceType.SEMI_FINISHED, resource_manager=resource_manager)
+    functional_body = Product('FunctionalBody', 'R_FUNCTIONAL_BODY', resource_type=ResourceType.SEMI_FINISHED, resource_manager=resource_manager)
 
     # Unit4 최종 제품ㄷ들
-    finished_refrigerator = Product('R_FINISHED', 'FinishedRefrigerator', resource_type=ResourceType.FINISHED_PRODUCT, resource_manager=resource_manager)
-    complete_refrigerator = Product('R_COMPLETE', 'Complete_refrigerator', resource_type=ResourceType.FINISHED_PRODUCT, resource_manager=resource_manager)
+    finished_refrigerator = Product('FinishedRefrigerator', 'R_FINISHED', resource_type=ResourceType.FINISHED_PRODUCT, resource_manager=resource_manager)
+    complete_refrigerator = Product('Complete_refrigerator', 'R_COMPLETE', resource_type=ResourceType.FINISHED_PRODUCT, resource_manager=resource_manager)
 
     return {
         'raw_materials': {

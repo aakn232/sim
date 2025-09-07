@@ -207,8 +207,8 @@ def continuous_order_generator_for_line(env, pipeline_workflow, line_name, line_
     while True:
         # 새로운 주문 생성
         order = Product(
-            f'{line_name}_ORDER_{order_count}',
             f'{line_name}파이프라인주문{order_count}',
+            f'{line_name}_ORDER_{order_count}',
         )
 
         print(

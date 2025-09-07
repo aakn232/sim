@@ -2,8 +2,8 @@
 MaterialSupplyManager: 자재 보충 시스템을 위한 프레임워크 컴포넌트
 
 이 모듈은 제조 시뮬레이션에서 자재 보충을 자동화하고 관리하는 기능을 제공합니다.
-ReportManager와 통합하여 임계값 기반 자동 보충 시스템을 구현합니다.
-BaseProcess를 상속받아 표준 공정 인터페이스를 따릅니다.
+resource_manager와 통합하여 product 기반 자재 생성 및 transport 할당을 처리합니다.
+simpy.store 기반으로 내부 버퍼를 구현하고 event 기반 자재 보충을 지원합니다.
 """
 
 import simpy
@@ -11,12 +11,8 @@ from typing import Dict, List, Optional, Callable, Any, Generator
 from dataclasses import dataclass
 from enum import Enum
 
-from src.Resource.worker import Worker
-from src.Resource.resource_base import ResourceType
 from src.Resource.product import Product
-from src.core.report_manager import ReportManager
-from .transport_process import TransportProcess
-from .base_process import BaseProcess
+from src.core.resource_manager import AdvancedResourceManager
 
 
 class SupplyStrategy(Enum):
@@ -27,364 +23,283 @@ class SupplyStrategy(Enum):
 
 
 @dataclass
-class SupplyRoute:
-    """자재 공급 경로 설정 (Resource 클래스 활용)"""
-    source_id: str
-    target_buffer: Any
-    transport_process: TransportProcess
-    material_resource: Any  # Resource 객체 직접 사용
-    
+class SupplyConfig:
+    """자재 공급 설정"""
+    min_threshold: int
+    warn_quantity: int
+    supply_time: float  # transport의 적재시간 + 하역시간 + 이송시간 + 쿨다운시간
 
-class MaterialSupplyManager(BaseProcess):
+
+class MaterialSupply:
     """
     자재 보충을 관리하는 프레임워크 컴포넌트
     
-    ReportManager와 통합하여 버퍼 상태를 모니터링하고
-    임계값에 따라 자동으로 자재를 보충하는 시스템을 제공합니다.
-    BaseProcess를 상속받아 표준 공정 인터페이스를 따릅니다.
+    resource_manager와 통합하여 product 기반 자재 생성 및 transport 할당을 처리합니다.
+    simpy.store 기반으로 내부 버퍼를 구현하고 event 기반 자재 보충을 지원합니다.
     """
     
-    def __init__(self, env: simpy.Environment, process_id: str = None, 
-                 process_name: str = "supply_manager", report_manager: Optional[ReportManager] = None,
-                 machines=None, workers=None, processing_time: float = 1.0):
+    def __init__(self, env: simpy.Environment, resource_name: str, 
+                 target_buffer_id: str, supply_time: float, 
+                 initial_inventory_count: int,
+                 resource_manager: AdvancedResourceManager):
         """
-        MaterialSupplyManager 초기화 (BaseProcess 상속)
+        MaterialSupplyManager 초기화
         
         Args:
             env: SimPy 환경
-            process_id: 공정 고유 ID
-            process_name: 공정 이름
-            report_manager: ReportManager 인스턴스 (None인 경우 새로 생성)
-            machines: 사용할 기계 리스트
-            workers: 사용할 작업자 리스트
-            processing_time: 처리 시간
+            resource_name: 자원 이름
+            target_buffer_id: 관리대상 buffer ID
+            supply_time: 보충시간 (transport의 모든 시간 포함)
+            initial_inventory_count: 초기 재고 갯수
+            resource_manager: ResourceManager 인스턴스
         """
-        # BaseProcess 초기화 전에 더미 worker 생성 (관리자 프로세스이므로 실제 worker 불필요)
-        dummy_worker = Worker(
-            env=env,
-            resource_id=f"{process_id}_worker",
-            resource_name=f"{process_name} 작업자",
-            skills=["supply_management"],
-            processing_time=1.0
-        )
+        self.env = env
+        self.resource_name = resource_name
+        self.target_buffer_id = target_buffer_id
+        self.supply_time = supply_time
+        self.resource_manager = resource_manager
+        self.initial_inventory_count = initial_inventory_count
         
-        # BaseProcess 초기화
-        super().__init__(
-            env=env,
-            process_id=process_id,
-            process_name=process_name,
-            machines=None,
-            workers=[dummy_worker],  # 더미 worker 전달
-            processing_time=processing_time,
-            input_resources={"DummyInput": 1},  # 자재보충관리자는 입력 자원이 없지만 더미 값 필요
-            output_resources={"SidePanelSheet": 1, "BackSheet": 1, "TopCoverSheet": 1, "TopPanelSupportSheet": 1}  # 4가지 원자재 공급
-        )
+        # 내부 버퍼 (SimPy Store) - 자재 보충용 (충분한 용량으로 설정)
+        self.internal_buffer = simpy.Store(env, capacity=1000)
         
-        # MaterialSupplyManager는 자동 출력 스토어가 필요하지 않음 - 비활성화
-        if hasattr(self, 'output_store'):
-            # 자동 출력 스토어를 None으로 설정하여 사용하지 않음
-            self.output_store = None
-            print(f"[{self.process_name}] 자동 출력 스토어 비활성화 (MaterialSupplyManager는 불필요)")
+        # 공급 설정
+        self.config: Optional[SupplyConfig] = None
         
-        # MaterialSupplyManager 고유 속성들
-        self.report_manager = report_manager or ReportManager(env)
-        
-        # 내부 버퍼 (SimPy Store) - 자재 보충용
-        self.internal_buffer = simpy.Store(env, capacity=1000)  # 충분한 용량으로 설정
-        self.internal_buffer_name = f"{process_name}_내부버퍼"
-        
-        # 공급 경로 관리 (Resource 클래스 활용)
-        self.supply_routes: Dict[str, SupplyRoute] = {}
+        # 모니터링 이벤트
+        self.supply_trigger_event = simpy.Event(env)
         
         # 공급 통계
         self.supply_count = 0
-        self.total_supplies = {}
+        self.total_supplies = 0
         
-        # 모니터링 프로세스 관리 (resource_manager 패턴 따름)
+        # 모니터링 프로세스
         self._monitoring_process = None
         
-    def register_material(self, material_resource: Any):
+        print(f"[MaterialSupplyManager] {resource_name} 초기화 완료 - 대상버퍼: {target_buffer_id}, 초기재고수: {initial_inventory_count}")
+        
+    def create_materials(self, product_name: str, quantity: int) -> Generator[simpy.Event, None, List[Product]]:
         """
-        자재를 등록합니다 (Resource 클래스 활용)
+        자재를 생성하고 내부 버퍼에 저장합니다
+        resource_manager에 등록된 product_name에서 name기반 검색후 사용
         
         Args:
-            material_resource: Resource 객체 (자재 보충 속성이 포함된)
-        """
-        material_name = material_resource.resource_name
-        self.total_supplies[material_name] = 0
-        
-    def register_supply_route(self, route_id: str, supply_route: SupplyRoute):
-        """
-        자재 공급 경로를 등록합니다
-        
-        Args:
-            route_id: 공급 경로 ID
-            supply_route: 공급 경로 설정
-        """
-        self.supply_routes[route_id] = supply_route
-        
-        
-        # ReportManager에 버퍼 등록 및 임계값 설정 (Resource 클래스 활용)
-        buffer = supply_route.target_buffer
-        material_resource = supply_route.material_resource
-        
-        # ReportManager를 통한 리소스 모니터링 등록
-        self.report_manager.register_monitor(buffer.resource_id, buffer)
-        
-        # Resource의 properties에서 임계값 가져오기
-        warning_threshold = material_resource.get_property('warning_threshold', 20)
-        min_threshold = material_resource.get_property('min_threshold', 10)
-        
-        # AlertSystem을 통한 임계값 설정
-        self.report_manager.alert_system.set_threshold_rule(
-            f"{buffer.resource_id}_current_level",
-            warning=warning_threshold,
-            critical=min_threshold
-        )
-        
-    def create_materials(self, material_resource: Any, quantity: Optional[int] = None) -> Generator[Any, Any, List[Product]]:
-        """
-        자재를 생성하고 내부 버퍼에 저장합니다 (SimPy 제너레이터, Resource 클래스 활용)
-        
-        Args:
-            material_resource: Resource 객체
-            quantity: 생성할 수량 (None인 경우 Resource의 default_quantity 사용)
+            product_name: 생성할 제품 이름
+            quantity: 생성할 수량
             
         Yields:
             List[Product]: 생성된 자재 리스트
         """
-        material_name = material_resource.resource_name
-        material_type = material_resource.resource_type.value
+        # resource_manager에서 product 템플릿 검색
+        product_template = self.resource_manager.get_product_template(product_name)
+        if product_template is None:
+            raise ValueError(f"Product 템플릿을 찾을 수 없습니다: {product_name}")
         
-        # Resource의 properties에서 설정 가져오기
-        default_quantity = material_resource.get_property('default_quantity', 30)
-        supply_time = material_resource.get_property('supply_time', 2.0)
-        
-        actual_quantity = quantity or default_quantity
+        print(f"[{self.resource_name}] {product_name} {quantity}개 생성 시작")
         
         # 자재 생성 시간 대기
-        yield self.env.timeout(supply_time)
+        yield self.env.timeout(self.supply_time)
         
-        # 공급 통계 업데이트
+        # 자재 생성 (템플릿 기반)
+        materials = []
+        for i in range(quantity):
+            # 템플릿을 복사하여 새로운 인스턴스 생성
+            new_product = Product(
+                resource_name=f'{product_name}',
+                # resource_id=f'{product_name}_{self.supply_count}_{i}',
+                resource_type=product_template.resource_type
+            )
+            materials.append(new_product)
+            
+            # 내부 버퍼에 저장
+            yield self.internal_buffer.put(new_product)
+        
+        # 통계 업데이트
         self.supply_count += 1
-        self.total_supplies[material_name] += actual_quantity
+        self.total_supplies += quantity
         
-        # 자재 생성
-        materials = [
-            Product(f'{material_name}_{self.supply_count}_{i}', material_type)
-            for i in range(actual_quantity)
-        ]
-        
-        # 내부 버퍼에 자재 저장
-        for material in materials:
-            yield from self.internal_buffer.put(material)
-        
-        print(f"[MaterialSupplyManager] {material_name} {actual_quantity}개 생성 완료 (내부버퍼에 저장, 총 공급: {self.total_supplies[material_name]}개)")
+        print(f"[{self.resource_name}] {product_name} {quantity}개 생성 완료 (내부버퍼에 저장, 총 공급: {self.total_supplies}개)")
         return materials
         
-    def process_logic(self, input_data: Any = None) -> Generator[simpy.Event, None, Any]:
+    def configure(self, min_threshold: int, warn_quantity: int, supply_time: float):
         """
-        자재 공급 프로세스 로직 (BaseProcess 추상 메서드 구현)
-        
-        공급 경로를 확인하고 필요한 자재를 생성하여 공급합니다.
+        관리대상 buffer의 설정값 구성
         
         Args:
-            input_data: 입력 데이터 (공급할 경로 ID 또는 None)
-            
-        Yields:
-            simpy.Event: SimPy 이벤트들
-            
-        Returns:
-            Any: 처리 결과
+            min_threshold: 최소 임계값
+            warn_quantity: 경고 수량
+            supply_time: 공급시간 (transport의 적재시간 + 하역시간 + 이송시간 + 쿨다운시간)
         """
-        print(f"[{self.process_name}] 자재 공급 프로세스 시작")
+        self.config = SupplyConfig(
+            min_threshold=min_threshold,
+            warn_quantity=warn_quantity,
+            supply_time=supply_time
+        )
         
-        # 입력 데이터가 공급 경로 ID인 경우 해당 경로만 처리
-        if input_data and isinstance(input_data, str):
-            target_routes = [input_data] if input_data in self.supply_routes else []
-        else:
-            # 입력 데이터가 없거나 유효하지 않은 경우 모든 경로 처리
-            target_routes = list(self.supply_routes.keys())
+        # 공급시간 업데이트
+        self.supply_time = supply_time
         
-        if not target_routes:
-            print(f"[{self.process_name}] 처리할 공급 경로가 없습니다")
-            return {"status": "no_routes", "processed_routes": 0}
+        print(f"[{self.resource_name}] 설정 완료 - 최소임계값: {min_threshold}, 경고수량: {warn_quantity}, 공급시간: {supply_time}")
         
-        processed_routes = 0
-        total_supplied = 0
-        
-        for route_id in target_routes:
-            try:
-                route = self.supply_routes[route_id]
-                buffer = route.target_buffer
-                material_resource = route.material_resource
-                
-                # 버퍼의 현재 레벨 확인
-                current_level = buffer.get_current_level()
-                warning_threshold = material_resource.get_property('warning_threshold', 20)
-                
-                # 보충이 필요한 경우에만 처리
-                if current_level <= warning_threshold:
-                    print(f"[{self.process_name}] {route.target_buffer.resource_name} 재고 부족 감지 - 보충 시작")
-                    
-                    # 자재 생성 (내부 버퍼에 저장됨)
-                    materials = yield from self.create_materials(material_resource)
-                    
-                    # 운송 프로세스 실행 (내부 버퍼에서 자재를 가져와서 목적지로 운송)
-                    for material in materials:
-                        # 운송 프로세스 실행 (from_buffer가 이미 supply 내부 버퍼로 설정됨)
-                        yield from route.transport_process.execute(material)
-                        total_supplied += 1
-                    
-                    processed_routes += 1
-                    print(f"[{self.process_name}] {route.target_buffer.resource_name} 보충 완료")
-                else:
-                    print(f"[{self.process_name}] {route.target_buffer.resource_name} 재고 충분 ({current_level}개)")
-                    
-            except Exception as e:
-                print(f"[{self.process_name}] 공급 경로 {route_id} 처리 중 오류: {e}")
-                continue
-        
-        result = {
-            "status": "completed",
-            "processed_routes": processed_routes,
-            "total_supplied": total_supplied,
-            "current_time": self.env.now
-        }
-        
-        print(f"[{self.process_name}] 자재 공급 프로세스 완료 - {processed_routes}개 경로 처리, {total_supplied}개 공급")
-        return result
-        
-    def auto_replenish(self, route_id: str, quantity: Optional[int] = None):
+    def initial_inventory(self, resource_name: str, initial_count: int = None) -> Generator[simpy.Event, None, None]:
         """
-        자동 보충 프로세스 (SimPy 제너레이터)
+        초기 재고를 설정합니다 (simpy.store.put 방식 사용)
+        resource_manager에 등록된 product_template에서 resource_name 기반 검색후 사용
         
         Args:
-            route_id: 공급 경로 ID
-            quantity: 보충할 수량 (None인 경우 기본값 사용)
+            resource_name: 자재 이름
+            initial_count: 초기 수량 (None인 경우 생성자의 initial_inventory_count 사용)
         """
-        if route_id not in self.supply_routes:
-            print(f"[{self.process_name}] 경고: 등록되지 않은 공급 경로 {route_id}")
+        print(f"[{self.resource_name}] 초기 재고 설정 시작")
+        
+        # 초기 수량 결정
+        quantity = initial_count if initial_count is not None else self.initial_inventory_count
+        
+        # resource_manager에서 product 템플릿 검색
+        product_template = self.resource_manager.get_product_template(resource_name)
+        if product_template is None:
+            print(f"[{self.resource_name}] 경고: Product 템플릿을 찾을 수 없습니다: {resource_name}")
             return
-            
-        route = self.supply_routes[route_id]
-        material_resource = route.material_resource
-        material_name = material_resource.resource_name
         
-        try:
-            # 자재 생성 (내부 버퍼에 저장됨)
-            materials = yield from self.create_materials(material_resource, quantity)
+        # 자재를 반복문으로 생성하고 simpy.store.put() 사용
+        for i in range(quantity):
+            initial_product = Product(
+                resource_name=f'{resource_name}',
+                # resource_id=f'{resource_name}_INIT_{i}',
+                resource_type=product_template.resource_type
+            )
+            # simpy.store.put() 사용
+            yield self.internal_buffer.put(initial_product)
+        
+        print(f"[{self.resource_name}] {resource_name} 초기 재고 {quantity}개 설정 완료")
+        
+    def transport_materials(self, materials: List[Product]) -> Generator[simpy.Event, None, None]:
+        """
+        자재를 transport를 통해 목적지 버퍼로 이송
+        resource_manager에 transport 할당요청
+        
+        Args:
+            materials: 이송할 자재 리스트
+        """
+        print(f"[{self.resource_name}] transport 할당 요청 - {len(materials)}개 자재 이송")
+        
+        # resource_manager를 통해 transport 할당 요청
+        transport_completion_event = self.resource_manager.request_transport(
+            requester_id=f"{self.resource_name}_supply_manager",
+            output_products=materials,
+            priority=5
+        )
+        
+        if transport_completion_event:
+            print(f"[{self.resource_name}] transport 요청 성공 - 완료 대기 중")
             
-            # 운송 프로세스 실행 (내부 버퍼에서 자재를 가져와서 목적지로 운송)
+            # 내부 버퍼에서 자재 제거
             for material in materials:
-                # 운송 프로세스 실행 (from_buffer가 이미 supply 내부 버퍼로 설정됨)
-                yield from route.transport_process.execute(material)
-                
-            print(f"[MaterialSupplyManager] {route.target_buffer.resource_name} 자동 보충 완료")
+                if material in self.internal_buffer.items:
+                    self.internal_buffer.items.remove(material)
             
-        except Exception as e:
-            print(f"[{self.process_name}] 자동 보충 실패 ({route_id}): {e}")
+            # transport 완료까지 대기
+            yield transport_completion_event
             
-    def handle_buffer_alert(self, alert: Dict[str, Any]):
-        """
-        버퍼 알림 처리 핸들러
-        
-        Args:
-            alert: ReportManager에서 발생한 알림 정보
-        """
-        if 'current_level' not in alert['metric_name']:
-            return
-            
-        buffer_id = alert['component_id']
-        
-        # 해당 버퍼와 연결된 공급 경로 찾기
-        matching_route = None
-        route_id = None
-        
-        for rid, route in self.supply_routes.items():
-            if route.target_buffer.resource_id == buffer_id:
-                matching_route = route
-                route_id = rid
-                break
-                
-        if matching_route:
-            print(f"[{self.process_name}] {matching_route.target_buffer.resource_name} 재고부족 알림 - 자동보충 시작")
-            self.env.process(self.auto_replenish(route_id))
+            print(f"[{self.resource_name}] 자재 이송 완료")
         else:
-            print(f"[{self.process_name}] 경고: 버퍼 {buffer_id}에 대한 공급 경로를 찾을 수 없음")
-            
-    def start_supply_monitoring(self, strategy: SupplyStrategy = SupplyStrategy.THRESHOLD_BASED):
+            print(f"[{self.resource_name}] transport 할당 요청 실패")
+        
+    def start_supply_monitoring(self, strategy: SupplyStrategy = SupplyStrategy.THRESHOLD_BASED,
+                               product_name: str = None, supply_quantity: int = 30):
         """
-        자재 보충 모니터링을 시작합니다 (기존 프레임워크 활용)
+        자재 보충 모니터링을 시작합니다 (simpy.event 기반)
         
         Args:
             strategy: 보충 전략
+            product_name: 보충할 제품 이름
+            supply_quantity: 보충 수량
         """
         if self._monitoring_process is not None:
-            print(f"[{self.process_name}] 이미 자재 보충 모니터링이 실행 중입니다")
+            print(f"[{self.resource_name}] 이미 자재 보충 모니터링이 실행 중입니다")
             return
             
-        # ReportManager의 AlertSystem을 통한 알림 콜백 등록
-        self.report_manager.alert_system.register_alert_callback(self.handle_buffer_alert)
-        
-        # 스케줄 기반 모니터링만 별도 프로세스로 실행
-        if strategy == SupplyStrategy.SCHEDULED:
-            self._monitoring_process = self.env.process(self._scheduled_monitoring_loop())
-        else:
-            # 임계값 기반 모니터링은 ReportManager의 AlertSystem이 처리
-            print(f"[{self.process_name}] 임계값 기반 모니터링 - ReportManager AlertSystem 활용")
+        if self.config is None:
+            print(f"[{self.resource_name}] 경고: 설정이 구성되지 않았습니다. configure() 메서드를 먼저 호출하세요")
+            return
             
-        print(f"[{self.process_name}] 자재 보충 모니터링 시작 (전략: {strategy.value})")
+        if product_name is None:
+            print(f"[{self.resource_name}] 경고: product_name이 지정되지 않았습니다")
+            return
         
-    def _scheduled_monitoring_loop(self):
+        # 모니터링 프로세스 시작
+        self._monitoring_process = self.env.process(
+            self._monitoring_loop(strategy, product_name, supply_quantity)
+        )
+        
+        print(f"[{self.resource_name}] 자재 보충 모니터링 시작 (전략: {strategy.value}, 제품: {product_name})")
+        
+    def _monitoring_loop(self, strategy: SupplyStrategy, product_name: str, supply_quantity: int):
         """
-        스케줄 기반 모니터링 루프 (내부 메서드)
-        ReportManager의 실시간 상태 수집 기능 활용
+        모니터링 루프 (내부 메서드)
         """
         while True:
             try:
-                # ReportManager를 통한 실시간 상태 수집 (기존 프레임워크 활용)
-                status_data = self.report_manager.collect_real_time_status()
-                
-                # 스케줄 기반 보충 로직 실행
-                yield from self._scheduled_replenishment()
+                if strategy == SupplyStrategy.THRESHOLD_BASED:
+                    # 임계값 기반 모니터링
+                    target_buffer = self.resource_manager.get_simpy_object(self.target_buffer_id)
+                    if target_buffer and hasattr(target_buffer, 'items'):
+                        current_level = len(target_buffer.items)
+                        
+                        if current_level <= self.config.min_threshold:
+                            print(f"[{self.resource_name}] 임계값 도달 - 자동 보충 시작 (현재: {current_level}, 임계값: {self.config.min_threshold})")
+                            
+                            # 자재 생성
+                            materials = yield from self.create_materials(product_name, supply_quantity)
+                            
+                            # transport 실행
+                            yield from self.transport_materials(materials)
+                            
+                elif strategy == SupplyStrategy.SCHEDULED:
+                    # 스케줄 기반 보충 (주기적)
+                    print(f"[{self.resource_name}] 스케줄 기반 보충 실행")
                     
+                    # 자재 생성
+                    materials = yield from self.create_materials(product_name, supply_quantity)
+                    
+                    # transport 실행
+                    yield from self.transport_materials(materials)
+                    
+                elif strategy == SupplyStrategy.IMMEDIATE:
+                    # 즉시 보충 (이벤트 기반)
+                    yield self.supply_trigger_event
+                    self.supply_trigger_event = simpy.Event(self.env)  # 새 이벤트 생성
+                    
+                    print(f"[{self.resource_name}] 즉시 보충 실행")
+                    
+                    # 자재 생성
+                    materials = yield from self.create_materials(product_name, supply_quantity)
+                    
+                    # transport 실행
+                    yield from self.transport_materials(materials)
+                
+                # 다음 모니터링까지 대기
                 yield self.env.timeout(5.0)  # 5초마다 모니터링
                 
             except Exception as e:
-                print(f"[{self.process_name}] 스케줄 모니터링 오류: {e}")
+                print(f"[{self.resource_name}] 모니터링 오류: {e}")
                 yield self.env.timeout(10.0)
                 
-    def _scheduled_replenishment(self):
-        """스케줄 기반 보충 로직 (ReportManager의 실시간 상태 활용)"""
-        current_time = self.env.now
+    def trigger_immediate_supply(self):
+        """
+        즉시 보충 트리거 (IMMEDIATE 전략용)
+        """
+        if self.supply_trigger_event and not self.supply_trigger_event.triggered:
+            self.supply_trigger_event.succeed()
+            print(f"[{self.resource_name}] 즉시 보충 트리거 발동")
         
-        # ReportManager를 통한 실시간 상태 수집 (기존 프레임워크 활용)
-        status_data = self.report_manager.collect_real_time_status()
-        
-        # 정해진 시간 간격으로 모든 버퍼 체크 및 보충
-        for route_id, route in self.supply_routes.items():
-            buffer = route.target_buffer
-            material_resource = route.material_resource
-            
-            # ReportManager의 실시간 상태에서 버퍼 레벨 확인
-            buffer_status = status_data.get('resources', {}).get(buffer.resource_id, {})
-            current_level = buffer_status.get('current_level', buffer.get_current_level())
-            
-            # Resource의 properties에서 경고 임계값 가져오기
-            warning_threshold = material_resource.get_property('warning_threshold', 20)
-            
-            # 경고 임계값 이하인 경우 보충
-            if current_level <= warning_threshold:
-                yield from self.auto_replenish(route_id)
-                
     def stop_supply_monitoring(self):
         """자재 보충 모니터링을 중지합니다"""
         if self._monitoring_process:
             self._monitoring_process.interrupt()
             self._monitoring_process = None
             
-        print(f"[{self.process_name}] 자재 보충 모니터링 중지")
+        print(f"[{self.resource_name}] 자재 보충 모니터링 중지")
         
     def get_supply_statistics(self) -> Dict[str, Any]:
         """
@@ -394,79 +309,16 @@ class MaterialSupplyManager(BaseProcess):
             Dict[str, Any]: 공급 통계 정보
         """
         return {
+            'resource_name': self.resource_name,
+            'target_buffer_id': self.target_buffer_id,
             'total_supply_operations': self.supply_count,
-            'material_supplies': self.total_supplies.copy(),
-            'registered_routes': len(self.supply_routes),
+            'total_supplies': self.total_supplies,
+            'initial_inventory_count': self.initial_inventory_count,
+            'internal_buffer_current': len(self.internal_buffer.items),
             'is_monitoring': self._monitoring_process is not None,
+            'config': self.config.__dict__ if self.config else None,
             'current_time': self.env.now
         }
-        
-    def force_replenish_all(self):
-        """
-        모든 등록된 경로에 대해 강제 보충을 실행합니다
-        """
-        print(f"[{self.process_name}] 모든 버퍼에 대한 강제 보충 시작")
-        
-        for route_id in self.supply_routes.keys():
-            self.env.process(self.auto_replenish(route_id))
-            
-    def configure_material_resource(self, resource: Any, config_dict: Dict[str, Any]) -> Any:
-        """
-        Resource 객체에 자재 보충 설정을 추가합니다
-        
-        Args:
-            resource: Resource 객체
-            config_dict: 자재 보충 설정 딕셔너리
-            
-        Returns:
-            Any: 설정이 추가된 Resource 객체
-        """
-        # Resource의 properties에 자재 보충 설정 추가
-        resource.set_property('default_quantity', config_dict.get('default_quantity', 30))
-        resource.set_property('min_threshold', config_dict.get('min_threshold', 10))
-        resource.set_property('warning_threshold', config_dict.get('warning_threshold', 20))
-        resource.set_property('max_capacity', config_dict.get('max_capacity'))
-        resource.set_property('supply_time', config_dict.get('supply_time', 2.0))
-        
-        return resource
-        
-    def setup_initial_inventory(self, material_quantities: Optional[Dict[str, int]] = None):
-        """
-        초기 재고를 설정합니다 (시뮬레이션 시간 소모 없음)
-        
-        Args:
-            material_quantities: 자재별 초기 수량 딕셔너리 
-                               (None인 경우 각 자재의 default_quantity 사용)
-        """
-        print(f"[{self.process_name}] 초기 재고 설정 시작")
-        
-        for route_id, route in self.supply_routes.items():
-            material_resource = route.material_resource
-            material_name = material_resource.resource_name
-            material_type = material_resource.resource_type.value
-            
-            # Resource의 properties에서 기본 수량 가져오기
-            default_quantity = material_resource.get_property('default_quantity', 30)
-            
-            # 초기 수량 결정
-            if material_quantities and material_name in material_quantities:
-                initial_quantity = material_quantities[material_name]
-            else:
-                initial_quantity = default_quantity
-            
-            # 자재를 직접 생성 (시뮬레이션 시간 소모 없이)
-            materials = [
-                Product(f'{material_name}_INIT_{i}', material_type)
-                for i in range(initial_quantity)
-            ]
-            
-            # 버퍼에 직접 추가 (시뮬레이션 시간 소모 없이)
-            for material in materials:
-                route.target_buffer.store.put(material)
-            
-            print(f"[초기화] {route.target_buffer.resource_name} 재고 {initial_quantity}개 설정 완료")
-        
-        print(f"[{self.process_name}] 초기 재고 설정 완료")
         
     def get_internal_buffer_status(self) -> Dict[str, Any]:
         """
@@ -475,33 +327,13 @@ class MaterialSupplyManager(BaseProcess):
         Returns:
             Dict: 내부 버퍼 상태 정보
         """
+        current_items = len(self.internal_buffer.items)
         return {
-            'buffer_name': self.internal_buffer_name,
             'capacity': self.internal_buffer.capacity,
-            'current_items': len(self.internal_buffer.items),
-            'available_capacity': self.internal_buffer.capacity - len(self.internal_buffer.items),
-            'is_full': len(self.internal_buffer.items) >= self.internal_buffer.capacity,
-            'is_empty': len(self.internal_buffer.items) == 0,
-            'utilization_rate': len(self.internal_buffer.items) / self.internal_buffer.capacity * 100 if self.internal_buffer.capacity > 0 else 0
+            'current_items': current_items,
+            'available_capacity': self.internal_buffer.capacity - current_items,
+            'is_full': current_items >= self.internal_buffer.capacity,
+            'is_empty': current_items == 0,
+            'utilization_rate': current_items / self.internal_buffer.capacity * 100 if self.internal_buffer.capacity > 0 else 0
         }
-        
-    def get_internal_buffer_items(self) -> List[Any]:
-        """
-        내부 버퍼의 현재 아이템 목록 조회
-        
-        Returns:
-            List[Any]: 내부 버퍼에 있는 아이템들
-        """
-        return list(self.internal_buffer.items)
-        
-    def clear_internal_buffer(self) -> int:
-        """
-        내부 버퍼의 모든 아이템 제거
-        
-        Returns:
-            int: 제거된 아이템 수
-        """
-        removed_count = len(self.internal_buffer.items)
-        self.internal_buffer.items.clear()
-        print(f"[{self.process_name}] 내부 버퍼 비우기 완료: {removed_count}개 제거")
-        return removed_count
+

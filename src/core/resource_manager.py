@@ -1087,7 +1087,7 @@ class AdvancedResourceManager:
             print(f"[시간 {self.env.now:.1f}] ResourceManager: {requester_id} 운송 요청 처리 중 오류 - {e}")
             self._notify_transport_completion(allocation_id, requester_id, success=False)
     
-    def _notify_transport_completion(self, allocation_id: str, requester_id: str, success: bool = True):
+    def _notify_transport_completion(self, allocation_id: str, requester_id: str, success: bool = True, stage: str = "complete"):
         """
         운송 완료 알림
         
@@ -1095,6 +1095,7 @@ class AdvancedResourceManager:
             allocation_id: 할당 ID
             requester_id: 요청자 ID
             success: 성공 여부
+            stage: 완료 단계 ("loading_complete", "unloading_complete", "loading_and_unloading_complete", "complete")
         """
         if allocation_id in self.transport_completion_events:
             completion_event = self.transport_completion_events[allocation_id]
@@ -1104,10 +1105,11 @@ class AdvancedResourceManager:
                 'allocation_id': allocation_id,
                 'requester_id': requester_id, 
                 'success': success,
+                'stage': stage,
                 'completion_time': self.env.now
             })
             
-            print(f"[시간 {self.env.now:.1f}] ResourceManager: {requester_id} 운송 완료 알림 전송 (성공: {success})")
+            print(f"[시간 {self.env.now:.1f}] ResourceManager: {requester_id} 운송 완료 알림 전송 (성공: {success}, 단계: {stage})")
             
             # 정리
             del self.transport_completion_events[allocation_id]

@@ -69,8 +69,8 @@ class ObjectFactory:
             resource_type = self.resource_type_mapping.get(resource_type_str, ResourceType.SEMI_FINISHED)
             
             product = Product(
-                resource_id=product_id,
                 resource_name=resource_name,
+                resource_id=product_id,
                 resource_type=resource_type
             )
             

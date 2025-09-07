@@ -4,14 +4,14 @@ from src.Resource.resource_base import Resource, ResourceType
 class Product(Resource):
     """SimPy 시뮬레이션을 위한 제품 모델을 정의하는 클래스입니다."""
 
-    def __init__(self, resource_id: str, resource_name: str, 
+    def __init__(self, resource_name: str, resource_id: str = None,
                  resource_type: ResourceType = ResourceType.SEMI_FINISHED,
                  resource_manager=None):
         """제품을 초기화합니다.
         
         Args:
-            resource_id (str): 제품의 고유 ID (필수)
             resource_name (str): 제품의 이름 (필수)
+            resource_id (str): 제품의 고유 ID (선택적, 제공된 경우에만 사용)
             resource_type (ResourceType): 제품의 자원 타입 (원자재/반제품/완제품, 선택적, 기본값: ResourceType.SEMI_FINISHED)
             resource_manager: 리소스매니저 (선택적, 제공되면 자동 등록)
         """

@@ -316,11 +316,6 @@ class TransportProcess(BaseProcess):
         print(f"[{self.process_name}] 운송 배송 완료: {delivered}개")
         return delivered
     
-
-    
-
-    
-
         
     def set_route(self, route: str):
         """운송 경로 설정"""
@@ -363,19 +358,33 @@ class TransportProcess(BaseProcess):
         
         # 컨베이어 타입인지 확인
         if self.is_using_conveyor():
-            print(f"[시간 {self.env.now:.1f}] {self.process_name} 컨베이어 운송 모드 - transport_time만 사용")
+            print(f"[시간 {self.env.now:.1f}] {self.process_name} 컨베이어 운송 모드 - 두 단계로 분리")
             
-            # 컨베이어의 경우 transport_time만 사용
-            print(f"[시간 {self.env.now:.1f}] {self.process_name} 컨베이어 운송 중... (소요시간: {self.transport_time:.1f})")
-            yield self.env.timeout(self.transport_time)
+            # 1. 컨베이어 적재 단계 (transport_time의 절반)
+            loading_time = self.transport_time / 2
+            print(f"[시간 {self.env.now:.1f}] {self.process_name} 컨베이어 적재 중... (소요시간: {loading_time:.1f})")
+            yield self.env.timeout(loading_time)
             
-            # 🚛 운송 완료 시점에 ResourceManager에게 알림 전송
-            print(f"[시간 {self.env.now:.1f}] {self.process_name} ✅ 컨베이어 운송 완료! ResourceManager에게 알림 전송")
+            # 🚛 컨베이어 적재 완료 시점에 ResourceManager에게 알림 전송
+            print(f"[시간 {self.env.now:.1f}] {self.process_name} ✅ 컨베이어 적재 완료! ResourceManager에게 적재 완료 알림 전송")
             if resource_manager and original_allocation_id and requester_id:
-                print(f"[시간 {self.env.now:.1f}] {self.process_name} → ResourceManager: 운송 완료 알림 (요청자: {requester_id})")
-                resource_manager._notify_transport_completion(original_allocation_id, requester_id, success=True)
+                print(f"[시간 {self.env.now:.1f}] {self.process_name} → ResourceManager: 컨베이어 적재 완료 알림 (요청자: {requester_id})")
+                resource_manager._notify_transport_completion(original_allocation_id, requester_id, success=True, stage="loading_complete")
             else:
-                print(f"[시간 {self.env.now:.1f}] {self.process_name} ⚠️ 운송 완료 알림 생략 (필요한 정보 부족)")
+                print(f"[시간 {self.env.now:.1f}] {self.process_name} ⚠️ 컨베이어 적재 완료 알림 생략 (필요한 정보 부족)")
+            
+            # 2. 컨베이어 운송 단계 (transport_time의 절반)
+            transport_time = self.transport_time / 2
+            print(f"[시간 {self.env.now:.1f}] {self.process_name} 컨베이어 운송 중... (소요시간: {transport_time:.1f})")
+            yield self.env.timeout(transport_time)
+            
+            # 🚛 컨베이어 운송 완료 시점에 ResourceManager에게 알림 전송
+            print(f"[시간 {self.env.now:.1f}] {self.process_name} ✅ 컨베이어 운송 완료! ResourceManager에게 운송 완료 알림 전송")
+            if resource_manager and original_allocation_id and requester_id:
+                print(f"[시간 {self.env.now:.1f}] {self.process_name} → ResourceManager: 컨베이어 운송 완료 알림 (요청자: {requester_id})")
+                resource_manager._notify_transport_completion(original_allocation_id, requester_id, success=True, stage="unloading_complete")
+            else:
+                print(f"[시간 {self.env.now:.1f}] {self.process_name} ⚠️ 컨베이어 운송 완료 알림 생략 (필요한 정보 부족)")
                 
         else:
             print(f"[시간 {self.env.now:.1f}] {self.process_name} 일반 운송 모드 - 전체 프로세스 사용")
@@ -403,10 +412,10 @@ class TransportProcess(BaseProcess):
                 yield self.env.timeout(self.loading_time)
             
             # 🚛 적재 완료 시점에 ResourceManager에게 알림 전송
-            print(f"[시간 {self.env.now:.1f}] {self.process_name} ✅ 적재 완료! ResourceManager에게 알림 전송")
+            print(f"[시간 {self.env.now:.1f}] {self.process_name} ✅ 적재 완료! ResourceManager에게 적재 완료 알림 전송")
             if resource_manager and original_allocation_id and requester_id:
                 print(f"[시간 {self.env.now:.1f}] {self.process_name} → ResourceManager: 적재 완료 알림 (요청자: {requester_id})")
-                resource_manager._notify_transport_completion(original_allocation_id, requester_id, success=True)
+                resource_manager._notify_transport_completion(original_allocation_id, requester_id, success=True, stage="loading_complete")
             else:
                 print(f"[시간 {self.env.now:.1f}] {self.process_name} ⚠️ 적재 완료 알림 생략 (필요한 정보 부족)")
             
@@ -439,6 +448,14 @@ class TransportProcess(BaseProcess):
                 
                 # 하역 시간 소요
                 yield self.env.timeout(self.unloading_time)
+            
+            # 🚛 하역 완료 시점에 ResourceManager에게 알림 전송
+            print(f"[시간 {self.env.now:.1f}] {self.process_name} ✅ 하역 완료! ResourceManager에게 하역 완료 알림 전송")
+            if resource_manager and original_allocation_id and requester_id:
+                print(f"[시간 {self.env.now:.1f}] {self.process_name} → ResourceManager: 하역 완료 알림 (요청자: {requester_id})")
+                resource_manager._notify_transport_completion(original_allocation_id, requester_id, success=True, stage="unloading_complete")
+            else:
+                print(f"[시간 {self.env.now:.1f}] {self.process_name} ⚠️ 하역 완료 알림 생략 (필요한 정보 부족)")
             
             # 4. 대기 단계 (cooldown_time) - 다음 운송 준비
             if self.cooldown_time > 0:

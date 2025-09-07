@@ -303,19 +303,6 @@ class BaseProcess(ABC):
                 available_workers.append(worker)
         return available_workers
     
-    def add_execution_condition(self, condition: Callable[[Any], bool]) -> 'BaseProcess':
-        """
-        실행 조건을 추가
-        
-        Args:
-            condition: 실행 조건 함수 (입력 데이터를 받아 bool을 반환)
-            
-        Returns:
-            BaseProcess: 자기 자신 (메서드 체이닝용)
-        """
-        self.conditions.append(condition)
-        print(f"[{self.process_name}] 실행 조건 추가됨 (총 {len(self.conditions)}개)")
-        return self
     
     def set_parallel_safe(self, safe: bool) -> 'BaseProcess':
         """
@@ -865,12 +852,14 @@ class BaseProcess(ABC):
         운송 요청을 보내는 메서드
         """
         if not self.transport_process:
-            print(f"[시간 {self.env.now:.1f}] {self.process_name} 운송 프로세스가 설정되지 않음")
-            return
+            error_msg = f"[시간 {self.env.now:.1f}] {self.process_name} 운송 프로세스가 설정되지 않음"
+            print(error_msg)
+            raise RuntimeError(error_msg)
         
         if not self.output_store or len(self.output_store.items) == 0:
-            print(f"[시간 {self.env.now:.1f}] {self.process_name} 출력 스토어가 비어있어 운송 요청 불가")
-            return
+            error_msg = f"[시간 {self.env.now:.1f}] {self.process_name} 출력 스토어가 비어있어 운송 요청 불가"
+            print(error_msg)
+            raise RuntimeError(error_msg)
         
         print(f"[시간 {self.env.now:.1f}] {self.process_name} 운송 요청 발송")
         

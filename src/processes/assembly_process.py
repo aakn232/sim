@@ -57,9 +57,6 @@ class AssemblyProcess(BaseProcess):
         self.transport_process = transport_process  # 참조용 (직접 호출하지 않음)
         self.auto_transport_enabled = resource_manager is not None  # resource_manager가 있으면 자동 transport 활성화
         
-        # 조립 공정용 우선순위 관리 (복잡한 공정에서 필요)
-        self.execution_priority: int = 5  # 실행 우선순위 (1-10, 높을수록 우선)
-        self.assembly_step_priorities: Dict[str, int] = {}  # 조립 단계별 우선순위
         
         print(f"[{self.process_name}] Transport 설정 - 자동 운송: {'활성화' if self.auto_transport_enabled else '비활성화'}")
         
@@ -72,69 +69,11 @@ class AssemblyProcess(BaseProcess):
         # self.apply_failure_weight_to_machines()
         # self.apply_failure_weight_to_workers()
         
-
-        
-
-        
-
     
-
     
-    def set_execution_priority(self, priority: int) -> 'AssemblyProcess':
-        """
-        조립 공정의 실행 우선순위를 설정 (복잡한 조립 공정에서 필요)
-        
-        Args:
-            priority: 우선순위 (1-10, 높을수록 우선)
-            
-        Returns:
-            AssemblyProcess: 자기 자신 (메서드 체이닝용)
-        """
-        self.execution_priority = max(1, min(10, priority))
-        print(f"[{self.process_name}] 조립 공정 우선순위 설정: {self.execution_priority}")
-        return self
-    
-    def set_assembly_step_priority(self, step_name: str, priority: int) -> 'AssemblyProcess':
-        """
-        조립 단계별 우선순위를 설정
-        
-        Args:
-            step_name: 조립 단계 이름
-            priority: 우선순위 (1-10, 높을수록 우선)
-            
-        Returns:
-            AssemblyProcess: 자기 자신 (메서드 체이닝용)
-        """
-        self.assembly_step_priorities[step_name] = max(1, min(10, priority))
-        print(f"[{self.process_name}] 조립 단계 '{step_name}' 우선순위 설정: {priority}")
-        return self
-    
-    def get_execution_priority(self) -> int:
-        """
-        현재 설정된 실행 우선순위를 반환
-        
-        Returns:
-            int: 실행 우선순위
-        """
-        return self.execution_priority
-    
-
-    
-
-    
-
     
     # ========== 조립 특화 출하품 Transport 관리 ==========
     
-
-    
-
-    
-
-    
-
-    
-
         
     def start_assembly(self):
         """조립 공정 시작"""
@@ -144,9 +83,6 @@ class AssemblyProcess(BaseProcess):
         """제품 조립"""
         print(f"[{self.process_name}] 제품 조립 중: {product}")
         
-
-        
-
         
     def process_logic(self, input_data: Any = None) -> Generator[simpy.Event, None, Any]:
         """
@@ -189,7 +125,6 @@ class AssemblyProcess(BaseProcess):
         
     def _create_finished_product(self, input_data: Any) -> Any:
         """완제품 생성"""
-        # 완제품 생성 로직 구현
         return f"조립완료_{input_data}" if input_data else "조립완료_기본제품"
     
     # ========== 조립 공정 운송 요청 메서드들 ==========
@@ -231,7 +166,13 @@ class AssemblyProcess(BaseProcess):
                 print(f"[시간 {self.env.now:.1f}] {self.process_name} Transport 완료 알림 수신: {completion_info}")
                 
                 if completion_info and completion_info.get('success', False):
-                    print(f"[시간 {self.env.now:.1f}] {self.process_name} Transport 성공적으로 완료")
+                    stage = completion_info.get('stage', 'complete')
+                    if stage == 'loading_complete':
+                        print(f"[시간 {self.env.now:.1f}] {self.process_name} Transport 적재 완료 - 공정 진행 계속")
+                    elif stage == 'unloading_complete':
+                        print(f"[시간 {self.env.now:.1f}] {self.process_name} Transport 하역 완료 - 전체 운송 완료")
+                    else:
+                        print(f"[시간 {self.env.now:.1f}] {self.process_name} Transport 성공적으로 완료")
                 else:
                     print(f"[시간 {self.env.now:.1f}] {self.process_name} Transport 실패")
                     
@@ -240,36 +181,7 @@ class AssemblyProcess(BaseProcess):
         else:
             print(f"[시간 {self.env.now:.1f}] {self.process_name} Transport 요청 접수 실패")
     
-    def request_batch_transport(self, batch_products: List[Any]) -> bool:
-        """
-        배치 단위로 Transport 요청 (단순 요청만 담당)
-        
-        Args:
-            batch_products: 운송 요청할 조립품들의 배치
-            
-        Returns:
-            bool: 요청 성공 여부
-        """
-        if not self.resource_manager:
-            print(f"[시간 {self.env.now:.1f}] {self.process_name} 배치 운송 요청 실패: resource_manager가 없습니다")
-            return False
-        
-        print(f"[시간 {self.env.now:.1f}] {self.process_name} 배치 운송 요청 ({len(batch_products)}개 조립품)")
-        
-        # 배치 전체를 하나의 운송 요청으로 처리
-        success = self.resource_manager.request_transport(
-            requester_id=self.process_id,
-            output_products=batch_products,
-            priority=6  # 배치 운송은 일반 우선순위
-        )
-        
-        if success:
-            print(f"[시간 {self.env.now:.1f}] {self.process_name} 배치 운송 요청 접수됨 - ResourceManager에서 처리")
-        else:
-            print(f"[시간 {self.env.now:.1f}] {self.process_name} 배치 운송 요청 접수 실패")
-            
-        return success
-    
+  
 
     
 

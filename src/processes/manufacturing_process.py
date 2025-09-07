@@ -172,7 +172,13 @@ class ManufacturingProcess(BaseProcess):
                 print(f"[시간 {self.env.now:.1f}] {self.process_name} Transport 완료 알림 수신: {completion_info}")
                 
                 if completion_info and completion_info.get('success', False):
-                    print(f"[시간 {self.env.now:.1f}] {self.process_name} Transport 성공적으로 완료")
+                    stage = completion_info.get('stage', 'complete')
+                    if stage == 'loading_complete':
+                        print(f"[시간 {self.env.now:.1f}] {self.process_name} Transport 적재 완료 - 공정 진행 계속")
+                    elif stage == 'unloading_complete':
+                        print(f"[시간 {self.env.now:.1f}] {self.process_name} Transport 하역 완료 - 전체 운송 완료")
+                    else:
+                        print(f"[시간 {self.env.now:.1f}] {self.process_name} Transport 성공적으로 완료")
                 else:
                     print(f"[시간 {self.env.now:.1f}] {self.process_name} Transport 실패")
                     
@@ -180,38 +186,4 @@ class ManufacturingProcess(BaseProcess):
                 print(f"[시간 {self.env.now:.1f}] {self.process_name} Transport 완료 대기 중 오류: {e}")
         else:
             print(f"[시간 {self.env.now:.1f}] {self.process_name} Transport 요청 접수 실패")
-    
-    def request_batch_transport(self, batch_products: List[Any]) -> bool:
-        """
-        배치 단위로 Transport 요청 (단순 요청만 담당)
-        
-        Args:
-            batch_products: 운송 요청할 제품들의 배치
-            
-        Returns:
-            bool: 요청 성공 여부
-        """
-        if not self.resource_manager:
-            print(f"[시간 {self.env.now:.1f}] {self.process_name} 배치 운송 요청 실패: resource_manager가 없습니다")
-            return False
-        
-        print(f"[시간 {self.env.now:.1f}] {self.process_name} 배치 운송 요청 ({len(batch_products)}개 제품)")
-        
-        # 배치 전체를 하나의 운송 요청으로 처리
-        success = self.resource_manager.request_transport(
-            requester_id=self.process_id,
-            output_products=batch_products,
-            priority=6  # 배치 운송은 일반 우선순위
-        )
-        
-        if success:
-            print(f"[시간 {self.env.now:.1f}] {self.process_name} 배치 운송 요청 접수됨 - ResourceManager에서 처리")
-        else:
-            print(f"[시간 {self.env.now:.1f}] {self.process_name} 배치 운송 요청 접수 실패")
-            
-        return success
-    
 
-    
-
-    
