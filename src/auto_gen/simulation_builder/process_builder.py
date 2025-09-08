@@ -10,7 +10,7 @@ from src.Processes.manufacturing_process import ManufacturingProcess
 from src.Processes.assembly_process import AssemblyProcess
 from src.Processes.quality_control_process import QualityControlProcess
 from src.Processes.transport_process import TransportProcess
-from src.Processes.supply import MaterialSupplyManager, SupplyRoute
+from src.Processes.supply import MaterialSupplyManager
 
 
 class ProcessBuilder:

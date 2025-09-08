@@ -31,14 +31,16 @@ logger = logging.getLogger(__name__)
 class ObjectFactory:
     """시뮬레이션 객체를 생성하는 팩토리 클래스"""
     
-    def __init__(self, env: simpy.Environment):
+    def __init__(self, env: simpy.Environment, resource_manager=None):
         """
         ObjectFactory 초기화
         
         Args:
             env: SimPy 시뮬레이션 환경
+            resource_manager: ResourceManager 인스턴스 (TransportProcess 자동 등록용)
         """
         self.env = env
+        self.resource_manager = resource_manager
         self.created_objects = {}  # 생성된 객체들을 추적
         
         # ResourceType 매핑
@@ -578,7 +580,8 @@ class ObjectFactory:
                 unloading_time=unloading_time,
                 cooldown_time=cooldown_time,
                 from_location=from_location,
-                to_location=to_location
+                to_location=to_location,
+                resource_manager=self.resource_manager
             )
             
             # 추가 속성 설정

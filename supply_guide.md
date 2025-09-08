@@ -149,23 +149,15 @@ def create_material_supply_system(env, all_resources):
 
 ```python
 class SupplyStrategy(Enum):
-    IMMEDIATE = "immediate"      # 즉시 보충
-    SCHEDULED = "scheduled"      # 스케줄 기반 보충
     THRESHOLD_BASED = "threshold"  # 임계값 기반 보충 (기본값)
 ```
 
-### 3.2 전략별 사용법
+### 3.2 사용법
 
-#### 임계값 기반 보충 (기본값)
+#### 임계값 기반 보충
 ```python
 # 임계값 기반 모니터링 시작
-material_supply_manager.start_supply_monitoring(strategy=SupplyStrategy.THRESHOLD_BASED)
-```
-
-#### 스케줄 기반 보충
-```python
-# 스케줄 기반 모니터링 시작
-material_supply_manager.start_supply_monitoring(strategy=SupplyStrategy.SCHEDULED)
+material_supply_manager.start_supply_monitoring(product_name="SidePanelSheet")
 ```
 
 ## 4. 시나리오 실행 시 필요한 단계
@@ -191,7 +183,7 @@ material_supply_components = create_material_supply_system(env, all_resources)
 material_supply_manager = material_supply_components['material_supply_manager']
 
 # 3. 모니터링 시작
-material_supply_manager.start_supply_monitoring(strategy=SupplyStrategy.THRESHOLD_BASED)
+material_supply_manager.start_supply_monitoring(product_name="SidePanelSheet")
 
 # 4. 초기 재고 설정
 material_supply_manager.setup_initial_inventory()

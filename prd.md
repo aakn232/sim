@@ -1543,7 +1543,7 @@ class ScenarioBuilder:
         """전체 시나리오 구성"""
         pass
 
-    def create_resource_manager(self) -> AdvancedResourceManager:
+    def create_resource_manager(self) -> ResourceManager:
         """자원 관리자 생성"""
         pass
 

@@ -9,7 +9,7 @@ from src.auto_gen.config_parser.object_factory import ObjectFactory
 from src.Flow.process_chain import ProcessChain
 from src.Flow.multi_group_flow import MultiProcessGroup
 from src.Flow.advanced_workflow import AdvancedWorkflowManager
-from src.Processes.supply import MaterialSupplyManager, SupplyRoute
+from src.Processes.supply import MaterialSupplyManager
 
 
 class FlowBuilder:

@@ -8,7 +8,7 @@ class Transport(Resource):
 
     def __init__(self, env: simpy.Environment, resource_id: str, resource_name: str, capacity: int = 10, 
                  transport_speed: float = 1.0, transport_type: str = "general", 
-                 resource_manager=None):
+                 transportable_products: List[str] = None, resource_manager=None):
         """
         초기화 메서드입니다 (SimPy 환경 필수).
         
@@ -25,6 +25,7 @@ class Transport(Resource):
                 - "agv": 자동 운반 차량
                 - "truck": 트럭
                 - "general": 일반 운송 수단
+            transportable_products (List[str]): 운송 가능한 제품 이름 목록 (선택적, 기본값: None - 모든 제품 운송 가능)
             resource_manager: 리소스매니저 (선택적, 제공되면 자동 등록)
         """
         # Resource 기본 클래스 초기화
@@ -38,6 +39,7 @@ class Transport(Resource):
         self.capacity = capacity
         self.transport_speed = transport_speed
         self.transport_type = transport_type  # 운송 수단 타입 추가
+        self.transportable_products = transportable_products or []  # 운송 가능한 제품 목록
         self.current_load = 0
         self.cargo = []
         self.total_distance_traveled = 0.0
@@ -69,6 +71,67 @@ class Transport(Resource):
         """컨베이어 타입인지 확인합니다."""
         return self.transport_type == "conveyor"
 
+    def can_transport_product(self, product) -> bool:
+        """
+        주어진 제품을 운송할 수 있는지 확인합니다.
+        
+        Args:
+            product: 운송 가능 여부를 확인할 제품 객체
+            
+        Returns:
+            bool: 운송 가능하면 True, 아니면 False
+        """
+        # transportable_products가 비어있으면 모든 제품 운송 가능
+        if not self.transportable_products:
+            return True
+            
+        # 제품의 이름이나 ID가 운송 가능한 제품 목록에 있는지 확인
+        product_name = getattr(product, 'resource_name', '')
+        product_id = getattr(product, 'resource_id', '')
+        
+        return product_name in self.transportable_products or product_id in self.transportable_products
+
+    def add_transportable_product(self, product_name: str) -> None:
+        """
+        운송 가능한 제품 목록에 제품을 추가합니다.
+        
+        Args:
+            product_name (str): 추가할 제품 이름
+        """
+        if product_name not in self.transportable_products:
+            self.transportable_products.append(product_name)
+            print(f"[시간 {self.env.now:.1f}] {self.resource_id} 운송 가능 제품 추가: {product_name}")
+
+    def remove_transportable_product(self, product_name: str) -> None:
+        """
+        운송 가능한 제품 목록에서 제품을 제거합니다.
+        
+        Args:
+            product_name (str): 제거할 제품 이름
+        """
+        if product_name in self.transportable_products:
+            self.transportable_products.remove(product_name)
+            print(f"[시간 {self.env.now:.1f}] {self.resource_id} 운송 가능 제품 제거: {product_name}")
+
+    def get_transportable_products(self) -> List[str]:
+        """
+        운송 가능한 제품 목록을 반환합니다.
+        
+        Returns:
+            List[str]: 운송 가능한 제품 이름 목록
+        """
+        return self.transportable_products.copy()
+
+    def set_transportable_products(self, product_list: List[str]) -> None:
+        """
+        운송 가능한 제품 목록을 설정합니다.
+        
+        Args:
+            product_list (List[str]): 새로운 운송 가능한 제품 목록
+        """
+        self.transportable_products = product_list.copy()
+        print(f"[시간 {self.env.now:.1f}] {self.resource_id} 운송 가능 제품 목록 업데이트: {product_list}")
+
     def transport(self, product, distance: float) -> Generator[simpy.Event, None, bool]:
         """
         제품을 운송하는 SimPy generator 프로세스입니다.
@@ -83,6 +146,13 @@ class Transport(Resource):
         Returns:
             bool: 운송 성공 여부
         """
+        # 운송 가능한 제품인지 확인
+        if not self.can_transport_product(product):
+            product_name = getattr(product, 'resource_name', 'Unknown')
+            product_id = getattr(product, 'resource_id', 'Unknown')
+            print(f"[시간 {self.env.now:.1f}] {self.resource_id} 운송 거부: {product_name} (ID: {product_id}) - 운송 불가능한 제품")
+            return False
+            
         # 운송 수단 리소스 요청
         with self.simpy_resource.request() as request:
             yield request  # 운송 수단이 사용 가능할 때까지 대기
@@ -197,7 +267,8 @@ class Transport(Resource):
             'total_distance_traveled': self.total_distance_traveled,
             'total_transport_time': self.total_transport_time,
             'utilization': self.get_utilization(),
-            'cargo_list': [getattr(item, 'resource_id', 'Unknown') for item in self.cargo]
+            'cargo_list': [getattr(item, 'resource_id', 'Unknown') for item in self.cargo],
+            'transportable_products': self.transportable_products
         }
 
     def __str__(self):

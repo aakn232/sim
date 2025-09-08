@@ -153,9 +153,7 @@ class ManufacturingProcess(BaseProcess):
         
         # ResourceManager에게 운송 요청하고 완료 이벤트 받기
         completion_event = self.resource_manager.request_transport(
-            requester_id=self.process_id,
-            output_products=output_products,
-            priority=7  # 제조 완료 후 운송은 높은 우선순위
+            process_id=self.process_id,
         )
         
         if completion_event:
@@ -166,21 +164,26 @@ class ManufacturingProcess(BaseProcess):
                 self.current_output_count -= 1
                 print(f"[시간 {self.env.now:.1f}] {self.process_name} 출력 버퍼에서 제품 제거 (운송 요청 접수 완료, 남은 개수: {self.current_output_count})")
             
-            # 운송 완료까지 대기
+            # 적재 완료까지만 대기 (적재 완료 시점에서 공정 재개)
             try:
                 completion_info = yield completion_event
-                print(f"[시간 {self.env.now:.1f}] {self.process_name} Transport 완료 알림 수신: {completion_info}")
+                print(f"[시간 {self.env.now:.1f}] {self.process_name} Transport 알림 수신: {completion_info}")
                 
                 if completion_info and completion_info.get('success', False):
                     stage = completion_info.get('stage', 'complete')
                     if stage == 'loading_complete':
-                        print(f"[시간 {self.env.now:.1f}] {self.process_name} Transport 적재 완료 - 공정 진행 계속")
+                        print(f"[시간 {self.env.now:.1f}] {self.process_name} ✅ Transport 적재 완료 - 공정 진행 재개!")
+                        # 적재 완료 시점에서 즉시 공정 재개 (더 이상 대기하지 않음)
+                        return
                     elif stage == 'unloading_complete':
-                        print(f"[시간 {self.env.now:.1f}] {self.process_name} Transport 하역 완료 - 전체 운송 완료")
+                        print(f"[시간 {self.env.now:.1f}] {self.process_name} ✅ Transport 하역 완료 - 전체 운송 완료")
+                        # 하역 완료까지 받은 경우도 정상 완료
+                        return
                     else:
-                        print(f"[시간 {self.env.now:.1f}] {self.process_name} Transport 성공적으로 완료")
+                        print(f"[시간 {self.env.now:.1f}] {self.process_name} ✅ Transport 성공적으로 완료")
+                        return
                 else:
-                    print(f"[시간 {self.env.now:.1f}] {self.process_name} Transport 실패")
+                    print(f"[시간 {self.env.now:.1f}] {self.process_name} ❌ Transport 실패")
                     
             except Exception as e:
                 print(f"[시간 {self.env.now:.1f}] {self.process_name} Transport 완료 대기 중 오류: {e}")

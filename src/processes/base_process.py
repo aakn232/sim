@@ -395,8 +395,9 @@ class BaseProcess(ABC):
         yield from self._store_output_to_buffers(produced_resources)
         
         # 5. 운송 요청 (자동 전송이 활성화된 경우)
-        if self.auto_transfer_enabled and self.transport_process:
-            yield from self._request_transport()
+        if self.auto_transfer_enabled and self.resource_manager:
+            print(f"[시간 {self.env.now:.1f}] {self.process_name} 출하품 운송 요청 시작")
+            yield from self.request_transport_for_output(produced_resources)
         
         return produced_resources
     
@@ -893,6 +894,70 @@ class BaseProcess(ABC):
         
         return sorted_materials
     
+    def request_transport_for_output(self, output_products: Any) -> Generator[simpy.Event, None, None]:
+        """
+        출하품을 위한 Transport 요청 (완료까지 대기)
+        
+        Args:
+            output_products: 운송할 출하품
+            
+        Yields:
+            simpy.Event: SimPy 이벤트들
+        """
+        if not self.transport_process:
+            print(f"[시간 {self.env.now:.1f}] {self.process_name} Transport 요청 실패: transport_process가 없습니다")
+            return
+        
+        print(f"[시간 {self.env.now:.1f}] {self.process_name} Transport 요청을 transport_process에게 전달")
+        
+        # transport_process에게 운송 요청하고 완료 이벤트 받기
+        completion_event = self.transport_process.execute(output_products)
+        
+        if not self.resource_manager:
+            print(f"[시간 {self.env.now:.1f}] {self.process_name} Transport 요청 실패: resource_manager가 없습니다")
+            return
+        
+        print(f"[시간 {self.env.now:.1f}] {self.process_name} Transport 요청을 ResourceManager에게 전달")
+        
+        # ResourceManager에게 운송 요청하고 완료 이벤트 받기
+        completion_event = self.resource_manager.request_transport(
+            process_id=self.process_id,
+        )
+        
+        if completion_event:
+            print(f"[시간 {self.env.now:.1f}] {self.process_name} Transport 요청 접수됨 - 완료까지 대기")
+            
+            # 출력 버퍼에서 제품 제거 (요청 접수 성공으로 간주)
+            if hasattr(self, 'current_output_count') and self.current_output_count > 0:
+                self.current_output_count -= 1
+                print(f"[시간 {self.env.now:.1f}] {self.process_name} 출력 버퍼에서 제품 제거 (운송 요청 접수 완료, 남은 개수: {self.current_output_count})")
+            
+            # 적재 완료까지만 대기 (적재 완료 시점에서 공정 재개)
+            try:
+                completion_info = yield completion_event
+                print(f"[시간 {self.env.now:.1f}] {self.process_name} Transport 알림 수신: {completion_info}")
+                
+                if completion_info and completion_info.get('success', False):
+                    stage = completion_info.get('stage', 'complete')
+                    if stage == 'loading_complete':
+                        print(f"[시간 {self.env.now:.1f}] {self.process_name} ✅ Transport 적재 완료 - 공정 진행 재개!")
+                        # 적재 완료 시점에서 즉시 공정 재개 (더 이상 대기하지 않음)
+                        return
+                    elif stage == 'unloading_complete':
+                        print(f"[시간 {self.env.now:.1f}] {self.process_name} ✅ Transport 하역 완료 - 전체 운송 완료")
+                        # 하역 완료까지 받은 경우도 정상 완료
+                        return
+                    else:
+                        print(f"[시간 {self.env.now:.1f}] {self.process_name} ✅ Transport 성공적으로 완료")
+                        return
+                else:
+                    print(f"[시간 {self.env.now:.1f}] {self.process_name} ❌ Transport 실패")
+                    
+            except Exception as e:
+                print(f"[시간 {self.env.now:.1f}] {self.process_name} Transport 완료 대기 중 오류: {e}")
+        else:
+            print(f"[시간 {self.env.now:.1f}] {self.process_name} Transport 요청 접수 실패")
+
     def _request_transport(self) -> Generator[simpy.Event, None, None]:
         """
         운송 요청을 보내는 메서드

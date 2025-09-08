@@ -25,7 +25,7 @@ sys.path.insert(0, project_root)
 from src.utils.log_util import LogContext, log_execution, quick_log
 import simpy
 from src.core.simulation_engine import SimulationEngine
-from src.core.resource_manager import AdvancedResourceManager
+from src.core.resource_manager import ResourceManager
 
 # 파이프라인 시나리오 모듈들 (같은 디렉터리)
 from scenario_resources import create_all_resources
@@ -46,7 +46,7 @@ def create_pipeline_refrigerator_scenario():
 
     env = simpy.Environment()
     engine = SimulationEngine(env)
-    resource_manager = AdvancedResourceManager(env)
+    resource_manager = ResourceManager(env)
 
     # --- 1. 자원(Resource) 등록 ---
     resource_manager.register_resource(
