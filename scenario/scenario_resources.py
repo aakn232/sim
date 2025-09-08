@@ -23,7 +23,7 @@ from src.Resource.transport import Transport
 from src.Resource.buffer import Buffer
 from src.Resource.product import Product
 from src.Resource.worker import Worker
-from src.Resource.resource_base import Resource, ResourceType
+from src.Resource.resource_base import Resource, ResourceType, ResourceRequirement
 
 
 def create_products(resource_manager=None):

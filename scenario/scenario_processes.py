@@ -45,9 +45,33 @@ from src.Resource.machine import Machine
 from src.Resource.transport import Transport
 from src.Resource.buffer import Buffer
 from src.Resource.product import Product
-from src.Resource.resource_base import Resource, ResourceType
+from src.Resource.resource_base import Resource, ResourceType, ResourceRequirement
 
 # 파이프 시나리오용 프로세스 생성 함수들
+
+def create_resource_requirements(input_resources, output_resources):
+    """입력/출력 자원 딕셔너리를 ResourceRequirement 리스트로 변환"""
+    requirements = []
+    
+    # 입력 자원 요구사항 생성
+    for resource_name, quantity in input_resources.items():
+        requirements.append(ResourceRequirement(
+            resource_type=ResourceType.RAW_MATERIAL,  # 기본값, 필요시 수정
+            resource_name=resource_name,
+            required_quantity=int(quantity),
+            is_mandatory=True
+        ))
+    
+    # 출력 자원 요구사항 생성
+    for resource_name, quantity in output_resources.items():
+        requirements.append(ResourceRequirement(
+            resource_type=ResourceType.SEMI_FINISHED,  # 기본값, 필요시 수정
+            resource_name=resource_name,
+            required_quantity=int(quantity),
+            is_mandatory=True
+        ))
+    
+    return requirements
 
 def create_material_supply_system(env, all_resources, resource_manager):
     """MaterialSupplyManager 기반의 자재 보충 시스템을 구성합니다.
@@ -82,8 +106,9 @@ def create_material_supply_system(env, all_resources, resource_manager):
     material_supply_manager = MaterialSupplyManager(
         env=env,
         resource_name="자재보충관리자",
-        target_buffer_id="PALLET_SIDE",  # 기본 타겟 버퍼
+        target_buffer=side_panel_pallet_buffer,  # 버퍼 객체 직접 전달
         supply_time=2.0,
+        transport_time=4.5,  # loading_time + transport_time + unloading_time + cooldown_time
         initial_inventory_count=30,
         resource_manager=resource_manager
     )
@@ -91,16 +116,46 @@ def create_material_supply_system(env, all_resources, resource_manager):
     material_supply_manager.configure(
         min_threshold=10,
         warn_quantity=20,
-        supply_time=2.0
+        supply_quantity=30
     )
     # TransportProcess signature:
-    # TransportProcess(env, id, name, machines, workers, input_resources, output_resources,
-    #                  resource_requirements, loading_time, transport_time, unloading_time,
-    #                  cooldown_time, from_location=None, to_location=None, capacity=1)
-    replenish_transport_side = TransportProcess(env, 'T_REPLENISH_SIDE', '창고→사이드팰릿보충운송', [agv_warehouse_side], [], {"SidePanelSheet": 1}, {"SidePanelSheet": 1}, [], 1.0, 3.0, 1.0, 0.5, from_location=None, to_location=side_panel_pallet_buffer, resource_manager=resource_manager)
-    replenish_transport_back = TransportProcess(env, 'T_REPLENISH_BACK', '창고→백시트팰릿보충운송', [agv_warehouse_back], [], {"BackSheet": 1}, {"BackSheet": 1}, [], 1.0, 3.0, 1.0, 0.5, from_location=None, to_location=back_sheet_pallet_buffer, resource_manager=resource_manager)
-    replenish_transport_top = TransportProcess(env, 'T_REPLENISH_TOP', '창고→탑커버팰릿보충운송', [agv_warehouse_top], [], {"TopCoverSheet": 1}, {"TopCoverSheet": 1}, [], 1.0, 3.0, 1.0, 0.5, from_location=None, to_location=top_cover_pallet_buffer, resource_manager=resource_manager)
-    replenish_transport_lower = TransportProcess(env, 'T_REPLENISH_LOWER', '창고→로워커버팰릿보충운송', [agv_warehouse_lower], [], {"TopPanelSupportSheet": 1}, {"TopPanelSupportSheet": 1}, [], 1.0, 3.0, 1.0, 0.5, from_location=None, to_location=lower_cover_pallet_buffer, resource_manager=resource_manager)
+    # TransportProcess(env, id, name, machines, workers, resource_requirements,
+    #                  loading_time, transport_time, unloading_time, from_location, to_location,
+    #                  cooldown_time, capacity, failure_weight_machine, failure_weight_worker,
+    #                  input_resources, output_resources, resource_manager)
+    
+    # 자재 보충용 TransportProcess들 생성
+    side_requirements = create_resource_requirements({"SidePanelSheet": 1}, {"SidePanelSheet": 1})
+    replenish_transport_side = TransportProcess(
+        env, 'T_REPLENISH_SIDE', '창고→사이드팰릿보충운송', 
+        [agv_warehouse_side], [], side_requirements,
+        1.0, 3.0, 1.0, None, side_panel_pallet_buffer,
+        0.5, 1, 1.0, 1.0, {"SidePanelSheet": 1}, {"SidePanelSheet": 1}, resource_manager
+    )
+    
+    back_requirements = create_resource_requirements({"BackSheet": 1}, {"BackSheet": 1})
+    replenish_transport_back = TransportProcess(
+        env, 'T_REPLENISH_BACK', '창고→백시트팰릿보충운송', 
+        [agv_warehouse_back], [], back_requirements,
+        1.0, 3.0, 1.0, None, back_sheet_pallet_buffer,
+        0.5, 1, 1.0, 1.0, {"BackSheet": 1}, {"BackSheet": 1}, resource_manager
+    )
+    
+    top_requirements = create_resource_requirements({"TopCoverSheet": 1}, {"TopCoverSheet": 1})
+    replenish_transport_top = TransportProcess(
+        env, 'T_REPLENISH_TOP', '창고→탑커버팰릿보충운송', 
+        [agv_warehouse_top], [], top_requirements,
+        1.0, 3.0, 1.0, None, top_cover_pallet_buffer,
+        0.5, 1, 1.0, 1.0, {"TopCoverSheet": 1}, {"TopCoverSheet": 1}, resource_manager
+    )
+    
+    lower_requirements = create_resource_requirements({"TopPanelSupportSheet": 1}, {"TopPanelSupportSheet": 1})
+    replenish_transport_lower = TransportProcess(
+        env, 'T_REPLENISH_LOWER', '창고→로워커버팰릿보충운송', 
+        [agv_warehouse_lower], [], lower_requirements,
+        1.0, 3.0, 1.0, None, lower_cover_pallet_buffer,
+        0.5, 1, 1.0, 1.0, {"TopPanelSupportSheet": 1}, {"TopPanelSupportSheet": 1}, resource_manager
+    )
     
     # 자재 보충 TransportProcess들의 버퍼 설정 (창고 → 팰릿 버퍼)
     # 생성자에서 이미 to_location이 설정되었으므로 set_transport_route 호출 불필요
@@ -115,7 +170,6 @@ def create_material_supply_system(env, all_resources, resource_manager):
     
     # 자재 보충 모니터링 시작 (임계값 기반)
     material_supply_manager.start_supply_monitoring(
-        strategy=SupplyStrategy.THRESHOLD_BASED,
         product_name="SidePanelSheet",  # 기본 제품
         supply_quantity=30
     )
@@ -296,20 +350,40 @@ def create_unit1_processes(env, all_resources, resource_manager):
     for i in range(4):
         p_name, p_in, p_out = part_info[i]
         # ManufacturingProcess signature:
-        # ManufacturingProcess(env, id, name, machines, workers, input_map, output_map,
-        #                      buffer_mappings, processing_time, resource_manager=None)
-        blanking = ManufacturingProcess(env, f'P_BLANK_{i}', f'{p_name}-Blanking', [press_machines[i]], [], {p_in.resource_name: 1}, {p_out.resource_name: 1}, [], 10, resource_manager=resource_manager)
+        # ManufacturingProcess(env, id, name, machines, workers, input_resources, output_resources,
+        #                      resource_requirements, processing_time, failure_weight_machine, failure_weight_worker,
+        #                      resource_manager, transport_process)
+        
+        # Blanking 공정
+        blanking_requirements = create_resource_requirements({p_in.resource_name: 1}, {p_out.resource_name: 1})
+        blanking = ManufacturingProcess(
+            env, f'P_BLANK_{i}', f'{p_name}-Blanking', 
+            [press_machines[i]], [], 
+            {p_in.resource_name: 1}, {p_out.resource_name: 1},
+            blanking_requirements, 10, 1.0, 1.0, resource_manager
+        )
         blanking.set_output_store_capacity(50)  # 출력 스토어 용량 더 크게 증가
         blanking.enable_output_blocking_feature(False)  # 출력 blocking 비활성화
 
-        
-        drawing = ManufacturingProcess(env, f'P_DRAW_{i}', f'{p_name}-Drawing', [press_machines[i]], [], {p_out.resource_name: 1}, {p_out.resource_name: 1}, [], 15, resource_manager=resource_manager)
+        # Drawing 공정
+        drawing_requirements = create_resource_requirements({p_out.resource_name: 1}, {p_out.resource_name: 1})
+        drawing = ManufacturingProcess(
+            env, f'P_DRAW_{i}', f'{p_name}-Drawing', 
+            [press_machines[i]], [], 
+            {p_out.resource_name: 1}, {p_out.resource_name: 1},
+            drawing_requirements, 15, 1.0, 1.0, resource_manager
+        )
         drawing.set_output_store_capacity(50)  # 출력 스토어 용량 더 크게 증가
         drawing.enable_output_blocking_feature(False)  # 출력 blocking 비활성화
 
-
-        
-        piercing = ManufacturingProcess(env, f'P_PIERCE_{i}', f'{p_name}-Piercing', [press_machines[i]], [], {p_out.resource_name: 1}, {p_out.resource_name: 1}, [], 5, resource_manager=resource_manager)
+        # Piercing 공정
+        piercing_requirements = create_resource_requirements({p_out.resource_name: 1}, {p_out.resource_name: 1})
+        piercing = ManufacturingProcess(
+            env, f'P_PIERCE_{i}', f'{p_name}-Piercing', 
+            [press_machines[i]], [], 
+            {p_out.resource_name: 1}, {p_out.resource_name: 1},
+            piercing_requirements, 5, 1.0, 1.0, resource_manager
+        )
         piercing.set_output_store_capacity(50)  # 출력 스토어 용량 더 크게 증가
         piercing.enable_output_blocking_feature(False)  # 출력 blocking 비활성화
 
@@ -359,25 +433,37 @@ def create_unit2_processes(env, all_resources, resource_manager):
     unit2_lines = []
     for i in range(4):
         # AssemblyProcess signature:
-        # AssemblyProcess(env, id, name, machines, workers, input_map, output_map,
-        #                 buffer_mappings, processing_time, resource_manager=None)
-        door_assembly = AssemblyProcess(env, f'P_DOOR_ASSY_{i}', f'도어쉘조립{i}', [assembly_robots[i]], [], {side_panel.resource_name:1, back_panel.resource_name:1, top_cover.resource_name:1, top_support.resource_name:1}, {door_shell.resource_name:1}, [], 25, resource_manager=resource_manager)
+        # AssemblyProcess(env, id, name, machines, workers, input_resources, output_resources,
+        #                 resource_requirements, assembly_time, failure_weight_machine, failure_weight_worker,
+        #                 resource_manager, transport_process)
+        
+        # Door Assembly 공정
+        door_assembly_input = {side_panel.resource_name:1, back_panel.resource_name:1, top_cover.resource_name:1, top_support.resource_name:1}
+        door_assembly_output = {door_shell.resource_name:1}
+        door_assembly_requirements = create_resource_requirements(door_assembly_input, door_assembly_output)
+        door_assembly = AssemblyProcess(
+            env, f'P_DOOR_ASSY_{i}', f'도어쉘조립{i}', 
+            [assembly_robots[i]], [], 
+            door_assembly_input, door_assembly_output,
+            door_assembly_requirements, 25, 1.0, 1.0, resource_manager
+        )
         door_assembly.set_output_store_capacity(10)  # 출력 스토어 용량 증가
-
-
-        # 각 라인별로 TransportProcess가 해당 버퍼에서 제품을 가져와서 door_assembly에 직접 입력
-
 
         # 자동 출력 버퍼를 사용하여 다음 공정으로 연결
         print(f"[라인 {i}] door_assembly 자동 출력 스토어: {door_assembly.output_store}")
 
-        foam_filling = ManufacturingProcess(env, f'P_FOAM_{i}', f'발포충진{i}', [filling_machines[i]], [], {door_shell.resource_name:1}, {foamed_door_shell.resource_name:1}, [], 50, resource_manager=resource_manager)
+        # Foam Filling 공정 (ManufacturingProcess)
+        foam_filling_input = {door_shell.resource_name:1}
+        foam_filling_output = {foamed_door_shell.resource_name:1}
+        foam_filling_requirements = create_resource_requirements(foam_filling_input, foam_filling_output)
+        foam_filling = ManufacturingProcess(
+            env, f'P_FOAM_{i}', f'발포충진{i}', 
+            [filling_machines[i]], [], 
+            foam_filling_input, foam_filling_output,
+            foam_filling_requirements, 50, 1.0, 1.0, resource_manager
+        )
         foam_filling.set_output_store_capacity(10)  # 출력 스토어 용량 증가
 
-
-        # TransportProcess가 buffers2에서 제품을 가져와서 foam_filling에 직접 입력
-
-        
         # 자동 출력 버퍼를 사용하여 다음 공정으로 연결
         print(f"[라인 {i}] foam_filling 자동 출력 스토어: {foam_filling.output_store}")
 
@@ -423,31 +509,83 @@ def create_unit3_processes(env, all_resources, resource_manager):
     unit3_conveyors = transports['process_conveyors']['unit3_conveyors']
     final_lines = []
     for i in range(4):
-        main_assy = AssemblyProcess(env, f'P_MAIN_ASSY_{i}', f'본체조립{i}', [final_assembly_robots[i]], [], {foamed_door_shell.resource_name:1, main_body.resource_name:1}, {assembled_body.resource_name:1}, [], 20, resource_manager=resource_manager)
+        # Main Assembly 공정
+        main_assy_input = {foamed_door_shell.resource_name:1, main_body.resource_name:1}
+        main_assy_output = {assembled_body.resource_name:1}
+        main_assy_requirements = create_resource_requirements(main_assy_input, main_assy_output)
+        main_assy = AssemblyProcess(
+            env, f'P_MAIN_ASSY_{i}', f'본체조립{i}', 
+            [final_assembly_robots[i]], [], 
+            main_assy_input, main_assy_output,
+            main_assy_requirements, 20, 1.0, 1.0, resource_manager
+        )
         main_assy.set_output_store_capacity(10)  # 출력 스토어 용량 증가
 
-        # TransportProcess가 buffers3에서 제품을 가져와서 main_assy에 직접 입력
-
-        
         # 자동 출력 버퍼를 사용하여 다음 공정으로 연결
         print(f"[라인 {i}] main_assy 자동 출력 스토어: {main_assy.output_store}")
-        hinge_inst = ManufacturingProcess(env, f'P_HINGE_{i}', f'힌지결합{i}', [final_assembly_robots[i]], [], {assembled_body.resource_name:1, hinge.resource_name:1}, {hinge_attached_body.resource_name:1}, [], 15, resource_manager=resource_manager)
+        
+        # Hinge Installation 공정
+        hinge_inst_input = {assembled_body.resource_name:1, hinge.resource_name:1}
+        hinge_inst_output = {hinge_attached_body.resource_name:1}
+        hinge_inst_requirements = create_resource_requirements(hinge_inst_input, hinge_inst_output)
+        hinge_inst = ManufacturingProcess(
+            env, f'P_HINGE_{i}', f'힌지결합{i}', 
+            [final_assembly_robots[i]], [], 
+            hinge_inst_input, hinge_inst_output,
+            hinge_inst_requirements, 15, 1.0, 1.0, resource_manager
+        )
         hinge_inst.set_output_store_capacity(10)  # 출력 스토어 용량 증가
         print(f"[라인 {i}] hinge_inst 자동 출력 스토어: {hinge_inst.output_store}")
         
-        door_inst = ManufacturingProcess(env, f'P_DOOR_INST_{i}', f'도어결합{i}', [final_assembly_robots[i]], [], {hinge_attached_body.resource_name:1}, {door_attached_body.resource_name:1}, [], 15, resource_manager=resource_manager)
+        # Door Installation 공정
+        door_inst_input = {hinge_attached_body.resource_name:1}
+        door_inst_output = {door_attached_body.resource_name:1}
+        door_inst_requirements = create_resource_requirements(door_inst_input, door_inst_output)
+        door_inst = ManufacturingProcess(
+            env, f'P_DOOR_INST_{i}', f'도어결합{i}', 
+            [final_assembly_robots[i]], [], 
+            door_inst_input, door_inst_output,
+            door_inst_requirements, 15, 1.0, 1.0, resource_manager
+        )
         door_inst.set_output_store_capacity(10)  # 출력 스토어 용량 증가
         print(f"[라인 {i}] door_inst 자동 출력 스토어: {door_inst.output_store}")
         
-        func_inst = ManufacturingProcess(env, f'P_FUNC_{i}', f'기능부품결합{i}', [final_assembly_robots[i]], [], {door_attached_body.resource_name:1, functional_part.resource_name:1}, {functional_body.resource_name:1}, [], 20, resource_manager=resource_manager)
+        # Functional Parts Installation 공정
+        func_inst_input = {door_attached_body.resource_name:1, functional_part.resource_name:1}
+        func_inst_output = {functional_body.resource_name:1}
+        func_inst_requirements = create_resource_requirements(func_inst_input, func_inst_output)
+        func_inst = ManufacturingProcess(
+            env, f'P_FUNC_{i}', f'기능부품결합{i}', 
+            [final_assembly_robots[i]], [], 
+            func_inst_input, func_inst_output,
+            func_inst_requirements, 20, 1.0, 1.0, resource_manager
+        )
         func_inst.set_output_store_capacity(10)  # 출력 스토어 용량 증가
         print(f"[라인 {i}] func_inst 자동 출력 스토어: {func_inst.output_store}")
         
-        finishing = ManufacturingProcess(env, f'P_FINISH_{i}', f'최종마감{i}', [final_assembly_robots[i]], [], {functional_body.resource_name:1}, {finished_refrigerator.resource_name:1}, [], 10, resource_manager=resource_manager)
+        # Finishing 공정
+        finishing_input = {functional_body.resource_name:1}
+        finishing_output = {finished_refrigerator.resource_name:1}
+        finishing_requirements = create_resource_requirements(finishing_input, finishing_output)
+        finishing = ManufacturingProcess(
+            env, f'P_FINISH_{i}', f'최종마감{i}', 
+            [final_assembly_robots[i]], [], 
+            finishing_input, finishing_output,
+            finishing_requirements, 10, 1.0, 1.0, resource_manager
+        )
         finishing.set_output_store_capacity(10)  # 출력 스토어 용량 증가
         print(f"[라인 {i}] finishing 자동 출력 스토어: {finishing.output_store}")
         
-        inspection = QualityControlProcess(env, f'P_INSPECT_{i}', f'품질검사{i}', [inspection_machines[i]], [inspection_workers[i]], {finished_refrigerator.resource_name:1}, {complete_refrigerator.resource_name:1}, [], 20)
+        # Inspection 공정
+        inspection_input = {finished_refrigerator.resource_name:1}
+        inspection_output = {complete_refrigerator.resource_name:1}
+        inspection_requirements = create_resource_requirements(inspection_input, inspection_output)
+        inspection = QualityControlProcess(
+            env, f'P_INSPECT_{i}', f'품질검사{i}', 
+            [inspection_machines[i]], [inspection_workers[i]], 
+            inspection_input, inspection_output,
+            inspection_requirements, 20, 1.0, 1.0
+        )
         inspection.set_output_store_capacity(10)  # 출력 스토어 용량 증가
         print(f"[라인 {i}] inspection 자동 출력 스토어: {inspection.output_store}")
 
@@ -499,20 +637,41 @@ def create_transport_processes(env, all_resources, resource_manager):
         drawing_process = unit1_lines[i].processes[1]   # drawing는 두 번째 공정
         piercing_process = unit1_lines[i].processes[2]  # piercing는 세 번째 공정
         material_names = ["SidePanel", "BackPanel", "TopCover", "TopPanelSupport"]
-        transport_blank_draw = TransportProcess(env, f'T_U1_L{i}_BD_RM', f'Unit1-라인{i}-Blanking→Drawing-RM운송', [unit1_conveyors[i * 2]], [], {f"{material_names[i]}": 1}, {f"{material_names[i]}": 1}, [], 0, 2.0, 0, 0, from_location=blanking_process.output_store, to_location=drawing_process, resource_manager=resource_manager)
+        
+        # Blanking → Drawing 운송
+        blank_draw_requirements = create_resource_requirements({f"{material_names[i]}": 1}, {f"{material_names[i]}": 1})
+        transport_blank_draw = TransportProcess(
+            env, f'T_U1_L{i}_BD_RM', f'Unit1-라인{i}-Blanking→Drawing-RM운송', 
+            [unit1_conveyors[i * 2]], [], blank_draw_requirements,
+            0, 2.0, 0, blanking_process.output_store, drawing_process,
+            0, 1, 1.0, 1.0, {f"{material_names[i]}": 1}, {f"{material_names[i]}": 1}, resource_manager
+        )
         
         # Blanking 공정에 TransportProcess 할당
         blanking_process.set_transport_process(transport_blank_draw)
         transport_count += 1
 
-        transport_draw_pierce = TransportProcess(env, f'T_U1_L{i}_DP_RM', f'Unit1-라인{i}-Drawing→Piercing-RM운송', [unit1_conveyors[i * 2 + 1]], [], {f"{material_names[i]}": 1}, {f"{material_names[i]}": 1}, [], 0, 2.0, 0, 0, from_location=drawing_process.output_store, to_location=piercing_process, resource_manager=resource_manager)
+        # Drawing → Piercing 운송
+        draw_pierce_requirements = create_resource_requirements({f"{material_names[i]}": 1}, {f"{material_names[i]}": 1})
+        transport_draw_pierce = TransportProcess(
+            env, f'T_U1_L{i}_DP_RM', f'Unit1-라인{i}-Drawing→Piercing-RM운송', 
+            [unit1_conveyors[i * 2 + 1]], [], draw_pierce_requirements,
+            0, 2.0, 0, drawing_process.output_store, piercing_process,
+            0, 1, 1.0, 1.0, {f"{material_names[i]}": 1}, {f"{material_names[i]}": 1}, resource_manager
+        )
         
         # Drawing 공정에 TransportProcess 할당
         drawing_process.set_transport_process(transport_draw_pierce)
         transport_count += 1
 
         # Unit1의 piercing 공정에서 자동 출력 버퍼로 제품을 가져와서 Buffer1로 운송 (공정 → 버퍼)
-        transport_u1_b1 = TransportProcess(env, f'T_U1_B1_L{i}_RM', f'Unit1→Buffer1-라인{i}-RM운송', [agvs_u1_b1[i]], [], {f"{material_names[i]}": 1}, {f"{material_names[i]}": 1}, [], 1.0, 3.0, 1.0, 0.5, from_location=piercing_process.output_store, to_location=buffers1[i], resource_manager=resource_manager)
+        u1_b1_requirements = create_resource_requirements({f"{material_names[i]}": 1}, {f"{material_names[i]}": 1})
+        transport_u1_b1 = TransportProcess(
+            env, f'T_U1_B1_L{i}_RM', f'Unit1→Buffer1-라인{i}-RM운송', 
+            [agvs_u1_b1[i]], [], u1_b1_requirements,
+            1.0, 3.0, 1.0, piercing_process.output_store, buffers1[i],
+            0.5, 1, 1.0, 1.0, {f"{material_names[i]}": 1}, {f"{material_names[i]}": 1}, resource_manager
+        )
         
         # Piercing 공정에 TransportProcess 할당
         piercing_process.set_transport_process(transport_u1_b1)
@@ -520,50 +679,110 @@ def create_transport_processes(env, all_resources, resource_manager):
 
         # Buffer1에서 door_assembly 공정으로 제품 운송 (버퍼 → 공정)
         door_assembly_process = unit2_lines[i].processes[0]  # door_assembly는 첫 번째 공정
-        transport_b1_assy = TransportProcess(env, f'T_B1_ASSY_L{i}_RM', f'Buffer1→조립-라인{i}-RM운송', [agvs_b1_assy[i]], [], {f"{material_names[i]}": 1}, {f"{material_names[i]}": 1}, [], 1.0, 3.0, 1.0, 0.5, from_location=buffers1[i], to_location=door_assembly_process, resource_manager=resource_manager)
+        b1_assy_requirements = create_resource_requirements({f"{material_names[i]}": 1}, {f"{material_names[i]}": 1})
+        transport_b1_assy = TransportProcess(
+            env, f'T_B1_ASSY_L{i}_RM', f'Buffer1→조립-라인{i}-RM운송', 
+            [agvs_b1_assy[i]], [], b1_assy_requirements,
+            1.0, 3.0, 1.0, buffers1[i], door_assembly_process,
+            0.5, 1, 1.0, 1.0, {f"{material_names[i]}": 1}, {f"{material_names[i]}": 1}, resource_manager
+        )
         transport_count += 1
 
         # door_assembly 공정에서 자동 출력 버퍼로 제품을 가져와서 Buffer2로 운송 (공정 → 버퍼)
-        transport_assy_b2 = TransportProcess(env, f'T_ASSY_B2_L{i}_RM', f'조립→Buffer2-라인{i}-RM운송', [agvs_assy_b2[i]], [], {"DoorShellAssembly": 1}, {"DoorShellAssembly": 1}, [], 1.0, 3.0, 1.0, 0.5, from_location=door_assembly_process.output_store, to_location=buffers2[i], resource_manager=resource_manager)
+        assy_b2_requirements = create_resource_requirements({"DoorShellAssembly": 1}, {"DoorShellAssembly": 1})
+        transport_assy_b2 = TransportProcess(
+            env, f'T_ASSY_B2_L{i}_RM', f'조립→Buffer2-라인{i}-RM운송', 
+            [agvs_assy_b2[i]], [], assy_b2_requirements,
+            1.0, 3.0, 1.0, door_assembly_process.output_store, buffers2[i],
+            0.5, 1, 1.0, 1.0, {"DoorShellAssembly": 1}, {"DoorShellAssembly": 1}, resource_manager
+        )
         transport_count += 1
 
         # Buffer2에서 foam_filling 공정으로 제품 운송 (버퍼 → 공정)
         foam_filling_process = unit2_lines[i].processes[1]  # foam_filling은 두 번째 공정
-        transport_b2_fill = TransportProcess(env, f'T_B2_FILL_L{i}_RM', f'Buffer2→충진-라인{i}-RM운송', [agvs_b2_fill[i]], [], {"DoorShellAssembly": 1}, {"DoorShellAssembly": 1}, [], 1.0, 3.0, 1.0, 0.5, from_location=buffers2[i], to_location=foam_filling_process, resource_manager=resource_manager)
+        b2_fill_requirements = create_resource_requirements({"DoorShellAssembly": 1}, {"DoorShellAssembly": 1})
+        transport_b2_fill = TransportProcess(
+            env, f'T_B2_FILL_L{i}_RM', f'Buffer2→충진-라인{i}-RM운송', 
+            [agvs_b2_fill[i]], [], b2_fill_requirements,
+            1.0, 3.0, 1.0, buffers2[i], foam_filling_process,
+            0.5, 1, 1.0, 1.0, {"DoorShellAssembly": 1}, {"DoorShellAssembly": 1}, resource_manager
+        )
         transport_count += 1
 
         # foam_filling 공정에서 자동 출력 버퍼로 제품을 가져와서 Buffer3로 운송 (공정 → 버퍼)
-        transport_fill_b3 = TransportProcess(env, f'T_FILL_B3_L{i}_RM', f'충진→Buffer3-라인{i}-RM운송', [agvs_fill_b3[i]], [], {"FoamedDoorShell": 1}, {"FoamedDoorShell": 1}, [], 1.0, 3.0, 1.0, 0.5, from_location=foam_filling_process.output_store, to_location=buffers3[i], resource_manager=resource_manager)
+        fill_b3_requirements = create_resource_requirements({"FoamedDoorShell": 1}, {"FoamedDoorShell": 1})
+        transport_fill_b3 = TransportProcess(
+            env, f'T_FILL_B3_L{i}_RM', f'충진→Buffer3-라인{i}-RM운송', 
+            [agvs_fill_b3[i]], [], fill_b3_requirements,
+            1.0, 3.0, 1.0, foam_filling_process.output_store, buffers3[i],
+            0.5, 1, 1.0, 1.0, {"FoamedDoorShell": 1}, {"FoamedDoorShell": 1}, resource_manager
+        )
         transport_count += 1
 
         # Buffer3에서 main_assy 공정으로 제품 운송 (버퍼 → 공정)
         main_assy_process = unit3_lines[i].processes[0]  # main_assy는 첫 번째 공정
-        transport_b3_u3 = TransportProcess(env, f'T_B3_U3_L{i}_RM', f'Buffer3→Unit3-라인{i}-RM운송', [agvs_b3_u3[i]], [], {"FoamedDoorShell": 1}, {"FoamedDoorShell": 1}, [], 1.0, 3.0, 1.0, 0.5, from_location=buffers3[i], to_location=main_assy_process, resource_manager=resource_manager)
+        b3_u3_requirements = create_resource_requirements({"FoamedDoorShell": 1}, {"FoamedDoorShell": 1})
+        transport_b3_u3 = TransportProcess(
+            env, f'T_B3_U3_L{i}_RM', f'Buffer3→Unit3-라인{i}-RM운송', 
+            [agvs_b3_u3[i]], [], b3_u3_requirements,
+            1.0, 3.0, 1.0, buffers3[i], main_assy_process,
+            0.5, 1, 1.0, 1.0, {"FoamedDoorShell": 1}, {"FoamedDoorShell": 1}, resource_manager
+        )
         transport_count += 1
 
         # main_assy 공정에서 자동 출력 버퍼로 제품을 가져와서 hinge_inst 공정으로 운송 (공정 → 공정)
         hinge_inst_process = unit3_lines[i].processes[1]  # hinge_inst는 두 번째 공정
-        transport_main_hinge = TransportProcess(env, f'T_U3_L{i}_MH_RM', f'Unit3-라인{i}-본체조립→힌지결합-RM운송', [unit3_conveyors[i * 5]], [], {"AssembledBody": 1}, {"AssembledBody": 1}, [], 0, 1.5, 0, 0, from_location=main_assy_process.output_store, to_location=hinge_inst_process, resource_manager=resource_manager)
+        main_hinge_requirements = create_resource_requirements({"AssembledBody": 1}, {"AssembledBody": 1})
+        transport_main_hinge = TransportProcess(
+            env, f'T_U3_L{i}_MH_RM', f'Unit3-라인{i}-본체조립→힌지결합-RM운송', 
+            [unit3_conveyors[i * 5]], [], main_hinge_requirements,
+            0, 1.5, 0, main_assy_process.output_store, hinge_inst_process,
+            0, 1, 1.0, 1.0, {"AssembledBody": 1}, {"AssembledBody": 1}, resource_manager
+        )
         transport_count += 1
 
         # hinge_inst 공정에서 자동 출력 버퍼로 제품을 가져와서 door_inst 공정으로 운송 (공정 → 공정)
         door_inst_process = unit3_lines[i].processes[2]  # door_inst는 세 번째 공정
-        transport_hinge_door = TransportProcess(env, f'T_U3_L{i}_HD_RM', f'Unit3-라인{i}-힌지결합→도어결합-RM운송', [unit3_conveyors[i * 5 + 1]], [], {"HingeAttachedBody": 1}, {"HingeAttachedBody": 1}, [], 0, 1.5, 0, 0, from_location=hinge_inst_process.output_store, to_location=door_inst_process, resource_manager=resource_manager)
+        hinge_door_requirements = create_resource_requirements({"HingeAttachedBody": 1}, {"HingeAttachedBody": 1})
+        transport_hinge_door = TransportProcess(
+            env, f'T_U3_L{i}_HD_RM', f'Unit3-라인{i}-힌지결합→도어결합-RM운송', 
+            [unit3_conveyors[i * 5 + 1]], [], hinge_door_requirements,
+            0, 1.5, 0, hinge_inst_process.output_store, door_inst_process,
+            0, 1, 1.0, 1.0, {"HingeAttachedBody": 1}, {"HingeAttachedBody": 1}, resource_manager
+        )
         transport_count += 1
 
         # door_inst 공정에서 자동 출력 버퍼로 제품을 가져와서 func_inst 공정으로 운송 (공정 → 공정)
         func_inst_process = unit3_lines[i].processes[3]  # func_inst는 네 번째 공정
-        transport_door_func = TransportProcess(env, f'T_U3_L{i}_DF_RM', f'Unit3-라인{i}-도어결합→기능부품결합-RM운송', [unit3_conveyors[i * 5 + 2]], [], {"DoorAttachedBody": 1}, {"DoorAttachedBody": 1}, [], 0, 1.5, 0, 0, from_location=door_inst_process.output_store, to_location=func_inst_process, resource_manager=resource_manager)
+        door_func_requirements = create_resource_requirements({"DoorAttachedBody": 1}, {"DoorAttachedBody": 1})
+        transport_door_func = TransportProcess(
+            env, f'T_U3_L{i}_DF_RM', f'Unit3-라인{i}-도어결합→기능부품결합-RM운송', 
+            [unit3_conveyors[i * 5 + 2]], [], door_func_requirements,
+            0, 1.5, 0, door_inst_process.output_store, func_inst_process,
+            0, 1, 1.0, 1.0, {"DoorAttachedBody": 1}, {"DoorAttachedBody": 1}, resource_manager
+        )
         transport_count += 1
 
         # func_inst 공정에서 자동 출력 버퍼로 제품을 가져와서 finishing 공정으로 운송 (공정 → 공정)
         finishing_process = unit3_lines[i].processes[4]  # finishing은 다섯 번째 공정
-        transport_func_finish = TransportProcess(env, f'T_U3_L{i}_FF_RM', f'Unit3-라인{i}-기능부품결합→최종마감-RM운송', [unit3_conveyors[i * 5 + 3]], [], {"FunctionalBody": 1}, {"FunctionalBody": 1}, [], 0, 1.5, 0, 0, from_location=func_inst_process.output_store, to_location=finishing_process, resource_manager=resource_manager)
+        func_finish_requirements = create_resource_requirements({"FunctionalBody": 1}, {"FunctionalBody": 1})
+        transport_func_finish = TransportProcess(
+            env, f'T_U3_L{i}_FF_RM', f'Unit3-라인{i}-기능부품결합→최종마감-RM운송', 
+            [unit3_conveyors[i * 5 + 3]], [], func_finish_requirements,
+            0, 1.5, 0, func_inst_process.output_store, finishing_process,
+            0, 1, 1.0, 1.0, {"FunctionalBody": 1}, {"FunctionalBody": 1}, resource_manager
+        )
         transport_count += 1
 
         # finishing 공정에서 자동 출력 버퍼로 제품을 가져와서 inspection 공정으로 운송 (공정 → 공정)
         inspection_process = unit3_lines[i].processes[5]  # inspection은 여섯 번째 공정
-        transport_finish_inspect = TransportProcess(env, f'T_U3_L{i}_FI_RM', f'Unit3-라인{i}-최종마감→품질검사-RM운송', [unit3_conveyors[i * 5 + 4]], [], {"FinishedRefrigerator": 1}, {"FinishedRefrigerator": 1}, [], 0, 1.5, 0, 0, from_location=finishing_process.output_store, to_location=inspection_process, resource_manager=resource_manager)
+        finish_inspect_requirements = create_resource_requirements({"FinishedRefrigerator": 1}, {"FinishedRefrigerator": 1})
+        transport_finish_inspect = TransportProcess(
+            env, f'T_U3_L{i}_FI_RM', f'Unit3-라인{i}-최종마감→품질검사-RM운송', 
+            [unit3_conveyors[i * 5 + 4]], [], finish_inspect_requirements,
+            0, 1.5, 0, finishing_process.output_store, inspection_process,
+            0, 1, 1.0, 1.0, {"FinishedRefrigerator": 1}, {"FinishedRefrigerator": 1}, resource_manager
+        )
         transport_count += 1
     return {
         'transport_count': transport_count,
@@ -585,13 +804,13 @@ def setup_initial_material_supply(env, unit1_lines, all_resources):
         # 각 라인의 첫 번째 공정(Blanking)에 원자재 공급
         blanking_process = line.processes[0]  # 첫 번째 공정은 Blanking
         
-        # 원자재를 입력 스토어에 추가 (Product 객체가 아닌 실제 아이템을 넣어야 함)
-        def supply_material(process, material_name):
-            # SimPy Store에는 실제 아이템을 넣어야 함 (Product 객체가 아닌)
-            yield process.input_store.put(material_name)
+        # 원자재를 입력 스토어에 추가 (Product 객체를 넣어야 함)
+        def supply_material(process, material_product):
+            # SimPy Store에 Product 객체를 넣어야 함
+            yield process.input_store.put(material_product)
         
-        # 비동기적으로 원자재 공급 (Product 객체의 resource_name을 사용)
-        env.process(supply_material(blanking_process, material.resource_name))
+        # 비동기적으로 원자재 공급 (Product 객체를 직접 사용)
+        env.process(supply_material(blanking_process, material))
         print(f"[라인 {i}] {material.resource_name} 원자재 공급 완료")
 
 

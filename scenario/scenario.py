@@ -49,11 +49,7 @@ def create_pipeline_refrigerator_scenario():
     resource_manager = ResourceManager(env)
 
     # --- 1. 자원(Resource) 등록 ---
-    resource_manager.register_resource(
-        "transport",
-        capacity=10,
-        resource_type="abcd",
-    )
+    # ResourceManager는 자동으로 자원을 등록하므로 별도 등록 불필요
 
     # --- 2. 모든 Resource 생성 (기존과 동일) ---
     all_resources = create_all_resources(env, resource_manager)
