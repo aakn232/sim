@@ -63,12 +63,18 @@ def create_pipeline_refrigerator_scenario():
     material_supply_manager = pipeline_components['material_supply_manager']
     transport_count = pipeline_components['transport_count']
 
+    # --- 4. 초기 원자재 공급 설정 ---
+    from scenario_processes import setup_initial_material_supply
+    unit1_lines = [workflow for workflow in pipeline_workflows if 'Unit1' in workflow.process_name]
+    setup_initial_material_supply(env, unit1_lines, all_resources)
+
     print("\n파이프라인 시나리오 구성 완료:")
     print(f"   - 파이프라인 워크플로우: {len(pipeline_workflows)}개 라인")
     print("   - 각 라인별 개별 공정 순차 연결: Unit1 → Unit2 → Unit3")
     print("   - 연속 주문 공급 시스템: 각 라인마다 10시간 간격")
     print(f"   - 자동화 운송 시스템: {transport_count}개 프로세스 등록")
     print("   - 완전 자동화 공정: 모든 제조 및 운송 작업이 기계에 의해 수행")
+    print("   - 초기 원자재 공급: 각 라인의 첫 번째 공정에 원자재 공급 완료")
 
     return {
         'env': env,

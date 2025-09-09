@@ -805,11 +805,22 @@ def setup_initial_material_supply(env, unit1_lines, all_resources):
         blanking_process = line.processes[0]  # 첫 번째 공정은 Blanking
         
         # 원자재를 입력 스토어에 추가 (Product 객체를 넣어야 함)
-        def supply_material(process, material_product):
-            # SimPy Store에 Product 객체를 넣어야 함
-            yield process.input_store.put(material_product)
+        def supply_material(process, material_template):
+            # Product 템플릿에서 새로운 인스턴스를 생성하여 공급
+            from src.Resource.product import Product
+            from src.Resource.resource_base import ResourceType
+            
+            # 템플릿에서 새로운 Product 인스턴스 생성
+            new_material = Product(
+                resource_name=material_template.resource_name,
+                resource_id=f"{material_template.resource_id}_instance_{env.now}",
+                resource_type=material_template.resource_type
+            )
+            
+            # SimPy Store에 새로운 Product 인스턴스를 넣음
+            yield process.input_store.put(new_material)
         
-        # 비동기적으로 원자재 공급 (Product 객체를 직접 사용)
+        # 비동기적으로 원자재 공급 (Product 템플릿을 사용하여 새 인스턴스 생성)
         env.process(supply_material(blanking_process, material))
         print(f"[라인 {i}] {material.resource_name} 원자재 공급 완료")
 

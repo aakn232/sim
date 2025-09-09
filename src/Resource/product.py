@@ -28,16 +28,12 @@ class Product(Resource):
         
         # 리소스매니저에 자동 등록
         if resource_manager:
-            # resource_id에 'register_product'가 포함된 경우에만 register_product_template 사용
-            if 'register_product' in resource_id:
-                resource_manager.register_product_template(
-                    product_name=resource_name,
-                    product_instance=self  # 자기 자신을 템플릿으로 등록
-                )
-                print(f"[시간 0.0] Product 템플릿 등록 완료: {resource_name} (ID: {resource_id})")
-            else:
-                # 그 외의 경우 아무것도 하지 않음
-                pass
+            # 모든 Product를 템플릿으로 등록
+            resource_manager.register_product_template(
+                product_name=resource_name,
+                product_instance=self  # 자기 자신을 템플릿으로 등록
+            )
+            print(f"[시간 0.0] Product 템플릿 등록 완료: {resource_name} (ID: {resource_id})")
 
     def __str__(self):
         """제품 정보를 문자열로 반환합니다."""
