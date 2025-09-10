@@ -391,10 +391,7 @@ class BaseProcess(ABC):
         # 3. 출력 자원 생산
         produced_resources = yield from self.produce_resources(consumed_materials)
         
-        # 4. output_store에 저장
-        yield from self._store_output_to_buffers(produced_resources)
-        
-        # 5. 운송 요청 (자동 전송이 활성화된 경우)
+        # 4. 운송 요청 (자동 전송이 활성화된 경우)
         if self.auto_transfer_enabled and self.resource_manager:
             print(f"[시간 {self.env.now:.1f}] {self.process_name} 출하품 운송 요청 시작")
             yield from self.request_transport_for_output(produced_resources)
@@ -981,49 +978,6 @@ class BaseProcess(ABC):
         except Exception as e:
             print(f"[시간 {self.env.now:.1f}] {self.process_name} 운송 오류: {e}")
 
-    def _store_output_to_buffers(self, result: Any) -> Generator[simpy.Event, None, None]:
-        """
-        프로세스 출력 결과를 출력 스토어에 저장
-        
-        Args:
-            result: 프로세스 실행 결과
-            
-        Yields:
-            simpy.Event: SimPy 이벤트들
-        """
-        if result is None:
-            return
-        
-        # 출력 스토어에 저장
-        if self.output_store is not None:
-            try:
-                # output_resources 딕셔너리 기반으로 출력 스토어에 저장
-                if hasattr(self, '_output_resources_dict') and self._output_resources_dict:
-                    output_quantity = sum(self._output_resources_dict.values())
-                else:
-                    output_quantity = 1  # 기본값
-                
-                print(f"[시간 {self.env.now:.1f}] {self.process_name} 출력 {output_quantity}개를 출력 스토어에 저장")
-                
-                # 출력 스토어 용량 체크
-                available_space = self.output_store.capacity - len(self.output_store.items)
-                if output_quantity > available_space:
-                    print(f"[시간 {self.env.now:.1f}] {self.process_name} 경고: 출력 스토어 용량 부족 (필요: {output_quantity}, 가용: {available_space})")
-                    output_quantity = available_space
-                
-                if output_quantity > 0:
-                    # 출력 스토어에 저장 (SimPy Store는 put 메서드 사용)
-                    for _ in range(output_quantity):
-                        yield from self.output_store.put(result)
-                    print(f"[시간 {self.env.now:.1f}] {self.process_name} 출력 스토어에 {output_quantity}개 저장 완료")
-                else:
-                    print(f"[시간 {self.env.now:.1f}] {self.process_name} 출력 스토어 가득함, 저장 실패")
-                    
-            except Exception as e:
-                print(f"[시간 {self.env.now:.1f}] {self.process_name} 출력 스토어 저장 오류: {e}")
-        else:
-            print(f"[시간 {self.env.now:.1f}] {self.process_name} 출력 스토어가 비활성화되어 있음 - 건너뜀")
-        
 
 
     def __repr__(self) -> str:
